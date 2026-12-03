@@ -431,6 +431,16 @@ namespace LuckyStrikeCleanUp
             get { return DebloatTweakItem.FormatRiskBadge(RiskLevel); }
         }
 
+        public string ReinstallButtonText
+        {
+            get { return AppLang.T("⬇ Yükle", "⬇ Install"); }
+        }
+
+        public string RemovedBadgeText
+        {
+            get { return AppLang.T("Kaldırıldı", "Removed"); }
+        }
+
         public event PropertyChangedEventHandler PropertyChanged;
         protected void OnPropertyChanged(string propertyName)
         {
@@ -452,6 +462,11 @@ namespace LuckyStrikeCleanUp
         public string FormattedDate
         {
             get { return CreatedAt.ToString("dd.MM.yyyy HH:mm:ss"); }
+        }
+
+        public string RestoreBackupButtonText
+        {
+            get { return AppLang.T("↺ Geri Yükle", "↺ Restore"); }
         }
 
         public string SummaryText

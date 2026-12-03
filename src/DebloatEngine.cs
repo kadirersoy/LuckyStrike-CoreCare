@@ -1236,24 +1236,30 @@ namespace LuckyStrikeCleanUp
             if (total == 0)
             {
                 state = DebloatApplyState.NotApplied;
-                tooltip = "Durum: Bilinmiyor.";
+                tooltip = AppLang.T("Durum: Bilinmiyor.", "Status: Unknown.");
                 return;
             }
 
             if (matched >= total)
             {
                 state = DebloatApplyState.Applied;
-                tooltip = string.Format("🟢 Uygulandı (Arındırıldı) — Bu ayar sisteminizde zaten devrede ({0}/{1} kural tamam). Tekrar çalıştırıldığında otomatik atlanır.", matched, total);
+                tooltip = string.Format(AppLang.T(
+                    "🟢 Uygulandı (Arındırıldı) — Bu ayar sisteminizde zaten devrede ({0}/{1} kural tamam). Tekrar çalıştırıldığında otomatik atlanır.",
+                    "🟢 Applied — Already enabled on your system ({0}/{1} rules). Skipped automatically if run again."), matched, total);
             }
             else if (matched > 0)
             {
                 state = DebloatApplyState.Partial;
-                tooltip = string.Format("🟡 Kısmen Uygulandı ({0}/{1} kural) — Eksik kayıtlar mevcut; 'Eksikleri Uygula' ile tamamlayabilirsiniz.", matched, total);
+                tooltip = string.Format(AppLang.T(
+                    "🟡 Kısmen Uygulandı ({0}/{1} kural) — Eksik kayıtlar mevcut; 'Eksikleri Uygula' ile tamamlayabilirsiniz.",
+                    "🟡 Partially Applied ({0}/{1} rules) — Click 'Apply Missing' to complete."), matched, total);
             }
             else
             {
                 state = DebloatApplyState.NotApplied;
-                tooltip = string.Format("🔴 Uygulanmadı (Windows Varsayılanı) — Henüz uygulanmadı (0/{0}).", total);
+                tooltip = string.Format(AppLang.T(
+                    "🔴 Uygulanmadı (Windows Varsayılanı) — Henüz uygulanmadı (0/{0}).",
+                    "🔴 Not Applied (Windows Default) — Not yet applied (0/{0})."), total);
             }
         }
 
@@ -1262,7 +1268,7 @@ namespace LuckyStrikeCleanUp
             var dict = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                string ps = "-NoProfile -ExecutionPolicy Bypass -Command \"$ErrorActionPreference='SilentlyContinue'; " +
+                string ps = "-NoProfile -Command \"$ErrorActionPreference='SilentlyContinue'; " +
                     "$paths = @('\\Microsoft\\Windows\\Application Experience\\','\\Microsoft\\Windows\\Customer Experience Improvement Program\\','\\Microsoft\\Windows\\DiskDiagnostic\\','\\Microsoft\\Windows\\Autochk\\'); " +
                     "foreach($p in $paths){ Get-ScheduledTask -TaskPath $p | ForEach-Object { Write-Output ($_.TaskPath + $_.TaskName + '|' + $_.State) } }\"";
                 string output = RunCommandCaptureOutput("powershell.exe", ps, 10000);
@@ -1371,8 +1377,8 @@ namespace LuckyStrikeCleanUp
                     {
                         state = oneDriveInstalled ? AppInstallState.Installed : AppInstallState.NotInstalled;
                         tip = oneDriveInstalled
-                            ? "🟢 Kurulu — OneDrive sistemde yüklü. Seçip 'Seçilenleri Kaldır' ile kaldırabilirsiniz."
-                            : "🔴 Yüklü Değil — Seçip 'Seçilenleri Yeniden Yükle' veya '⬇ Yükle' ile kurabilirsiniz.";
+                            ? AppLang.T("🟢 Kurulu — OneDrive sistemde yüklü. Seçip 'Seçilenleri Kaldır' ile kaldırabilirsiniz.", "🟢 Installed — OneDrive is installed. Select to remove.")
+                            : AppLang.T("🔴 Yüklü Değil — Seçip 'Seçilenleri Yeniden Yükle' veya '⬇ Yükle' ile kurabilirsiniz.", "🔴 Not Installed — Click '⬇ Install' or select to reinstall.");
                         results.Add(Tuple.Create(app, state, tip, wasRemoved));
                         continue;
                     }
@@ -1380,8 +1386,8 @@ namespace LuckyStrikeCleanUp
                     {
                         state = edgeInstalled ? AppInstallState.Installed : AppInstallState.NotInstalled;
                         tip = edgeInstalled
-                            ? "🟢 Kurulu — Microsoft Edge sistemde yüklü."
-                            : "🔴 Yüklü Değil — Seçip 'Seçilenleri Yeniden Yükle' ile kurabilirsiniz.";
+                            ? AppLang.T("🟢 Kurulu — Microsoft Edge sistemde yüklü.", "🟢 Installed — Microsoft Edge is installed.")
+                            : AppLang.T("🔴 Yüklü Değil — Seçip 'Seçilenleri Yeniden Yükle' ile kurabilirsiniz.", "🔴 Not Installed — Select to reinstall.");
                         results.Add(Tuple.Create(app, state, tip, wasRemoved));
                         continue;
                     }
@@ -1402,19 +1408,19 @@ namespace LuckyStrikeCleanUp
                     if (inUser)
                     {
                         state = AppInstallState.Installed;
-                        tip = "🟢 Kurulu — Uygulama kullanıcınızda yüklü. Seçip 'Seçilenleri Kaldır' ile kaldırabilirsiniz.";
+                        tip = AppLang.T("🟢 Kurulu — Uygulama kullanıcınızda yüklü. Seçip 'Seçilenleri Kaldır' ile kaldırabilirsiniz.", "🟢 Installed — Installed for current user. Select to remove.");
                     }
                     else if (inSystem)
                     {
                         state = AppInstallState.Partial;
-                        tip = "🟡 Kısmen Kalmış — Kullanıcınızdan kaldırılmış ancak sistem paket deposunda (AllUsers/Provisioned) kalıntı mevcut.";
+                        tip = AppLang.T("🟡 Kısmen Kalmış — Kullanıcınızdan kaldırılmış ancak sistem paket deposunda (AllUsers/Provisioned) kalıntı mevcut.", "🟡 Partial — Removed for user, staged/provisioned remnant remains.");
                     }
                     else
                     {
                         state = AppInstallState.NotInstalled;
                         tip = wasRemoved
-                            ? "🔴 Kaldırıldı — CoreCare ile kaldırıldı. Seçip 'Seçilenleri Yeniden Yükle' veya '⬇ Yükle' ile geri kurabilirsiniz."
-                            : "🔴 Yüklü Değil — Sistemde bulunmuyor. Seçip 'Seçilenleri Yeniden Yükle' veya '⬇ Yükle' ile kurabilirsiniz.";
+                            ? AppLang.T("🔴 Kaldırıldı — CoreCare ile kaldırıldı. Seçip 'Seçilenleri Yeniden Yükle' veya '⬇ Yükle' ile geri kurabilirsiniz.", "🔴 Removed — Removed via CoreCare. Click '⬇ Install' to restore.")
+                            : AppLang.T("🔴 Yüklü Değil — Sistemde bulunmuyor. Seçip 'Seçilenleri Yeniden Yükle' veya '⬇ Yükle' ile kurabilirsiniz.", "🔴 Not Installed — Click '⬇ Install' to install.");
                     }
                     results.Add(Tuple.Create(app, state, tip, wasRemoved));
                 }
@@ -1434,7 +1440,7 @@ namespace LuckyStrikeCleanUp
         {
             try
             {
-                string psCmd = "-NoProfile -ExecutionPolicy Bypass -Command \"$ErrorActionPreference='SilentlyContinue'; " +
+                string psCmd = "-NoProfile -Command \"$ErrorActionPreference='SilentlyContinue'; " +
                     "Get-AppxPackage | ForEach-Object { Write-Output ('U|' + $_.Name) }; " +
                     "Get-AppxPackage -AllUsers | ForEach-Object { Write-Output ('S|' + $_.Name) }; " +
                     "Get-AppxProvisionedPackage -Online | ForEach-Object { Write-Output ('S|' + $_.DisplayName) }\"";
@@ -2041,7 +2047,7 @@ namespace LuckyStrikeCleanUp
                 "Get-AppxPackage -Name $p | ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName -ErrorAction SilentlyContinue }; " +
                 "Get-AppxProvisionedPackage -Online | Where-Object { $_.DisplayName -like $p -or $_.PackageName -like $p } | ForEach-Object { Remove-AppxProvisionedPackage -Online -AllUsers -PackageName $_.PackageName -ErrorAction SilentlyContinue }; " +
                 "$rem = @(Get-AppxPackage -Name $p); if ($rem.Count -eq 0) { exit 0 } else { exit 1 }";
-            return _core.RunCommandSync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + script + "\"", token) == 0;
+            return _core.RunCommandSync("powershell.exe", "-NoProfile -Command \"" + script + "\"", token) == 0;
         }
 
         public async Task<Tuple<bool, string>> ReinstallAppAsync(DebloatAppItem app, CancellationToken token)
@@ -2067,9 +2073,9 @@ namespace LuckyStrikeCleanUp
                         if (IsOneDriveInstalled() || wc == 0)
                         {
                             MarkAppReinstalled(app);
-                            return Tuple.Create(true, "OneDrive başarıyla yeniden yüklendi.");
+                            return Tuple.Create(true, AppLang.T("OneDrive başarıyla yeniden yüklendi.", "OneDrive reinstalled successfully."));
                         }
-                        return Tuple.Create(false, "OneDrive otomatik kurulamadı.");
+                        return Tuple.Create(false, AppLang.T("OneDrive otomatik kurulamadı.", "Could not reinstall OneDrive automatically."));
                     }
 
                     if (app.RemovalMethod == AppRemovalMethod.Appx && app.PackagePatterns != null)
@@ -2079,7 +2085,7 @@ namespace LuckyStrikeCleanUp
                             if (TryReregisterAppxLocal(pattern, token))
                             {
                                 MarkAppReinstalled(app);
-                                return Tuple.Create(true, app.FriendlyName + " yerel Windows paketlerinden anında geri yüklendi.");
+                                return Tuple.Create(true, app.FriendlyName + AppLang.T(" yerel Windows paketlerinden anında geri yüklendi.", " restored from local Windows packages."));
                             }
                         }
                     }
@@ -2093,14 +2099,14 @@ namespace LuckyStrikeCleanUp
                         if (_core.RunCommandSync("winget", args, token) == 0)
                         {
                             MarkAppReinstalled(app);
-                            return Tuple.Create(true, app.FriendlyName + " WinGet / Microsoft Store üzerinden yeniden yüklendi.");
+                            return Tuple.Create(true, app.FriendlyName + AppLang.T(" WinGet / Microsoft Store üzerinden yeniden yüklendi.", " reinstalled via WinGet / Microsoft Store."));
                         }
                     }
 
                     return Tuple.Create(false,
                         string.IsNullOrEmpty(app.StoreProductId)
-                            ? (app.FriendlyName + " otomatik yeniden yüklenemedi.")
-                            : (app.FriendlyName + " WinGet ile kurulamadı; doğrudan Microsoft Store sayfasından tek tıkla yükleyebilirsiniz."));
+                            ? (app.FriendlyName + AppLang.T(" otomatik yeniden yüklenemedi.", " could not be reinstalled automatically."))
+                            : (app.FriendlyName + AppLang.T(" WinGet ile kurulamadı; doğrudan Microsoft Store sayfasından tek tıkla yükleyebilirsiniz.", " could not be installed via WinGet; you can install it from the Microsoft Store page.")));
                 }, token);
             }
             finally
@@ -2126,7 +2132,7 @@ namespace LuckyStrikeCleanUp
                 "$pkgs = @(Get-AppxPackage -AllUsers -Name $p); if ($pkgs.Count -eq 0) { exit 2 } " +
                 "foreach ($pkg in $pkgs) { $m = Join-Path $pkg.InstallLocation 'AppXManifest.xml'; if (Test-Path $m) { Add-AppxPackage -DisableDevelopmentMode -Register $m -ErrorAction SilentlyContinue } } " +
                 "$check = @(Get-AppxPackage -Name $p); if ($check.Count -gt 0) { exit 0 } else { exit 1 }";
-            return _core.RunCommandSync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + script + "\"", token) == 0;
+            return _core.RunCommandSync("powershell.exe", "-NoProfile -Command \"" + script + "\"", token) == 0;
         }
 
         public void OpenInMicrosoftStore(string storeProductId)
@@ -2150,7 +2156,7 @@ namespace LuckyStrikeCleanUp
                 Log("INFO", "Sistem Geri Yükleme Noktası oluşturuluyor...");
                 try
                 {
-                    string psCmd = "-NoProfile -ExecutionPolicy Bypass -Command \"" +
+                    string psCmd = "-NoProfile -Command \"" +
                         "Enable-ComputerRestore -Drive ($env:SystemDrive + '\\') -ErrorAction SilentlyContinue; " +
                         "Checkpoint-Computer -Description 'CoreCare_Debloat_Backup' -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop\"";
                     int res = _core.RunCommandSync("powershell.exe", psCmd);

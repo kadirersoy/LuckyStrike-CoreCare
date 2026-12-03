@@ -113,23 +113,11 @@
                         </Border>
                         <TextBlock Text="CoreCare" Foreground="White" FontWeight="Bold" FontSize="14.5" VerticalAlignment="Center"/>
                         <Border Width="1" Height="14" Background="#2E3552" Margin="10,0" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="TxtTitleTagline" Text="Windows sisteminizi arındırır ve hızlandırır" Foreground="#8A96B8" FontSize="11.5" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="TxtTitleTagline" Text="Sıfırdan daha temiz, daha hızlı." Foreground="#8A96B8" FontSize="11.5" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
 
-                    <!-- Update Badge, Language Toggle & Admin Badge -->
+                    <!-- Language Toggle & Admin Badge -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,12,0">
-                        <Button x:Name="BtnUpdateAvailable" Click="BtnUpdateAvailable_Click" Visibility="Collapsed"
-                                Cursor="Hand" Margin="0,0,8,0" ToolTip="GitHub'da yeni sürüm sayfasını aç">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border CornerRadius="6" Padding="9,4" Background="#14322A" BorderBrush="#00E676" BorderThickness="1">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                </ControlTemplate>
-                            </Button.Template>
-                            <TextBlock x:Name="TxtUpdateBadge" Text="✨ v1.1.1 Mevcut" Foreground="#00E676" FontSize="11" FontWeight="Bold"/>
-                        </Button>
-
                         <Button x:Name="BtnLangToggle" Click="BtnLangToggle_Click" Style="{StaticResource ToolBtnStyle}"
                                 Content="🌐 TR" Margin="0,0,8,0" Padding="8,4"
                                 ToolTip="Dili Değiştir / Switch Language (TR / EN)"/>
@@ -463,30 +451,77 @@
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
-                                    <TextBlock x:Name="TxtConsoleHeader" Text="İşlem Konsolu" Foreground="White" FontSize="13.5" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="TxtConsoleHeader" Text="İşlem Günlüğü" Foreground="White" FontSize="13.5" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button x:Name="BtnOpenLog" Click="BtnOpenLogFolder_Click" Style="{StaticResource ToolBtnStyle}" Content="📁 Log" Padding="7,4" Margin="0,0,4,0"/>
-                                    <Button x:Name="BtnCopyLogs" Click="BtnCopyLogs_Click" Style="{StaticResource ToolBtnStyle}" Content="📋" ToolTip="Konsolu kopyala" Padding="7,4" Margin="0,0,4,0"/>
-                                    <Button x:Name="BtnClearConsole" Click="BtnClearConsole_Click" Style="{StaticResource ToolBtnStyle}" Content="🧹" ToolTip="Konsolu temizle" Padding="7,4"/>
+                                    <Button x:Name="BtnCopyLogs" Click="BtnCopyLogs_Click" Style="{StaticResource ToolBtnStyle}" Content="📋" ToolTip="Günlüğü kopyala" Padding="7,4" Margin="0,0,4,0"/>
+                                    <Button x:Name="BtnClearConsole" Click="BtnClearConsole_Click" Style="{StaticResource ToolBtnStyle}" Content="🧹" ToolTip="Günlüğü temizle" Padding="7,4"/>
                                 </StackPanel>
                             </Grid>
 
-                            <Border Grid.Row="1" Background="#0A0C14" CornerRadius="7" BorderBrush="#1F2336" BorderThickness="1" Padding="9">
-                                <TextBox x:Name="TxtConsole"
-                                         Background="Transparent" Foreground="#38EF7D"
-                                         FontFamily="Consolas, Courier New, monospace" FontSize="11.5"
-                                         IsReadOnly="True" TextWrapping="Wrap"
-                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                                         BorderThickness="0" SelectionBrush="#00D2FF"/>
+                            <Border Grid.Row="1" Background="#0E111B" CornerRadius="8" BorderBrush="#1F2438" BorderThickness="1" Padding="7">
+                                <ListBox x:Name="ActivityLogList"
+                                         Background="Transparent" BorderThickness="0"
+                                         HorizontalContentAlignment="Stretch"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         VirtualizingPanel.IsVirtualizing="True"
+                                         VirtualizingPanel.VirtualizationMode="Recycling">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Padding" Value="0"/>
+                                            <Setter Property="Margin" Value="0,0,0,5"/>
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Setter Property="Focusable" Value="False"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListBoxItem">
+                                                        <ContentPresenter/>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border CornerRadius="7" Padding="9,7" BorderThickness="1"
+                                                    Background="{Binding RowBgBrush}"
+                                                    BorderBrush="{Binding RowBorderBrush}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <Border Grid.Column="0" Width="22" Height="22" CornerRadius="6"
+                                                            Background="{Binding BadgeBgBrush}"
+                                                            VerticalAlignment="Top" Margin="0,1,9,0">
+                                                        <TextBlock Text="{Binding Icon}" Foreground="{Binding AccentBrush}"
+                                                                   FontSize="11" FontWeight="Bold"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+
+                                                    <TextBlock Grid.Column="1" Text="{Binding Message}" Foreground="{Binding TextBrush}"
+                                                               FontFamily="Segoe UI, Segoe UI Variable, Arial" FontSize="12"
+                                                               TextWrapping="Wrap" LineHeight="17.5" VerticalAlignment="Center"/>
+
+                                                    <TextBlock Grid.Column="2" Text="{Binding TimeText}" Foreground="#64748B"
+                                                               FontFamily="Consolas, Courier New, monospace" FontSize="10"
+                                                               VerticalAlignment="Top" Margin="8,2,0,0"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
                             </Border>
                         </Grid>
                     </Border>
                 </Grid>
             </Grid>
 
-            <!-- 4. FOOTER (Proper 2-Column Grid, Zero Overlap!) -->
+            <!-- 4. FOOTER (Status + CorePulse-style Version & Brand) -->
             <Border x:Name="FooterBorder" Grid.Row="3" Background="#11131E" CornerRadius="0,0,12,12" BorderBrush="#202336" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid VerticalAlignment="Center">
                     <Grid.ColumnDefinitions>
@@ -499,7 +534,21 @@
                         <TextBlock x:Name="TxtStatusSummary" Text="Hazır." Foreground="#8A92A6" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
 
-                    <TextBlock Grid.Column="1" Text="Powered by LuckyStrike" Foreground="#5B637A" FontSize="10.5" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnVersionUpdate" Click="BtnVersionUpdate_Click" Cursor="Hand" ToolTip="Sürüm kontrolü yap">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="Transparent" Padding="4,2">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <TextBlock x:Name="TxtVersionPill" Text="v1.3.0" FontFamily="Consolas, Courier New, monospace"
+                                       Foreground="#94A3B8" FontSize="11" FontWeight="Medium" VerticalAlignment="Center"/>
+                        </Button>
+                        <TextBlock Text="•" Foreground="#334155" FontSize="11" Margin="6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Powered by LuckyStrike" Foreground="#5B637A" FontSize="10.5" VerticalAlignment="Center"/>
+                    </StackPanel>
                 </Grid>
             </Border>
         </Grid>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 
@@ -8,6 +9,17 @@ namespace LuckyStrikeCleanUp
 {
     public partial class App : Application
     {
+        private const int HWND_BROADCAST = 0xffff;
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern uint RegisterWindowMessage(string lpString);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
+        public static readonly uint ActivateExistingMessage = RegisterWindowMessage("CoreCare_ActivateExistingInstance");
+        private static Mutex _singleInstanceMutex;
+
         protected override async void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
@@ -72,6 +84,37 @@ namespace LuckyStrikeCleanUp
                 return;
             }
 
+            bool createdNew = false;
+            try
+            {
+                _singleInstanceMutex = new Mutex(true, @"Local\CoreCare_SingleInstance_Mutex", out createdNew);
+            }
+            catch
+            {
+                createdNew = true;
+            }
+
+            if (!createdNew)
+            {
+                try
+                {
+                    if (ActivateExistingMessage != 0)
+                        PostMessage(new IntPtr(HWND_BROADCAST), ActivateExistingMessage, IntPtr.Zero, IntPtr.Zero);
+                }
+                catch { }
+                try
+                {
+                    if (_singleInstanceMutex != null)
+                    {
+                        _singleInstanceMutex.Dispose();
+                        _singleInstanceMutex = null;
+                    }
+                }
+                catch { }
+                Shutdown(0);
+                return;
+            }
+
             try
             {
                 if (ShortcutSyncService.ConsumePostInstallSyncFlag())
@@ -86,6 +129,17 @@ namespace LuckyStrikeCleanUp
             var mainWindow = new MainWindow();
             MainWindow = mainWindow;
             mainWindow.Show();
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            if (_singleInstanceMutex != null)
+            {
+                try { _singleInstanceMutex.ReleaseMutex(); } catch { }
+                try { _singleInstanceMutex.Dispose(); } catch { }
+                _singleInstanceMutex = null;
+            }
+            base.OnExit(e);
         }
 
         private void App_SessionEnding(object sender, SessionEndingCancelEventArgs e)

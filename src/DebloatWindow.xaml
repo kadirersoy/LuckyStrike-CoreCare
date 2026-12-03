@@ -416,11 +416,11 @@
                                     <TextBlock x:Name="TxtAppLegendRemoved" Text="Kaldırıldı" Foreground="#A5B0C9" FontSize="11"/>
                                 </StackPanel>
 
+                                <Button x:Name="BtnAppFilterInstalled" Click="BtnAppFilter_Click" Tag="INSTALLED" Style="{StaticResource ToolBtnStyle}" Content="Kaldır" Margin="0,0,5,2"/>
+                                <Button x:Name="BtnAppFilterRemoved" Click="BtnAppFilter_Click" Tag="REMOVED" Style="{StaticResource ToolBtnStyle}" Content="Yükle" Margin="0,0,5,2"/>
                                 <Button x:Name="BtnAppFilterAll" Click="BtnAppFilter_Click" Tag="ALL" Style="{StaticResource ToolBtnStyle}" Content="Tümü" Margin="0,0,5,2"/>
-                                <Button x:Name="BtnAppFilterInstalled" Click="BtnAppFilter_Click" Tag="INSTALLED" Style="{StaticResource ToolBtnStyle}" Content="Kurulu" Margin="0,0,5,2"/>
-                                <Button x:Name="BtnAppFilterRemoved" Click="BtnAppFilter_Click" Tag="REMOVED" Style="{StaticResource ToolBtnStyle}" Content="Kaldırıldı / Yükle" Margin="0,0,8,2"/>
-                                <Button x:Name="BtnClearAppsSel" Click="BtnClearAppsSelection_Click" Style="{StaticResource ToolBtnStyle}" Content="Seçimi Temizle" Margin="0,0,5,2"/>
-                                <Button x:Name="BtnRefreshAppsList" Click="BtnRefreshApps_Click" Style="{StaticResource ToolBtnStyle}" Content="🔄 Tara" Margin="0,0,0,2"/>
+                                <Button x:Name="BtnClearAppsSel" Click="BtnClearAppsSelection_Click" Style="{StaticResource ToolBtnStyle}" Content="Seçimi Kaldır" Margin="0,0,8,2"/>
+                                <Button x:Name="BtnRefreshAppsList" Click="BtnRefreshApps_Click" Style="{StaticResource ToolBtnStyle}" Content="🔄 Yenile" Margin="0,0,0,2"/>
                             </WrapPanel>
 
                             <Border Grid.Column="1" Background="#0F111A" BorderBrush="#333954" BorderThickness="1" CornerRadius="6" Padding="8,4" Width="230" VerticalAlignment="Center">
@@ -524,14 +524,12 @@
                                                             Click="BtnReinstallApp_Click" Tag="{Binding}"
                                                             Style="{StaticResource ToolBtnStyle}"
                                                             Background="#143242" BorderBrush="#00B4D8" Foreground="#00D2FF"
-                                                            Padding="9,3" Margin="7,0,0,0" Content="⬇ Yükle"
-                                                            ToolTip="Yerel paket veya WinGet / Store üzerinden yeniden yükler"/>
+                                                            Padding="9,3" Margin="7,0,0,0" Content="{Binding ReinstallButtonText}"/>
 
                                                     <Button Visibility="{Binding CanOpenStore, Converter={StaticResource BoolVisConv}}"
                                                             Click="BtnOpenStore_Click" Tag="{Binding}"
                                                             Style="{StaticResource ToolBtnStyle}"
-                                                            Padding="7,3" Margin="5,0,0,0" Content="🛒"
-                                                            ToolTip="Microsoft Store'da aç"/>
+                                                            Padding="7,3" Margin="5,0,0,0" Content="🛒"/>
                                                 </StackPanel>
                                             </Grid>
                                         </Border>
@@ -669,6 +667,13 @@
                                                             Style="{StaticResource ToolBtnStyle}"
                                                             Padding="10,4" MinWidth="122"
                                                             Content="{Binding ToggleButtonText}"/>
+
+                                                    <Button Click="BtnDeleteStartup_Click" Tag="{Binding}"
+                                                            IsEnabled="{Binding CanToggle}"
+                                                            Style="{StaticResource ToolBtnStyle}"
+                                                            Background="#351B20" BorderBrush="#992A33" Foreground="#FF707A"
+                                                            Padding="9,4" Margin="6,0,0,0"
+                                                            Content="{Binding DeleteButtonText}"/>
                                                 </StackPanel>
                                             </Grid>
                                         </Border>
@@ -759,7 +764,7 @@
                                                         </StackPanel>
                                                         <Button Grid.Column="1" Click="BtnRestoreBackup_Click" Tag="{Binding}" VerticalAlignment="Center"
                                                                 Style="{StaticResource ToolBtnStyle}" Background="#17332A" BorderBrush="#00E676" Foreground="#00E676"
-                                                                Content="↺ Geri Yükle"/>
+                                                                Content="{Binding RestoreBackupButtonText}"/>
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>
@@ -794,7 +799,7 @@
                                                             <TextBlock Text="{Binding FriendlyName}" Foreground="White" FontWeight="SemiBold" FontSize="12"/>
                                                             <Border Visibility="{Binding WasRemovedByTool, Converter={StaticResource BoolVisConv}}"
                                                                     Background="#362812" BorderBrush="#FFAB00" BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="6,0,0,0">
-                                                                <TextBlock Text="Kaldırıldı" Foreground="#FFAB00" FontSize="9.5" FontWeight="Bold"/>
+                                                                <TextBlock Text="{Binding RemovedBadgeText}" Foreground="#FFAB00" FontSize="9.5" FontWeight="Bold"/>
                                                             </Border>
                                                         </WrapPanel>
                                                         <TextBlock Text="{Binding CategoryName}" Foreground="#7F88A3" FontSize="10.5" Margin="0,2,0,0"/>
@@ -802,10 +807,10 @@
                                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                                         <Button Click="BtnReinstallApp_Click" Tag="{Binding}" IsEnabled="{Binding CanReinstall}"
                                                                 Style="{StaticResource ToolBtnStyle}" Background="#143242" BorderBrush="#00B4D8" Foreground="#00D2FF"
-                                                                Padding="9,3" Content="⬇ Yükle"/>
+                                                                Padding="9,3" Content="{Binding ReinstallButtonText}"/>
                                                         <Button Visibility="{Binding HasStoreLink, Converter={StaticResource BoolVisConv}}"
                                                                 Click="BtnOpenStore_Click" Tag="{Binding}"
-                                                                Style="{StaticResource ToolBtnStyle}" Padding="7,3" Margin="5,0,0,0" Content="🛒" ToolTip="Microsoft Store'da aç"/>
+                                                                Style="{StaticResource ToolBtnStyle}" Padding="7,3" Margin="5,0,0,0" Content="🛒"/>
                                                     </StackPanel>
                                                 </Grid>
                                             </Border>

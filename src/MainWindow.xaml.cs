@@ -8,12 +8,108 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 
 namespace LuckyStrikeCleanUp
 {
+    public class ActivityLogEntry
+    {
+        private static readonly Brush AccentSuccess = CreateBrush(52, 211, 153);
+        private static readonly Brush BadgeSuccess = CreateBrush(18, 51, 40);
+        private static readonly Brush RowSuccess = CreateBrush(17, 34, 29);
+        private static readonly Brush BorderSuccess = CreateBrush(29, 68, 55);
+        private static readonly Brush TextSuccess = CreateBrush(226, 247, 238);
+
+        private static readonly Brush AccentWarn = CreateBrush(251, 191, 36);
+        private static readonly Brush BadgeWarn = CreateBrush(54, 41, 18);
+        private static readonly Brush RowWarn = CreateBrush(34, 27, 17);
+        private static readonly Brush BorderWarn = CreateBrush(77, 58, 23);
+        private static readonly Brush TextWarn = CreateBrush(254, 243, 199);
+
+        private static readonly Brush AccentError = CreateBrush(248, 113, 113);
+        private static readonly Brush BadgeError = CreateBrush(58, 25, 29);
+        private static readonly Brush RowError = CreateBrush(36, 19, 22);
+        private static readonly Brush BorderError = CreateBrush(85, 34, 39);
+        private static readonly Brush TextError = CreateBrush(254, 226, 226);
+
+        private static readonly Brush AccentInfo = CreateBrush(56, 189, 248);
+        private static readonly Brush BadgeInfo = CreateBrush(20, 39, 60);
+        private static readonly Brush RowInfo = CreateBrush(20, 25, 40);
+        private static readonly Brush BorderInfo = CreateBrush(36, 45, 71);
+        private static readonly Brush TextInfo = CreateBrush(220, 228, 245);
+
+        public string TimeText { get; set; }
+        public string Level { get; set; }
+        public string Icon { get; set; }
+        public string Message { get; set; }
+        public Brush AccentBrush { get; set; }
+        public Brush BadgeBgBrush { get; set; }
+        public Brush RowBgBrush { get; set; }
+        public Brush RowBorderBrush { get; set; }
+        public Brush TextBrush { get; set; }
+
+        private static Brush CreateBrush(byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
+        }
+
+        public static ActivityLogEntry Create(string level, string message)
+        {
+            string normLevel = (level ?? "INFO").Trim().ToUpperInvariant();
+            var entry = new ActivityLogEntry
+            {
+                TimeText = DateTime.Now.ToString("HH:mm:ss"),
+                Level = normLevel,
+                Message = message ?? ""
+            };
+
+            if (normLevel == "SUCCESS" || normLevel == "OK")
+            {
+                entry.Icon = "✓";
+                entry.AccentBrush = AccentSuccess;
+                entry.BadgeBgBrush = BadgeSuccess;
+                entry.RowBgBrush = RowSuccess;
+                entry.RowBorderBrush = BorderSuccess;
+                entry.TextBrush = TextSuccess;
+            }
+            else if (normLevel == "WARN" || normLevel == "WARNING")
+            {
+                entry.Icon = "⚠";
+                entry.AccentBrush = AccentWarn;
+                entry.BadgeBgBrush = BadgeWarn;
+                entry.RowBgBrush = RowWarn;
+                entry.RowBorderBrush = BorderWarn;
+                entry.TextBrush = TextWarn;
+            }
+            else if (normLevel == "ERROR" || normLevel == "ERR" || normLevel == "FAIL")
+            {
+                entry.Icon = "✕";
+                entry.AccentBrush = AccentError;
+                entry.BadgeBgBrush = BadgeError;
+                entry.RowBgBrush = RowError;
+                entry.RowBorderBrush = BorderError;
+                entry.TextBrush = TextError;
+            }
+            else
+            {
+                entry.Level = "INFO";
+                entry.Icon = "ℹ";
+                entry.AccentBrush = AccentInfo;
+                entry.BadgeBgBrush = BadgeInfo;
+                entry.RowBgBrush = RowInfo;
+                entry.RowBorderBrush = BorderInfo;
+                entry.TextBrush = TextInfo;
+            }
+
+            return entry;
+        }
+    }
+
     public partial class MainWindow : Window
     {
         private const int WM_QUERYENDSESSION = 0x0011;
@@ -29,7 +125,9 @@ namespace LuckyStrikeCleanUp
         private bool _isForceShuttingDown = false;
         private HwndSource _hwndSource;
         private UpdateCheckResult _availableUpdate;
+        private Window _updateDialog;
         public ObservableCollection<CleanStepItem> Steps { get; set; }
+        public ObservableCollection<ActivityLogEntry> ActivityLogs { get; private set; }
 
         public MainWindow()
         {
@@ -43,24 +141,26 @@ namespace LuckyStrikeCleanUp
             CleanUpEngine.SortSteps(Steps);
             StepsListControl.ItemsSource = Steps;
 
+            ActivityLogs = new ObservableCollection<ActivityLogEntry>();
+            ActivityLogList.ItemsSource = ActivityLogs;
+
             AppLang.LanguageChanged += OnLanguageChanged;
 
             WireEngineCallbacks();
             ApplyLocalization();
 
-            AppendConsoleLine(AppLang.T("CoreCare hazır.", "CoreCare ready."));
             if (loadedSavedPrefs)
             {
-                AppendConsoleLine(string.Format(AppLang.T(
-                    "{0} temizlik modülü yüklendi (son kayıtlı tercihleriniz geri yüklendi: {1}/{0} seçili).\n",
-                    "Loaded {0} cleanup modules (restored saved preferences: {1}/{0} selected).\n"),
+                AddActivityLog("INFO", string.Format(AppLang.T(
+                    "CoreCare hazır — {0} temizlik modülü yüklendi (kayıtlı seçimler: {1}/{0}).",
+                    "CoreCare ready — {0} cleanup modules loaded (saved selections: {1}/{0})."),
                     Steps.Count, Steps.Count(s => s.IsSelected)));
             }
             else
             {
-                AppendConsoleLine(string.Format(AppLang.T(
-                    "{0} temizlik modülü yüklendi ({1} varsayılan önerilen seçili). İşlem başlatabilir veya araçları açabilirsiniz.\n",
-                    "Loaded {0} cleanup modules ({1} recommended defaults selected). Ready to clean or open tools.\n"),
+                AddActivityLog("INFO", string.Format(AppLang.T(
+                    "CoreCare hazır — {0} temizlik modülü yüklendi ({1} önerilen seçili). Temizlik veya analiz başlatabilirsiniz.",
+                    "CoreCare ready — {0} cleanup modules loaded ({1} recommended selected). Ready to clean or analyze."),
                     Steps.Count, Steps.Count(s => s.IsDefaultSelected)));
             }
 
@@ -76,9 +176,11 @@ namespace LuckyStrikeCleanUp
                 IntPtr hwnd = helper.Handle;
                 if (hwnd != IntPtr.Zero)
                 {
-                    // UIPI bypass so non-elevated MSI / Restart Manager can send shutdown messages cleanly
+                    // UIPI bypass so non-elevated MSI / Restart Manager / second instance can signal cleanly
                     ChangeWindowMessageFilterEx(hwnd, WM_QUERYENDSESSION, MSGFLT_ALLOW, IntPtr.Zero);
                     ChangeWindowMessageFilterEx(hwnd, WM_ENDSESSION, MSGFLT_ALLOW, IntPtr.Zero);
+                    if (App.ActivateExistingMessage != 0)
+                        ChangeWindowMessageFilterEx(hwnd, App.ActivateExistingMessage, MSGFLT_ALLOW, IntPtr.Zero);
                     _hwndSource = HwndSource.FromHwnd(hwnd);
                     if (_hwndSource != null)
                         _hwndSource.AddHook(WndProc);
@@ -89,6 +191,25 @@ namespace LuckyStrikeCleanUp
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
+            if (App.ActivateExistingMessage != 0 && (uint)msg == App.ActivateExistingMessage)
+            {
+                handled = true;
+                Dispatcher.BeginInvoke(new Action(delegate
+                {
+                    try
+                    {
+                        if (WindowState == WindowState.Minimized)
+                            WindowState = WindowState.Normal;
+                        Show();
+                        Activate();
+                        Topmost = true;
+                        Topmost = false;
+                        Focus();
+                    }
+                    catch { }
+                }));
+                return IntPtr.Zero;
+            }
             if (msg == WM_QUERYENDSESSION)
             {
                 handled = true;
@@ -109,6 +230,12 @@ namespace LuckyStrikeCleanUp
         public void ForceShutdownForInstaller()
         {
             _isForceShuttingDown = true;
+            try
+            {
+                if (_updateDialog != null)
+                    _updateDialog.Close();
+            }
+            catch { }
             try
             {
                 if (_cts != null && !_cts.IsCancellationRequested)
@@ -135,20 +262,10 @@ namespace LuckyStrikeCleanUp
         private void ApplyLocalization()
         {
             TxtTitleTagline.Text = AppLang.T(
-                "Windows sisteminizi arındırır ve hızlandırır",
-                "Keeps your Windows system clean and fast");
+                "Sıfırdan daha temiz, daha hızlı.",
+                "Cleaner than new, faster than ever.");
             BtnLangToggle.Content = AppLang.IsEnglish ? "🌐 EN" : "🌐 TR";
             BtnLangToggle.ToolTip = AppLang.T("Dili değiştir (TR / EN)", "Switch language (TR / EN)");
-
-            if (_availableUpdate != null && !string.IsNullOrEmpty(_availableUpdate.LatestVersion))
-            {
-                TxtUpdateBadge.Text = string.Format(
-                    AppLang.T("✨ v{0} Mevcut", "✨ v{0} Available"),
-                    _availableUpdate.LatestVersion);
-                BtnUpdateAvailable.ToolTip = AppLang.T(
-                    "GitHub'da yeni sürüm sayfasını aç",
-                    "Open new release page on GitHub");
-            }
 
             TxtSectionTitle.Text = AppLang.T("Sistem Bakımı", "System Maintenance");
             TxtScheduleLabel.Text = AppLang.T("Otomatik Bakım", "Auto Maintenance");
@@ -199,10 +316,10 @@ namespace LuckyStrikeCleanUp
             BtnSelectDefault.ToolTip = AppLang.T("Önerilen varsayılan seçimleri geri yükler", "Restore recommended default selections");
 
             TxtProgressHeader.Text = AppLang.T("İlerleme", "Progress");
-            TxtConsoleHeader.Text = AppLang.T("İşlem Konsolu", "Console Output");
+            TxtConsoleHeader.Text = AppLang.T("İşlem Günlüğü", "Activity Log");
             BtnOpenLog.Content = AppLang.T("📁 Log", "📁 Logs");
-            BtnCopyLogs.ToolTip = AppLang.T("Konsolu kopyala", "Copy console output");
-            BtnClearConsole.ToolTip = AppLang.T("Konsolu temizle", "Clear console output");
+            BtnCopyLogs.ToolTip = AppLang.T("Günlüğü kopyala", "Copy activity log");
+            BtnClearConsole.ToolTip = AppLang.T("Günlüğü temizle", "Clear activity log");
 
             if (!_isBusy)
             {
@@ -219,32 +336,461 @@ namespace LuckyStrikeCleanUp
                 CleanUpEngine.SortSteps(Steps);
             }
             UpdateSelectedStepsCount();
+            UpdateVersionPillVisual();
+        }
+
+        private void UpdateVersionPillVisual()
+        {
+            try
+            {
+                string currentVer = UpdateChecker.GetCurrentVersionString();
+                if (_availableUpdate != null && _availableUpdate.Success && _availableUpdate.HasUpdate)
+                {
+                    TxtVersionPill.Text = "v" + currentVer;
+                    TxtVersionPill.Foreground = new SolidColorBrush(Color.FromRgb(248, 113, 113));
+                    TxtVersionPill.FontWeight = FontWeights.Bold;
+                    BtnVersionUpdate.ToolTip = string.Format(
+                        AppLang.T("Yeni sürüm mevcut (v{0}) — Güncellemek için tıklayın",
+                                  "New version available (v{0}) — Click to update"),
+                        _availableUpdate.LatestVersion);
+                }
+                else if (_availableUpdate != null && _availableUpdate.Success)
+                {
+                    TxtVersionPill.Text = "v" + currentVer;
+                    TxtVersionPill.Foreground = new SolidColorBrush(Color.FromRgb(52, 211, 153));
+                    TxtVersionPill.FontWeight = FontWeights.SemiBold;
+                    BtnVersionUpdate.ToolTip = AppLang.T(
+                        "Uygulama güncel — Yeniden kontrol için tıklayın",
+                        "Up to date — Click to check again");
+                }
+                else
+                {
+                    TxtVersionPill.Text = "v" + currentVer;
+                    TxtVersionPill.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
+                    TxtVersionPill.FontWeight = FontWeights.Normal;
+                    BtnVersionUpdate.ToolTip = AppLang.T(
+                        "Sürüm kontrolü yap",
+                        "Check for updates");
+                }
+            }
+            catch { }
         }
 
         private async void CheckForUpdatesSilentlyAsync()
         {
             try
             {
+                await Task.Delay(1500);
                 var result = await UpdateChecker.CheckForUpdateAsync();
-                if (result != null && result.HasUpdate)
+                if (result != null)
                 {
                     _availableUpdate = result;
-                    TxtUpdateBadge.Text = string.Format(
-                        AppLang.T("✨ v{0} Mevcut", "✨ v{0} Available"),
-                        result.LatestVersion);
-                    BtnUpdateAvailable.Visibility = Visibility.Visible;
+                    UpdateVersionPillVisual();
                 }
             }
             catch { }
         }
 
-        private void BtnUpdateAvailable_Click(object sender, RoutedEventArgs e)
+        private void BtnVersionUpdate_Click(object sender, RoutedEventArgs e)
         {
-            if (_availableUpdate != null && !string.IsNullOrEmpty(_availableUpdate.ReleaseUrl))
+            ShowUpdateDialog();
+        }
+
+        public Window CreateUpdateDialog(bool autoCheckIfMissing)
+        {
+            string currentVer = UpdateChecker.GetCurrentVersionString();
+            bool isMsi = UpdateChecker.IsMsiInstalled();
+
+            var bgDark = new SolidColorBrush(Color.FromRgb(15, 17, 26));
+            var headerBg = new SolidColorBrush(Color.FromRgb(20, 23, 36));
+            var surfaceBg = new SolidColorBrush(Color.FromRgb(21, 24, 37));
+            var borderSlate = new SolidColorBrush(Color.FromRgb(37, 42, 64));
+            var textLight = new SolidColorBrush(Color.FromRgb(226, 232, 240));
+            var textMuted = new SolidColorBrush(Color.FromRgb(138, 146, 166));
+            var cyanAccent = new SolidColorBrush(Color.FromRgb(0, 210, 255));
+            var greenBrush = new SolidColorBrush(Color.FromRgb(0, 230, 118));
+            var redBrush = new SolidColorBrush(Color.FromRgb(248, 113, 113));
+            var primaryBtnBg = new SolidColorBrush(Color.FromRgb(0, 180, 216));
+            var toolBtnStyle = TryFindResource("ToolBtnStyle") as Style;
+            var actionBtnStyle = TryFindResource("ActionBtnStyle") as Style;
+
+            var dlg = new Window
             {
-                try { Process.Start(_availableUpdate.ReleaseUrl); }
-                catch { }
+                Title = AppLang.T("CoreCare - Sürüm & Güncelleme", "CoreCare - Version & Updates"),
+                Width = 490,
+                SizeToContent = SizeToContent.Height,
+                ResizeMode = ResizeMode.NoResize,
+                WindowStyle = WindowStyle.None,
+                AllowsTransparency = false,
+                Background = bgDark,
+                ShowInTaskbar = false,
+                WindowStartupLocation = IsLoaded ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen
+            };
+            if (IsLoaded) dlg.Owner = this;
+            if (Icon != null) dlg.Icon = Icon;
+
+            var cts = new CancellationTokenSource();
+            _updateDialog = dlg;
+            dlg.Closed += delegate
+            {
+                try { cts.Cancel(); cts.Dispose(); } catch { }
+                if (_updateDialog == dlg)
+                    _updateDialog = null;
+            };
+
+            var titleText = new TextBlock
+            {
+                Text = AppLang.T("🚀 CoreCare Güncelleme Merkezi", "🚀 CoreCare Update Center"),
+                Foreground = textLight,
+                FontSize = 13,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            var closeBtn = new Button
+            {
+                Content = "✕",
+                Width = 28,
+                Height = 24,
+                Background = Brushes.Transparent,
+                Foreground = redBrush,
+                FontWeight = FontWeights.Bold,
+                BorderThickness = new Thickness(0),
+                Cursor = Cursors.Hand
+            };
+            closeBtn.Click += delegate { dlg.Close(); };
+
+            var headerGrid = new Grid { Margin = new Thickness(16, 11, 10, 10) };
+            headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(titleText, 0);
+            Grid.SetColumn(closeBtn, 1);
+            headerGrid.Children.Add(titleText);
+            headerGrid.Children.Add(closeBtn);
+
+            var headerBorder = new Border
+            {
+                Background = headerBg,
+                BorderBrush = borderSlate,
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Child = headerGrid
+            };
+            headerBorder.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs args)
+            {
+                if (args.LeftButton == MouseButtonState.Pressed)
+                {
+                    try { dlg.DragMove(); } catch { }
+                }
+            };
+
+            var infoText = new TextBlock
+            {
+                Text = string.Format("{0}: v{1}   •   {2}: {3}",
+                    AppLang.T("Mevcut Sürüm", "Current Version"),
+                    currentVer,
+                    AppLang.T("Paket Türü", "Package Type"),
+                    isMsi ? AppLang.T("MSI Kurulum", "MSI Setup") : "Portable"),
+                Foreground = textMuted,
+                FontSize = 12,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+
+            var statusText = new TextBlock
+            {
+                FontSize = 13,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = textLight,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 10)
+            };
+
+            var notesBox = new TextBox
+            {
+                IsReadOnly = true,
+                TextWrapping = TextWrapping.Wrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Height = 165,
+                Background = surfaceBg,
+                Foreground = textLight,
+                BorderBrush = borderSlate,
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10),
+                FontSize = 11.5,
+                Margin = new Thickness(0, 0, 0, 10)
+            };
+
+            var progressBar = new ProgressBar
+            {
+                Height = 8,
+                Minimum = 0,
+                Maximum = 100,
+                Value = 0,
+                Visibility = Visibility.Collapsed,
+                Background = surfaceBg,
+                Foreground = cyanAccent,
+                BorderThickness = new Thickness(0),
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+
+            var progressLabel = new TextBlock
+            {
+                FontSize = 11,
+                Foreground = cyanAccent,
+                Visibility = Visibility.Collapsed,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+
+            var btnCheck = new Button
+            {
+                Content = AppLang.T("🔄 Yeniden Kontrol Et", "🔄 Check Again"),
+                Height = 32,
+                Padding = new Thickness(12, 6, 12, 6),
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            if (toolBtnStyle != null) btnCheck.Style = toolBtnStyle;
+
+            var btnAction = new Button
+            {
+                Content = isMsi
+                    ? AppLang.T("⬇️ İndir ve Güncelle", "⬇️ Download & Update")
+                    : AppLang.T("⬇️ Portable EXE İndir", "⬇️ Download Portable EXE"),
+                Height = 32,
+                Padding = new Thickness(14, 6, 14, 6),
+                Background = primaryBtnBg,
+                Foreground = Brushes.White,
+                FontWeight = FontWeights.Bold,
+                Visibility = Visibility.Collapsed,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            if (actionBtnStyle != null) btnAction.Style = actionBtnStyle;
+
+            string downloadedFilePath = null;
+            var btnOpenFolder = new Button
+            {
+                Content = AppLang.T("📂 Klasörü Aç", "📂 Open Folder"),
+                Height = 32,
+                Padding = new Thickness(12, 6, 12, 6),
+                Foreground = greenBrush,
+                Visibility = Visibility.Collapsed
+            };
+            if (toolBtnStyle != null) btnOpenFolder.Style = toolBtnStyle;
+            btnOpenFolder.Click += delegate
+            {
+                if (!string.IsNullOrWhiteSpace(downloadedFilePath) && File.Exists(downloadedFilePath))
+                {
+                    try
+                    {
+                        Process.Start(new ProcessStartInfo("explorer.exe", string.Format("/select,\"{0}\"", downloadedFilePath)) { UseShellExecute = true });
+                    }
+                    catch { }
+                }
+            };
+
+            Action<UpdateCheckResult> renderResult = delegate(UpdateCheckResult r)
+            {
+                if (r == null)
+                {
+                    statusText.Foreground = textMuted;
+                    statusText.Text = AppLang.T("GitHub sürümü kontrol ediliyor...", "Checking GitHub latest release...");
+                    notesBox.Text = "";
+                    btnAction.Visibility = Visibility.Collapsed;
+                    return;
+                }
+
+                if (!r.Success)
+                {
+                    statusText.Foreground = textMuted;
+                    statusText.Text = string.Format(AppLang.T("Sürüm kontrol edilemedi: {0}", "Update check failed: {0}"), r.ErrorMessage ?? "");
+                    notesBox.Text = r.ReleaseNotes ?? "";
+                    btnAction.Visibility = Visibility.Collapsed;
+                }
+                else if (r.HasUpdate)
+                {
+                    statusText.Foreground = redBrush;
+                    statusText.Text = string.Format(
+                        AppLang.T("✨ Yeni sürüm mevcut: v{0} (Mevcut: v{1})", "✨ New version available: v{0} (Current: v{1})"),
+                        r.LatestVersion, r.CurrentVersion);
+                    notesBox.Text = string.IsNullOrWhiteSpace(r.ReleaseNotes) ? (r.ReleaseUrl ?? "") : r.ReleaseNotes;
+
+                    string dlUrl = isMsi ? r.MsiDownloadUrl : r.PortableDownloadUrl;
+                    btnAction.Visibility = !string.IsNullOrWhiteSpace(dlUrl) ? Visibility.Visible : Visibility.Collapsed;
+                }
+                else
+                {
+                    statusText.Foreground = greenBrush;
+                    statusText.Text = string.Format(
+                        AppLang.T("✓ Uygulamanız güncel: v{0}", "✓ Your app is up to date: v{0}"),
+                        r.CurrentVersion);
+                    notesBox.Text = string.IsNullOrWhiteSpace(r.ReleaseNotes) ? (r.ReleaseUrl ?? "") : r.ReleaseNotes;
+                    btnAction.Visibility = Visibility.Collapsed;
+                }
+            };
+
+            Func<Task> runCheckAsync = async delegate
+            {
+                btnCheck.IsEnabled = false;
+                btnAction.IsEnabled = false;
+                statusText.Foreground = textMuted;
+                statusText.Text = AppLang.T("GitHub üzerinden son sürüm kontrol ediliyor...", "Checking latest release on GitHub...");
+                try
+                {
+                    _availableUpdate = await UpdateChecker.CheckForUpdateAsync(cts.Token);
+                    renderResult(_availableUpdate);
+                    UpdateVersionPillVisual();
+                }
+                catch (OperationCanceledException) { }
+                finally
+                {
+                    btnCheck.IsEnabled = true;
+                    btnAction.IsEnabled = true;
+                }
+            };
+
+            btnCheck.Click += async delegate { await runCheckAsync(); };
+
+            btnAction.Click += async delegate
+            {
+                var r = _availableUpdate;
+                if (r == null || !r.HasUpdate) return;
+
+                string url = isMsi ? r.MsiDownloadUrl : r.PortableDownloadUrl;
+                string fileName = isMsi
+                    ? (!string.IsNullOrWhiteSpace(r.MsiFileName) ? r.MsiFileName : string.Format("CoreCare_v{0}_Setup.msi", r.LatestVersion))
+                    : (!string.IsNullOrWhiteSpace(r.PortableFileName) ? r.PortableFileName : string.Format("CoreCare_v{0}_Portable.exe", r.LatestVersion));
+
+                if (string.IsNullOrWhiteSpace(url)) return;
+
+                string destPath;
+                if (isMsi)
+                {
+                    string updatesDir = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "CoreCare", "Updates");
+                    destPath = Path.Combine(updatesDir, fileName);
+                }
+                else
+                {
+                    bool isZip = fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+                    var sfd = new Microsoft.Win32.SaveFileDialog
+                    {
+                        Title = isZip ? AppLang.T("Portable ZIP Kayıt Konumu", "Save Portable ZIP") : AppLang.T("Portable EXE Kayıt Konumu", "Save Portable EXE"),
+                        FileName = fileName,
+                        Filter = isZip ? "ZIP Archive (*.zip)|*.zip" : "Executable (*.exe)|*.exe",
+                        DefaultExt = isZip ? ".zip" : ".exe"
+                    };
+                    if (sfd.ShowDialog(dlg) != true || string.IsNullOrWhiteSpace(sfd.FileName))
+                        return;
+                    destPath = sfd.FileName;
+                }
+
+                btnCheck.IsEnabled = false;
+                btnAction.IsEnabled = false;
+                btnOpenFolder.Visibility = Visibility.Collapsed;
+                progressBar.Visibility = Visibility.Visible;
+                progressLabel.Visibility = Visibility.Visible;
+                progressLabel.Foreground = cyanAccent;
+                progressBar.Value = 0;
+                progressLabel.Text = AppLang.T("İndiriliyor: %0", "Downloading: 0%");
+
+                try
+                {
+                    Action<double> progress = delegate(double pct)
+                    {
+                        dlg.Dispatcher.BeginInvoke(new Action(delegate
+                        {
+                            progressBar.Value = pct;
+                            progressLabel.Text = string.Format(AppLang.T("İndiriliyor: %{0:F0}", "Downloading: {0:F0}%"), pct);
+                        }));
+                    };
+
+                    await UpdateChecker.DownloadFileAsync(url, destPath, progress, cts.Token);
+                    downloadedFilePath = destPath;
+
+                    if (isMsi)
+                    {
+                        progressLabel.Text = AppLang.T("Kurulum başlatılıyor...", "Launching installer...");
+                        Process.Start(new ProcessStartInfo("msiexec.exe", string.Format("/i \"{0}\" /qb! /norestart MSIRMSHUTDOWN=1", destPath)) { UseShellExecute = true });
+                        dlg.Close();
+                        ForceShutdownForInstaller();
+                        return;
+                    }
+                    else
+                    {
+                        progressLabel.Foreground = greenBrush;
+                        progressLabel.Text = string.Format(AppLang.T("İndirme tamamlandı: {0}", "Download complete: {0}"), destPath);
+                        btnOpenFolder.Visibility = Visibility.Visible;
+                        TxtStatusSummary.Text = AppLang.T("Portable güncelleme indirildi.", "Portable update downloaded.");
+                        AppSound.Play(AppSoundKind.Success);
+                    }
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception ex)
+                {
+                    progressLabel.Foreground = redBrush;
+                    progressLabel.Text = string.Format(AppLang.T("İndirme hatası: {0}", "Download error: {0}"), ex.Message);
+                }
+                finally
+                {
+                    btnCheck.IsEnabled = true;
+                    btnAction.IsEnabled = true;
+                }
+            };
+
+            var buttonsPanel = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right
+            };
+            buttonsPanel.Children.Add(btnCheck);
+            buttonsPanel.Children.Add(btnAction);
+            buttonsPanel.Children.Add(btnOpenFolder);
+
+            var bodyStack = new StackPanel { Margin = new Thickness(16, 14, 16, 16) };
+            bodyStack.Children.Add(infoText);
+            bodyStack.Children.Add(statusText);
+            bodyStack.Children.Add(notesBox);
+            bodyStack.Children.Add(progressBar);
+            bodyStack.Children.Add(progressLabel);
+            bodyStack.Children.Add(buttonsPanel);
+
+            var rootStack = new StackPanel();
+            rootStack.Children.Add(headerBorder);
+            rootStack.Children.Add(bodyStack);
+
+            dlg.Content = new Border
+            {
+                Background = bgDark,
+                BorderBrush = cyanAccent,
+                BorderThickness = new Thickness(1),
+                Child = rootStack
+            };
+
+            renderResult(_availableUpdate);
+            dlg.KeyDown += delegate(object s, KeyEventArgs args)
+            {
+                if (args.Key == Key.Escape)
+                    dlg.Close();
+            };
+
+            if (autoCheckIfMissing && (_availableUpdate == null || !_availableUpdate.Success))
+            {
+                dlg.Loaded += async delegate { await runCheckAsync(); };
             }
+
+            return dlg;
+        }
+
+        private void ShowUpdateDialog()
+        {
+            if (_updateDialog != null)
+            {
+                _updateDialog.Activate();
+                return;
+            }
+
+            var dlg = CreateUpdateDialog(true);
+            dlg.Show();
+            dlg.Activate();
         }
 
         private void BtnLangToggle_Click(object sender, RoutedEventArgs e)
@@ -281,7 +827,7 @@ namespace LuckyStrikeCleanUp
             {
                 Dispatcher.BeginInvoke(new Action(delegate
                 {
-                    AppendConsoleLine(string.Format("[{0:HH:mm:ss}] [{1}] {2}", DateTime.Now, level, msg));
+                    AddActivityLog(level, msg);
                 }));
             };
 
@@ -296,12 +842,67 @@ namespace LuckyStrikeCleanUp
             };
         }
 
-        private void AppendConsoleLine(string text)
+        private void AddActivityLog(string level, string message)
         {
-            if (TxtConsole.Text.Length > 120000)
-                TxtConsole.Text = TxtConsole.Text.Substring(30000);
-            TxtConsole.AppendText(text + Environment.NewLine);
-            TxtConsole.ScrollToEnd();
+            if (ActivityLogs == null || string.IsNullOrWhiteSpace(message)) return;
+            string cleaned = message.Trim();
+
+            if (IsDividerLine(cleaned)) return;
+
+            string effectiveLevel = level ?? "INFO";
+            cleaned = StripLeadingRawTag(cleaned, ref effectiveLevel);
+            if (string.IsNullOrWhiteSpace(cleaned)) return;
+
+            if (ActivityLogs.Count >= 500)
+                ActivityLogs.RemoveAt(0);
+
+            var entry = ActivityLogEntry.Create(effectiveLevel, cleaned);
+            ActivityLogs.Add(entry);
+            try { ActivityLogList.ScrollIntoView(entry); } catch { }
+        }
+
+        private static bool IsDividerLine(string s)
+        {
+            if (s.Length < 3) return false;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (c != '-' && c != '=' && c != '*' && c != '_')
+                    return false;
+            }
+            return true;
+        }
+
+        private static string StripLeadingRawTag(string text, ref string level)
+        {
+            string[] prefixes = new string[]
+            {
+                "[SUCCESS]", "[INFO]", "[WARN]", "[WARNING]", "[UYARI]",
+                "[ERROR]", "[HATA]", "[ARINDIRMA]", "[DEBLOAT]",
+                "[SİSTEM]", "[SYSTEM]", "[WINGET HATA]", "[WINGET ERROR]", "[WINGET]"
+            };
+            bool changed = true;
+            while (changed)
+            {
+                changed = false;
+                for (int i = 0; i < prefixes.Length; i++)
+                {
+                    if (text.StartsWith(prefixes[i], StringComparison.OrdinalIgnoreCase))
+                    {
+                        string tag = prefixes[i];
+                        if (tag.IndexOf("SUCCESS", StringComparison.OrdinalIgnoreCase) >= 0) level = "SUCCESS";
+                        else if (tag.IndexOf("WARN", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 tag.IndexOf("UYARI", StringComparison.OrdinalIgnoreCase) >= 0) level = "WARN";
+                        else if (tag.IndexOf("ERROR", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 tag.IndexOf("HATA", StringComparison.OrdinalIgnoreCase) >= 0) level = "ERROR";
+
+                        text = text.Substring(tag.Length).Trim();
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+            return text;
         }
 
         private async void BtnStartCleanup_Click(object sender, RoutedEventArgs e)
@@ -340,9 +941,7 @@ namespace LuckyStrikeCleanUp
 
                 if (_cts.IsCancellationRequested)
                 {
-                    TxtStatusSummary.Text = string.IsNullOrEmpty(freedSpace)
-                        ? AppLang.T("Temizlik kullanıcı tarafından durduruldu.", "Cleanup stopped by user.")
-                        : string.Format(AppLang.T("Temizlik durduruldu — şu ana kadar: {0}", "Cleanup stopped — so far: {0}"), freedSpace);
+                    TxtStatusSummary.Text = AppLang.T("Temizlik kullanıcı tarafından durduruldu.", "Cleanup stopped by user.");
                     AppSound.Play(AppSoundKind.Warning);
                 }
                 else
@@ -351,18 +950,14 @@ namespace LuckyStrikeCleanUp
                     {
                         TxtFreedDisk.Text = string.Format(AppLang.T("Kazanılan: {0}", "Freed: {0}"), freedSpace);
                         FreedDiskBadge.Visibility = Visibility.Visible;
-                        TxtStatusSummary.Text = string.Format(AppLang.T("Temizlik tamamlandı — {0}", "Cleanup completed — {0}"), freedSpace);
                     }
-                    else
-                    {
-                        TxtStatusSummary.Text = AppLang.T("Temizlik tamamlandı.", "Cleanup completed.");
-                    }
+                    TxtStatusSummary.Text = AppLang.T("Temizlik tamamlandı.", "Cleanup completed.");
                     AppSound.Play(AppSoundKind.Success);
                 }
             }
             catch (Exception ex)
             {
-                AppendConsoleLine(string.Format("[ERROR] {0}", ex.Message));
+                AddActivityLog("ERROR", ex.Message);
                 TxtStatusSummary.Text = AppLang.T("İşlem sırasında hata meydana geldi.", "An error occurred during cleanup.");
                 AppDialog.ShowError(this,
                     AppLang.T("Temizlik Hatası", "Cleanup Error"),
@@ -433,16 +1028,15 @@ namespace LuckyStrikeCleanUp
                         : string.Format(AppLang.T("Tahmini: ~{0} ({1:N0} dosya)", "Est: ~{0} ({1:N0} files)"), diskStr, summary.TotalFileCount);
                     FreedDiskBadge.Visibility = Visibility.Visible;
 
-                    TxtStatusSummary.Text = string.Format(AppLang.T(
-                        "Analiz tamamlandı (salt okunur) — Seçili modüllerde ~{0} ({1:N0} dosya) + ~{2} Standby RAM",
-                        "Analysis completed (read-only) — Selected modules: ~{0} ({1:N0} files) + ~{2} Standby RAM"),
-                        diskStr, summary.TotalFileCount, ramStr);
+                    TxtStatusSummary.Text = AppLang.T(
+                        "Ön analiz tamamlandı (salt okunur).",
+                        "Dry-run analysis completed (read-only).");
                     AppSound.Play(AppSoundKind.Info);
                 }
             }
             catch (Exception ex)
             {
-                AppendConsoleLine("[ERROR] Dry-run error: " + ex.Message);
+                AddActivityLog("ERROR", AppLang.T("Ön analiz hatası: ", "Dry-run error: ") + ex.Message);
                 TxtStatusSummary.Text = AppLang.T("Ön analiz sırasında hata oluştu.", "Error during dry-run analysis.");
             }
             finally
@@ -502,7 +1096,7 @@ namespace LuckyStrikeCleanUp
                 var res = await _engine.PurgeStandbyMemoryAsync();
                 if (res.Success)
                 {
-                    TxtStatusSummary.Text = res.Message;
+                    TxtStatusSummary.Text = AppLang.T("Standby RAM temizlendi.", "Standby RAM cleared.");
                     TxtFreedDisk.Text = res.FreedBytes > 0
                         ? string.Format(AppLang.T("RAM: {0} boşaltıldı", "RAM: {0} purged"), CleanUpEngine.FormatBytes(res.FreedBytes))
                         : AppLang.T("RAM: Standby temizlendi", "RAM: Standby cleared");
@@ -517,7 +1111,7 @@ namespace LuckyStrikeCleanUp
             }
             catch (Exception ex)
             {
-                AppendConsoleLine("[ERROR] RAM purge error: " + ex.Message);
+                AddActivityLog("ERROR", AppLang.T("Standby RAM hatası: ", "RAM purge error: ") + ex.Message);
                 AppDialog.ShowError(this, AppLang.T("RAM Boşaltma Hatası", "RAM Purge Error"), AppLang.T("Standby RAM boşaltılırken hata oluştu.", "Error while purging Standby RAM."), ex.Message);
             }
             finally
@@ -573,10 +1167,8 @@ namespace LuckyStrikeCleanUp
             BtnStartCleanup.IsEnabled = false;
             SetToolsEnabled(false);
 
-            AppendConsoleLine("\n--------------------------------------------------");
-            AppendConsoleLine("[ARINDIRMA] Windows Arındırma penceresi açılıyor...");
-            AppendConsoleLine("--------------------------------------------------");
-            TxtStatusSummary.Text = "Windows Arındırma penceresi açık...";
+            AddActivityLog("INFO", AppLang.T("Windows Arındırma penceresi açıldı.", "Windows Debloat window opened."));
+            TxtStatusSummary.Text = AppLang.T("Windows Arındırma penceresi açık...", "Windows Debloat window is open...");
 
             try
             {
@@ -586,14 +1178,17 @@ namespace LuckyStrikeCleanUp
             }
             catch (Exception ex)
             {
-                AppendConsoleLine("[HATA] Windows Arındırma açılamadı: " + ex.Message);
-                AppDialog.ShowError(this, "Pencere Hatası", "Windows Arındırma penceresi açılırken hata oluştu.", ex.Message);
+                AddActivityLog("ERROR", AppLang.T("Windows Arındırma açılamadı: ", "Failed to open Windows Debloat: ") + ex.Message);
+                AppDialog.ShowError(this,
+                    AppLang.T("Pencere Hatası", "Window Error"),
+                    AppLang.T("Windows Arındırma penceresi açılırken hata oluştu.", "An error occurred while opening Windows Debloat."),
+                    ex.Message);
             }
             finally
             {
                 BtnStartCleanup.IsEnabled = true;
                 SetToolsEnabled(true);
-                TxtStatusSummary.Text = "Hazır.";
+                TxtStatusSummary.Text = AppLang.T("Hazır.", "Ready.");
             }
         }
 
@@ -605,8 +1200,8 @@ namespace LuckyStrikeCleanUp
 
             MainProgressBar.IsIndeterminate = true;
             TxtProgressPercent.Text = "...";
-            TxtCurrentStep.Text = "Kalıntı taraması başlatılıyor (salt okunur)...";
-            TxtStatusSummary.Text = "Sistem envanteri ve kalıntılar taranıyor...";
+            TxtCurrentStep.Text = AppLang.T("Kalıntı taraması başlatılıyor (salt okunur)...", "Starting remnant scan (read-only)...");
+            TxtStatusSummary.Text = AppLang.T("Sistem envanteri ve kalıntılar taranıyor...", "Scanning system inventory and remnants...");
 
             try
             {
@@ -623,9 +1218,10 @@ namespace LuckyStrikeCleanUp
                 MainProgressBar.IsIndeterminate = false;
                 MainProgressBar.Value = 100;
                 TxtProgressPercent.Text = "100%";
-                TxtCurrentStep.Text = string.Format("Tarama tamamlandı: {0} olası kalıntı ({1}).",
+                TxtCurrentStep.Text = string.Format(
+                    AppLang.T("Tarama tamamlandı: {0} olası kalıntı ({1}).", "Scan complete: {0} potential remnants ({1})."),
                     scanResult.Items.Count, CleanUpEngine.FormatBytes(scanResult.TotalSizeBytes));
-                TxtStatusSummary.Text = "Kalıntı önizleme penceresi açık...";
+                TxtStatusSummary.Text = AppLang.T("Kalıntı önizleme penceresi açık...", "Remnant review window is open...");
 
                 _isBusy = false;
                 var reviewWindow = new RemnantReviewWindow(scanner, scanResult);
@@ -637,22 +1233,29 @@ namespace LuckyStrikeCleanUp
                     var cr = reviewWindow.CleanResult;
                     if (cr.FreedBytes > 0)
                     {
-                        TxtFreedDisk.Text = string.Format("Kazanılan: {0}", CleanUpEngine.FormatBytes(cr.FreedBytes));
+                        TxtFreedDisk.Text = string.Format(AppLang.T("Kazanılan: {0}", "Freed: {0}"), CleanUpEngine.FormatBytes(cr.FreedBytes));
                         FreedDiskBadge.Visibility = Visibility.Visible;
                     }
-                    TxtStatusSummary.Text = string.Format("Kalıntı temizliği tamamlandı: {0} klasör, {1} Registry silindi.",
+                    TxtStatusSummary.Text = string.Format(
+                        AppLang.T("Kalıntı temizliği tamamlandı: {0} klasör, {1} Registry silindi.",
+                                  "Remnant cleanup complete: {0} folders, {1} Registry keys removed."),
                         cr.DeletedFolderCount, cr.DeletedRegistryCount);
                 }
                 else
                 {
-                    TxtStatusSummary.Text = string.Format("Kalıntı taraması tamamlandı ({0} öğe).", scanResult.Items.Count);
+                    TxtStatusSummary.Text = string.Format(
+                        AppLang.T("Kalıntı taraması tamamlandı ({0} öğe).", "Remnant scan complete ({0} items)."),
+                        scanResult.Items.Count);
                 }
             }
             catch (Exception ex)
             {
-                AppendConsoleLine("[HATA] Kalıntı tarama hatası: " + ex.Message);
-                TxtStatusSummary.Text = "Kalıntı taraması sırasında hata oluştu.";
-                AppDialog.ShowError(this, "Tarama Hatası", "Kalıntı taraması sırasında bir hata oluştu.", ex.Message);
+                AddActivityLog("ERROR", AppLang.T("Kalıntı tarama hatası: ", "Remnant scan error: ") + ex.Message);
+                TxtStatusSummary.Text = AppLang.T("Kalıntı taraması sırasında hata oluştu.", "Error occurred during remnant scan.");
+                AppDialog.ShowError(this,
+                    AppLang.T("Tarama Hatası", "Scan Error"),
+                    AppLang.T("Kalıntı taraması sırasında bir hata oluştu.", "An error occurred during the remnant scan."),
+                    ex.Message);
             }
             finally
             {
@@ -668,8 +1271,8 @@ namespace LuckyStrikeCleanUp
             if (_cts != null && !_cts.IsCancellationRequested)
             {
                 _cts.Cancel();
-                AppendConsoleLine("[UYARI] Durdurma isteği gönderildi...");
-                TxtStatusSummary.Text = "İşlemler durduruluyor...";
+                AddActivityLog("WARN", AppLang.T("Durdurma isteği gönderildi...", "Stop requested..."));
+                TxtStatusSummary.Text = AppLang.T("İşlemler durduruluyor...", "Stopping operations...");
             }
         }
 
@@ -678,23 +1281,27 @@ namespace LuckyStrikeCleanUp
             _isBusy = true;
             BtnStartCleanup.IsEnabled = false;
             SetToolsEnabled(false);
-            TxtStatusSummary.Text = "Sistem Geri Yükleme Noktası oluşturuluyor...";
-            AppendConsoleLine("\n[SİSTEM] Geri Yükleme Noktası oluşturuluyor...");
+            TxtStatusSummary.Text = AppLang.T("Sistem Geri Yükleme Noktası oluşturuluyor...", "Creating System Restore Point...");
+            AddActivityLog("INFO", AppLang.T("Sistem Geri Yükleme Noktası oluşturuluyor...", "Creating System Restore Point..."));
 
             try
             {
                 bool success = await _engine.CreateRestorePointAsync();
                 if (success)
                 {
-                    TxtStatusSummary.Text = "Geri Yükleme Noktası oluşturuldu.";
-                    AppDialog.ShowSuccess(this, "Geri Yükleme Noktası Oluşturuldu", "Windows Sistem Geri Yükleme Noktası başarıyla kaydedildi.");
+                    TxtStatusSummary.Text = AppLang.T("Geri Yükleme Noktası oluşturuldu.", "System Restore Point created.");
+                    AppDialog.ShowSuccess(this,
+                        AppLang.T("Geri Yükleme Noktası Oluşturuldu", "Restore Point Created"),
+                        AppLang.T("Windows Sistem Geri Yükleme Noktası başarıyla kaydedildi.", "Windows System Restore Point has been saved successfully."));
                 }
                 else
                 {
-                    TxtStatusSummary.Text = "Geri yükleme noktası oluşturulamadı.";
-                    AppDialog.ShowWarning(this, "Oluşturulamadı",
-                        "Sistem Geri Yükleme Noktası oluşturulamadı.",
-                        "Windows Sistem Korumasının açık olduğundan ve uygulamayı yönetici olarak çalıştırdığınızdan emin olun.");
+                    TxtStatusSummary.Text = AppLang.T("Geri yükleme noktası oluşturulamadı.", "Could not create Restore Point.");
+                    AppDialog.ShowWarning(this,
+                        AppLang.T("Oluşturulamadı", "Creation Failed"),
+                        AppLang.T("Sistem Geri Yükleme Noktası oluşturulamadı.", "Could not create Windows System Restore Point."),
+                        AppLang.T("Windows Sistem Korumasının açık olduğundan ve uygulamayı yönetici olarak çalıştırdığınızdan emin olun.",
+                                  "Make sure Windows System Protection is enabled and run the application as Administrator."));
                 }
             }
             finally
@@ -710,24 +1317,22 @@ namespace LuckyStrikeCleanUp
             _isBusy = true;
             BtnStartCleanup.IsEnabled = false;
             SetToolsEnabled(false);
-            TxtStatusSummary.Text = "Winget uygulamaları güncelleniyor...";
+            TxtStatusSummary.Text = AppLang.T("Winget uygulamaları güncelleniyor...", "Updating apps via Winget...");
 
-            AppendConsoleLine("\n--------------------------------------------------");
-            AppendConsoleLine("[WINGET] Uygulama güncellemeleri kontrol ediliyor...");
-            AppendConsoleLine("--------------------------------------------------");
+            AddActivityLog("INFO", AppLang.T("Winget uygulama güncellemeleri kontrol ediliyor...", "Checking Winget application updates..."));
 
             try
             {
                 await _engine.RunWingetUpgradeAsync(delegate(string line)
                 {
-                    Dispatcher.BeginInvoke(new Action(delegate { AppendConsoleLine(line); }));
+                    Dispatcher.BeginInvoke(new Action(delegate { AddActivityLog("INFO", line); }));
                 });
-                TxtStatusSummary.Text = "Winget güncelleme tamamlandı.";
+                TxtStatusSummary.Text = AppLang.T("Winget güncelleme tamamlandı.", "Winget updates completed.");
                 AppSound.Play(AppSoundKind.Success);
             }
             catch (Exception ex)
             {
-                AppendConsoleLine("[WINGET HATA] " + ex.Message);
+                AddActivityLog("ERROR", AppLang.T("Winget hatası: ", "Winget error: ") + ex.Message);
             }
             finally
             {
@@ -739,9 +1344,13 @@ namespace LuckyStrikeCleanUp
 
         private void BtnRestartPC_Click(object sender, RoutedEventArgs e)
         {
-            if (AppDialog.Confirm(this, "Bilgisayarı Yeniden Başlat",
-                "Bilgisayarınız hemen yeniden başlatılacak. Tüm açık çalışmalarınızı kaydettiğinizden emin olun.",
-                "🔄 Yeniden Başlat", "İptal", AppDialogTone.Warning))
+            if (AppDialog.Confirm(this,
+                AppLang.T("Bilgisayarı Yeniden Başlat", "Restart Computer"),
+                AppLang.T("Bilgisayarınız hemen yeniden başlatılacak. Tüm açık çalışmalarınızı kaydettiğinizden emin olun.",
+                          "Your computer will restart immediately. Make sure all open work is saved."),
+                AppLang.T("🔄 Yeniden Başlat", "🔄 Restart"),
+                AppLang.T("İptal", "Cancel"),
+                AppDialogTone.Warning))
             {
                 Process.Start("shutdown", "/r /t 0");
             }
@@ -749,9 +1358,13 @@ namespace LuckyStrikeCleanUp
 
         private void BtnShutdownPC_Click(object sender, RoutedEventArgs e)
         {
-            if (AppDialog.Confirm(this, "Bilgisayarı Kapat",
-                "Bilgisayarınız hemen kapatılacak. Tüm açık çalışmalarınızı kaydettiğinizden emin olun.",
-                "⚡ Kapat", "İptal", AppDialogTone.Error))
+            if (AppDialog.Confirm(this,
+                AppLang.T("Bilgisayarı Kapat", "Shut Down Computer"),
+                AppLang.T("Bilgisayarınız hemen kapatılacak. Tüm açık çalışmalarınızı kaydettiğinizden emin olun.",
+                          "Your computer will shut down immediately. Make sure all open work is saved."),
+                AppLang.T("⚡ Kapat", "⚡ Shut Down"),
+                AppLang.T("İptal", "Cancel"),
+                AppDialogTone.Error))
             {
                 Process.Start("shutdown", "/s /t 0");
             }
@@ -791,11 +1404,16 @@ namespace LuckyStrikeCleanUp
                 else if (Directory.Exists(_engine.LogDirectory))
                     Process.Start("explorer.exe", string.Format("\"{0}\"", _engine.LogDirectory));
                 else
-                    AppDialog.ShowInfo(this, "Log Dosyası Yok", "Henüz herhangi bir log dosyası oluşturulmamış.");
+                    AppDialog.ShowInfo(this,
+                        AppLang.T("Log Dosyası Yok", "No Log File"),
+                        AppLang.T("Henüz herhangi bir log dosyası oluşturulmamış.", "No log file has been created yet."));
             }
             catch (Exception ex)
             {
-                AppDialog.ShowError(this, "Açılamadı", "Log klasörü açılamadı.", ex.Message);
+                AppDialog.ShowError(this,
+                    AppLang.T("Açılamadı", "Open Failed"),
+                    AppLang.T("Log klasörü açılamadı.", "Could not open log folder."),
+                    ex.Message);
             }
         }
 
@@ -803,20 +1421,28 @@ namespace LuckyStrikeCleanUp
         {
             try
             {
-                Clipboard.SetText(TxtConsole.Text);
-                TxtStatusSummary.Text = "Konsol içeriği panoya kopyalandı.";
+                var sb = new System.Text.StringBuilder();
+                foreach (var item in ActivityLogs)
+                {
+                    sb.AppendLine(string.Format("[{0}] [{1}] {2}", item.TimeText, item.Level, item.Message));
+                }
+                Clipboard.SetText(sb.ToString());
+                TxtStatusSummary.Text = AppLang.T("Günlük içeriği panoya kopyalandı.", "Activity log copied to clipboard.");
                 AppSound.Play(AppSoundKind.Info);
             }
             catch (Exception ex)
             {
-                AppDialog.ShowError(this, "Kopyalama Hatası", "Panoya kopyalanırken hata oluştu.", ex.Message);
+                AppDialog.ShowError(this,
+                    AppLang.T("Kopyalama Hatası", "Copy Error"),
+                    AppLang.T("Panoya kopyalanırken hata oluştu.", "Error copying to clipboard."),
+                    ex.Message);
             }
         }
 
         private void BtnClearConsole_Click(object sender, RoutedEventArgs e)
         {
-            TxtConsole.Clear();
-            AppendConsoleLine(string.Format("[{0:HH:mm:ss}] Konsol temizlendi.", DateTime.Now));
+            ActivityLogs.Clear();
+            AddActivityLog("INFO", AppLang.T("İşlem günlüğü temizlendi.", "Activity log cleared."));
         }
 
         private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
@@ -857,6 +1483,11 @@ namespace LuckyStrikeCleanUp
 
         protected override void OnClosed(EventArgs e)
         {
+            if (_updateDialog != null)
+            {
+                try { _updateDialog.Close(); } catch { }
+                _updateDialog = null;
+            }
             AppLang.LanguageChanged -= OnLanguageChanged;
             if (_hwndSource != null)
             {

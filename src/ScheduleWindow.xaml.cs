@@ -94,11 +94,22 @@ namespace LuckyStrikeCleanUp
             RowDayOfMonth.Visibility = idx == 1 ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        private sealed class ScheduleTaskInfo
+        {
+            public bool Exists;
+            public string Summary = "";
+            public int FrequencyIndex = -1; // 0=Weekly, 1=Monthly, 2=Daily
+            public int DayOfWeekIndex = -1; // 0=Mon..6=Sun
+            public string DayOfMonth;
+            public string Hour;
+            public string Minute;
+        }
+
         private async Task RefreshTaskStatusAsync()
         {
-            var info = await Task.Run(() => InspectExistingTask());
-            _taskExists = info.Item1;
-            string detail = info.Item2;
+            ScheduleTaskInfo info = await Task.Run(() => InspectExistingTask());
+            _taskExists = info.Exists;
+            string detail = info.Summary;
 
             if (_taskExists)
             {
@@ -108,6 +119,26 @@ namespace LuckyStrikeCleanUp
                 StatusPill.BorderBrush = new SolidColorBrush(Color.FromRgb(0, 230, 118));
                 StatusCardBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(32, 95, 70));
                 TxtTaskStatusDetail.Text = detail;
+
+                if (info.FrequencyIndex >= 0 && info.FrequencyIndex < CmbFrequency.Items.Count)
+                    CmbFrequency.SelectedIndex = info.FrequencyIndex;
+                if (info.DayOfWeekIndex >= 0 && info.DayOfWeekIndex < CmbDayOfWeek.Items.Count)
+                    CmbDayOfWeek.SelectedIndex = info.DayOfWeekIndex;
+                if (!string.IsNullOrEmpty(info.DayOfMonth))
+                {
+                    int domIdx = CmbDayOfMonth.Items.IndexOf(info.DayOfMonth);
+                    if (domIdx >= 0) CmbDayOfMonth.SelectedIndex = domIdx;
+                }
+                if (!string.IsNullOrEmpty(info.Hour))
+                {
+                    int hrIdx = CmbHour.Items.IndexOf(info.Hour);
+                    if (hrIdx >= 0) CmbHour.SelectedIndex = hrIdx;
+                }
+                if (!string.IsNullOrEmpty(info.Minute))
+                {
+                    int minIdx = CmbMinute.Items.IndexOf(info.Minute);
+                    if (minIdx >= 0) CmbMinute.SelectedIndex = minIdx;
+                }
             }
             else
             {
@@ -124,8 +155,9 @@ namespace LuckyStrikeCleanUp
             BtnRemoveSchedule.IsEnabled = !_isBusy && _taskExists;
         }
 
-        private Tuple<bool, string> InspectExistingTask()
+        private ScheduleTaskInfo InspectExistingTask()
         {
+            var info = new ScheduleTaskInfo();
             try
             {
                 string taskFile = Path.Combine(
@@ -152,33 +184,77 @@ namespace LuckyStrikeCleanUp
                     {
                         DateTime dt;
                         if (DateTime.TryParse(startNode.InnerText, out dt))
+                        {
                             timeStr = dt.ToString("HH:mm");
+                            info.Hour = dt.ToString("00");
+                            if (dt.Minute < 8) info.Minute = "00";
+                            else if (dt.Minute < 23) info.Minute = "15";
+                            else if (dt.Minute < 38) info.Minute = "30";
+                            else if (dt.Minute < 53) info.Minute = "45";
+                            else info.Minute = "45";
+                        }
                     }
 
                     string freqStr;
-                    if (doc.SelectSingleNode("//" + p + "ScheduleByWeek", nsmgr) != null)
+                    XmlNode weekNode = doc.SelectSingleNode("//" + p + "ScheduleByWeek", nsmgr);
+                    XmlNode monthNode = doc.SelectSingleNode("//" + p + "ScheduleByMonth", nsmgr);
+                    if (weekNode != null)
+                    {
                         freqStr = AppLang.T("Haftalık", "Weekly");
-                    else if (doc.SelectSingleNode("//" + p + "ScheduleByMonth", nsmgr) != null)
-                        freqStr = AppLang.T("Aylık", "Monthly");
-                    else
-                        freqStr = AppLang.T("Günlük", "Daily");
+                        info.FrequencyIndex = 0;
 
-                    string summary = string.IsNullOrEmpty(timeStr)
+                        string[] xmlDayNames = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
+                        for (int i = 0; i < xmlDayNames.Length; i++)
+                        {
+                            if (doc.SelectSingleNode("//" + p + "ScheduleByWeek//" + p + xmlDayNames[i], nsmgr) != null)
+                            {
+                                info.DayOfWeekIndex = i;
+                                break;
+                            }
+                        }
+                    }
+                    else if (monthNode != null)
+                    {
+                        freqStr = AppLang.T("Aylık", "Monthly");
+                        info.FrequencyIndex = 1;
+
+                        XmlNode domNode = doc.SelectSingleNode("//" + p + "ScheduleByMonth//" + p + "DaysOfMonth//" + p + "Day", nsmgr);
+                        if (domNode != null && !string.IsNullOrWhiteSpace(domNode.InnerText))
+                        {
+                            int domVal;
+                            if (int.TryParse(domNode.InnerText.Trim(), out domVal))
+                            {
+                                if (domVal < 1) domVal = 1;
+                                if (domVal > 28) domVal = 28;
+                                info.DayOfMonth = domVal.ToString();
+                            }
+                        }
+                    }
+                    else
+                    {
+                        freqStr = AppLang.T("Günlük", "Daily");
+                        info.FrequencyIndex = 2;
+                    }
+
+                    info.Exists = true;
+                    info.Summary = string.IsNullOrEmpty(timeStr)
                         ? string.Format(AppLang.T("Görev aktif ({0}) — CoreCare_AutoMaintenance", "Task active ({0}) — CoreCare_AutoMaintenance"), freqStr)
                         : string.Format(AppLang.T("Görev aktif: {0}, saat {1} (CoreCare_AutoMaintenance)", "Task active: {0} at {1} (CoreCare_AutoMaintenance)"), freqStr, timeStr);
-                    return Tuple.Create(true, summary);
+                    return info;
                 }
 
                 // Fallback check via schtasks
                 int code = _engine.RunCommandSync("schtasks.exe", string.Format("/Query /TN \"{0}\"", TaskName));
                 if (code == 0)
                 {
-                    return Tuple.Create(true, AppLang.T("Görev aktif (CoreCare_AutoMaintenance)", "Task active (CoreCare_AutoMaintenance)"));
+                    info.Exists = true;
+                    info.Summary = AppLang.T("Görev aktif (CoreCare_AutoMaintenance)", "Task active (CoreCare_AutoMaintenance)");
+                    return info;
                 }
             }
             catch { }
 
-            return Tuple.Create(false, "");
+            return info;
         }
 
         private async void BtnSaveSchedule_Click(object sender, RoutedEventArgs e)

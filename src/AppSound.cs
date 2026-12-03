@@ -15,32 +15,80 @@ namespace LuckyStrikeCleanUp
 
     public static class AppSound
     {
+        private const int SampleRate = 44100;
+
+        private struct ChimeNote
+        {
+            public double FreqHz;
+            public int StartMs;
+            public int DecayMs;
+            public double DecayRate;
+            public double Amplitude;
+
+            public ChimeNote(double freqHz, int startMs, int decayMs, double decayRate, double amplitude)
+            {
+                FreqHz = freqHz;
+                StartMs = startMs;
+                DecayMs = decayMs;
+                DecayRate = decayRate;
+                Amplitude = amplitude;
+            }
+        }
+
+        private static readonly byte[] InfoWav = BuildChimeWav(new ChimeNote[]
+        {
+            // Ultra-soft muted glass droplet (D5)
+            new ChimeNote(587.33, 0, 170, 22.0, 0.075)
+        });
+
+        private static readonly byte[] SuccessWav = BuildChimeWav(new ChimeNote[]
+        {
+            // Gentle ascending warm major triad (C5 -> E5 -> G5)
+            new ChimeNote(523.25, 0, 260, 14.5, 0.085),
+            new ChimeNote(659.25, 65, 280, 13.5, 0.085),
+            new ChimeNote(783.99, 130, 380, 10.5, 0.095)
+        });
+
+        private static readonly byte[] WarningWav = BuildChimeWav(new ChimeNote[]
+        {
+            // Soft muted descending interval (E4 -> C4)
+            new ChimeNote(329.63, 0, 200, 17.0, 0.085),
+            new ChimeNote(261.63, 95, 240, 15.0, 0.080)
+        });
+
+        private static readonly byte[] ErrorWav = BuildChimeWav(new ChimeNote[]
+        {
+            // Gentle low muted marimba double-note (G3 -> E3)
+            new ChimeNote(196.00, 0, 220, 15.0, 0.090),
+            new ChimeNote(164.81, 105, 260, 13.5, 0.085)
+        });
+
         public static void Play(AppSoundKind kind)
         {
             Task.Run(() =>
             {
                 try
                 {
-                    byte[] wav = null;
+                    byte[] wav;
                     switch (kind)
                     {
                         case AppSoundKind.Success:
-                            wav = BuildTwoToneWav(523.25, 85, 659.25, 135, 0.14);
+                            wav = SuccessWav;
                             break;
                         case AppSoundKind.Warning:
-                            wav = BuildTwoToneWav(415.30, 80, 349.23, 110, 0.13);
+                            wav = WarningWav;
                             break;
                         case AppSoundKind.Error:
-                            wav = BuildTwoToneWav(329.63, 95, 261.63, 130, 0.13);
+                            wav = ErrorWav;
                             break;
                         default:
-                            wav = BuildSingleToneWav(587.33, 85, 0.11);
+                            wav = InfoWav;
                             break;
                     }
 
                     if (wav != null)
                     {
-                        using (var ms = new MemoryStream(wav))
+                        using (var ms = new MemoryStream(wav, false))
                         using (var player = new SoundPlayer(ms))
                         {
                             player.PlaySync();
@@ -51,41 +99,58 @@ namespace LuckyStrikeCleanUp
             });
         }
 
-        private static byte[] BuildSingleToneWav(double freqHz, int durationMs, double volume)
+        private static byte[] BuildChimeWav(ChimeNote[] notes)
         {
-            const int sampleRate = 22050;
-            int samples = (int)(sampleRate * (durationMs / 1000.0));
-            short[] pcm = new short[samples];
-            FillSineEnvelope(pcm, 0, samples, freqHz, sampleRate, volume);
-            return WrapPcmAsWav(pcm, sampleRate);
-        }
-
-        private static byte[] BuildTwoToneWav(double freq1, int ms1, double freq2, int ms2, double volume)
-        {
-            const int sampleRate = 22050;
-            int gap = (int)(sampleRate * 0.025);
-            int s1 = (int)(sampleRate * (ms1 / 1000.0));
-            int s2 = (int)(sampleRate * (ms2 / 1000.0));
-            short[] pcm = new short[s1 + gap + s2];
-            FillSineEnvelope(pcm, 0, s1, freq1, sampleRate, volume);
-            FillSineEnvelope(pcm, s1 + gap, s2, freq2, sampleRate, volume);
-            return WrapPcmAsWav(pcm, sampleRate);
-        }
-
-        private static void FillSineEnvelope(short[] buffer, int offset, int count, double freqHz, int sampleRate, double volume)
-        {
-            int fade = Math.Max(1, Math.Min(count / 4, (int)(sampleRate * 0.015)));
-            for (int i = 0; i < count; i++)
+            int totalMs = 0;
+            for (int i = 0; i < notes.Length; i++)
             {
-                double env = 1.0;
-                if (i < fade) env = (double)i / fade;
-                else if (i > count - fade) env = (double)(count - i) / fade;
+                int endMs = notes[i].StartMs + notes[i].DecayMs;
+                if (endMs > totalMs) totalMs = endMs;
+            }
+            totalMs += 20;
 
-                double t = (double)i / sampleRate;
-                // Gentle fundamental + subtle soft harmonic for modern UI chime feel
-                double wave = Math.Sin(2.0 * Math.PI * freqHz * t) * 0.85 + Math.Sin(4.0 * Math.PI * freqHz * t) * 0.15;
-                double sample = wave * env * volume * short.MaxValue;
-                buffer[offset + i] = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, sample));
+            int totalSamples = (int)(SampleRate * (totalMs / 1000.0));
+            double[] mix = new double[totalSamples];
+
+            for (int n = 0; n < notes.Length; n++)
+            {
+                MixPercussiveNote(mix, notes[n]);
+            }
+
+            short[] pcm = new short[totalSamples];
+            for (int i = 0; i < totalSamples; i++)
+            {
+                double clamped = Math.Max(-0.98, Math.Min(0.98, mix[i]));
+                pcm[i] = (short)(clamped * short.MaxValue);
+            }
+
+            return WrapPcmAsWav(pcm, SampleRate);
+        }
+
+        private static void MixPercussiveNote(double[] mix, ChimeNote note)
+        {
+            int startSample = (int)(SampleRate * (note.StartMs / 1000.0));
+            int lenSamples = (int)(SampleRate * (note.DecayMs / 1000.0));
+            int attackSamples = Math.Max(1, (int)(SampleRate * 0.008)); // 8ms smooth raised-cosine attack
+
+            for (int i = 0; i < lenSamples; i++)
+            {
+                int idx = startSample + i;
+                if (idx >= mix.Length) break;
+
+                double t = (double)i / SampleRate;
+                double attack = i < attackSamples
+                    ? 0.5 * (1.0 - Math.Cos(Math.PI * i / attackSamples))
+                    : 1.0;
+
+                double decayFund = Math.Exp(-note.DecayRate * t);
+                double decayHarm = Math.Exp(-(note.DecayRate * 2.2) * t);
+
+                // Warm fundamental + faster-decaying soft octave harmonic
+                double wave = Math.Sin(2.0 * Math.PI * note.FreqHz * t) * decayFund * 0.88
+                            + Math.Sin(4.0 * Math.PI * note.FreqHz * t) * decayHarm * 0.12;
+
+                mix[idx] += wave * attack * note.Amplitude;
             }
         }
 

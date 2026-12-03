@@ -289,6 +289,31 @@ namespace LuckyStrikeCleanUp
         static extern UInt32 DnsFlushResolverCache();
 
         private static readonly object _logLock = new object();
+        private const long MaxLogFileBytes = 5L * 1024L * 1024L;
+
+        public static string WindowsDirectory
+        {
+            get { return Environment.GetFolderPath(Environment.SpecialFolder.Windows); }
+        }
+
+        public static string ProgramDataDirectory
+        {
+            get { return Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData); }
+        }
+
+        public static string SystemDriveRoot
+        {
+            get
+            {
+                string r = Path.GetPathRoot(WindowsDirectory);
+                return string.IsNullOrEmpty(r) ? @"C:\" : r;
+            }
+        }
+
+        public static string SystemDriveLetter
+        {
+            get { return SystemDriveRoot.Substring(0, 1); }
+        }
 
         private long _totalDeletedBytes = 0;
         private int _totalFilesDeleted = 0;
@@ -443,11 +468,22 @@ namespace LuckyStrikeCleanUp
 
         public void WriteLog(string level, string message)
         {
-            string line = string.Format("[{0:HH:mm:ss}] [{1}] {2}", DateTime.Now, level, message);
+            string line = string.Format("[{0:yyyy-MM-dd HH:mm:ss}] [{1}] {2}", DateTime.Now, level, message);
             lock (_logLock)
             {
                 try
                 {
+                    if (File.Exists(MasterLogFile))
+                    {
+                        var fi = new FileInfo(MasterLogFile);
+                        if (fi.Length >= MaxLogFileBytes)
+                        {
+                            string oldLog = Path.Combine(LogDirectory, "CoreCare_Log.old.txt");
+                            if (File.Exists(oldLog))
+                                File.Delete(oldLog);
+                            File.Move(MasterLogFile, oldLog);
+                        }
+                    }
                     File.AppendAllText(MasterLogFile, line + Environment.NewLine, Encoding.UTF8);
                 }
                 catch { }
@@ -459,38 +495,16 @@ namespace LuckyStrikeCleanUp
             }
         }
 
-        public long GetFreeDiskSpaceBytes(string driveLetter = "C")
+        public long GetFreeDiskSpaceBytes(string driveLetter = null)
         {
             try
             {
-                var drive = new DriveInfo(driveLetter);
+                var drive = new DriveInfo(string.IsNullOrEmpty(driveLetter) ? SystemDriveLetter : driveLetter);
                 if (drive.IsReady)
                     return drive.AvailableFreeSpace;
             }
             catch { }
             return 0;
-        }
-
-        public Tuple<long, long> GetDriveSpaceStats(string driveLetter = "C")
-        {
-            try
-            {
-                var drive = new DriveInfo(driveLetter);
-                if (drive.IsReady)
-                    return Tuple.Create(drive.AvailableFreeSpace, drive.TotalSize);
-            }
-            catch { }
-            return Tuple.Create(0L, 0L);
-        }
-
-        public string GetDriveSpaceFormatted(string driveLetter = "C")
-        {
-            var stats = GetDriveSpaceStats(driveLetter);
-            if (stats.Item2 > 0)
-            {
-                return string.Format("{0} Boş / {1}", FormatBytes(stats.Item1), FormatBytes(stats.Item2));
-            }
-            return "";
         }
 
         public static string FormatBytes(long bytes)
@@ -695,7 +709,7 @@ namespace LuckyStrikeCleanUp
                     IsSelected = true, IsDefaultSelected = true
                 },
 
-                // --- TERCİHE BAĞLI & DİKKAT (Varsayılan Kapalı: 16 - 20) ---
+                // --- TERCİHE BAĞLI (Varsayılan Kapalı: 16 - 20) ---
                 new CleanStepItem
                 {
                     Id = 16, Key = "AppCaches",
@@ -743,13 +757,13 @@ namespace LuckyStrikeCleanUp
                     Id = 19, Key = "DismWinSxS",
                     TitleTr = "DISM Bileşen Deposu Temizliği (WinSxS)",
                     TitleEn = "DISM Component Store Cleanup (WinSxS)",
-                    DescriptionTr = @"Eski Windows güncelleme ve bileşen kopyalarını sıkıştırıp temizler",
-                    DescriptionEn = "Compresses and removes superseded Windows update components",
-                    WarningNoteTr = "⚠ 2–5 dk sürebilir; eski Windows güncellemelerini kaldırma dosyalarını kalıcı siler (ayda bir önerilir).",
-                    WarningNoteEn = "⚠ Takes 2–5 min; permanently removes old Windows Update uninstall files (monthly recommended).",
-                    DetailedTooltipTr = "DİKKAT (DERİN BAKIM): DISM /StartComponentCleanup çalıştırır.\nSistem hızına göre 2–5 dakika sürebilir ve eski Windows güncellemelerini geri alma paketlerini kalıcı olarak kaldırır. Ayda bir kez önerilir.",
-                    DetailedTooltipEn = "CAUTION (DEEP MAINTENANCE): Runs DISM /StartComponentCleanup.\nMay take 2–5 minutes and permanently removes rollback data for older Windows updates. Recommended once a month.",
-                    Recommendation = StepRecommendation.Caution,
+                    DescriptionTr = "Eski güncelleme kopyalarını temizler (2–5 dk; geri alımı siler)",
+                    DescriptionEn = "Compresses old update files (2–5 min; removes rollback data)",
+                    WarningNoteTr = "",
+                    WarningNoteEn = "",
+                    DetailedTooltipTr = "TERCİHE BAĞLI: DISM /StartComponentCleanup çalıştırır.\nSistem hızına göre 2–5 dakika sürebilir ve eski Windows güncellemelerini geri alma paketlerini kalıcı olarak kaldırır. Ayda bir kez önerilir.",
+                    DetailedTooltipEn = "OPTIONAL: Runs DISM /StartComponentCleanup.\nMay take 2–5 minutes and permanently removes rollback data for older Windows updates. Recommended once a month.",
+                    Recommendation = StepRecommendation.Optional,
                     IsSelected = false, IsDefaultSelected = false
                 },
                 new CleanStepItem
@@ -757,13 +771,13 @@ namespace LuckyStrikeCleanUp
                     Id = 20, Key = "WindowsOld",
                     TitleTr = "Eski Windows Sürüm Kalıntıları",
                     TitleEn = "Previous Windows Installation Files",
-                    DescriptionTr = @"C:\Windows.old, $Windows.~BT, $Windows.~WS ve $GetCurrent klasörleri",
-                    DescriptionEn = @"C:\Windows.old, $Windows.~BT, $Windows.~WS, and $GetCurrent folders",
-                    WarningNoteTr = "⚠ Silinirse önceki Windows sürümüne geri dönme (Rollback) seçeneği kalıcı olarak kaldırılır.",
-                    WarningNoteEn = "⚠ Permanently removes the ability to roll back to your previous Windows version.",
-                    DetailedTooltipTr = "DİKKAT: Büyük Windows yükseltmesi sonrası kalan Windows.old klasörünü temizleyerek 15–25 GB alan kazandırır.\nAncak silindikten sonra önceki Windows sürümüne geri dönemezsiniz; güncel sisteminiz sorunsuzsa seçin.",
-                    DetailedTooltipEn = "CAUTION: Reclaims 15–25 GB left behind after major Windows upgrades.\nOnce deleted, rolling back to the previous Windows version is no longer possible.",
-                    Recommendation = StepRecommendation.Caution,
+                    DescriptionTr = "Windows.old klasörlerini temizler (önceki sürüme dönüşü siler)",
+                    DescriptionEn = "Cleans Windows.old folders (removes previous Windows rollback)",
+                    WarningNoteTr = "",
+                    WarningNoteEn = "",
+                    DetailedTooltipTr = "TERCİHE BAĞLI: Büyük Windows yükseltmesi sonrası kalan Windows.old klasörünü temizleyerek 15–25 GB alan kazandırır.\nSilindikten sonra önceki Windows sürümüne geri dönme (Rollback) seçeneği kaldırılır; güncel sisteminiz sorunsuzsa seçebilirsiniz.",
+                    DetailedTooltipEn = "OPTIONAL: Reclaims 15–25 GB left behind after major Windows upgrades.\nOnce deleted, rolling back to the previous Windows version is removed; safe to clean if Windows runs fine.",
+                    Recommendation = StepRecommendation.Optional,
                     IsSelected = false, IsDefaultSelected = false
                 }
             };
@@ -936,11 +950,11 @@ namespace LuckyStrikeCleanUp
                     break;
 
                 case "WindowsUpdate":
-                    MeasureDirectorySafe(@"C:\Windows\SoftwareDistribution\Download", ref bytes, ref files, token);
+                    MeasureDirectorySafe(Path.Combine(WindowsDirectory, @"SoftwareDistribution\Download"), ref bytes, ref files, token);
                     break;
 
                 case "DeliveryOpt":
-                    MeasureDirectorySafe(@"C:\Windows\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache", ref bytes, ref files, token);
+                    MeasureDirectorySafe(Path.Combine(WindowsDirectory, @"ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache"), ref bytes, ref files, token);
                     break;
 
                 case "RecycleBin":
@@ -1008,7 +1022,7 @@ namespace LuckyStrikeCleanUp
                     break;
 
                 case "Prefetch":
-                    MeasureDirectorySafe(@"C:\Windows\Prefetch", ref bytes, ref files, token);
+                    MeasureDirectorySafe(Path.Combine(WindowsDirectory, "Prefetch"), ref bytes, ref files, token);
                     break;
 
                 case "DismWinSxS":
@@ -1120,7 +1134,7 @@ namespace LuckyStrikeCleanUp
             WriteLog("INFO", string.Format("CoreCare Temizlik Başlatıldı. Yönetici: {0}", IsAdministrator()));
             WriteLog("INFO", "================================================================================");
 
-            long initialFree = GetFreeDiskSpaceBytes("C");
+            long initialFree = GetFreeDiskSpaceBytes();
             var stopwatchTotal = Stopwatch.StartNew();
             int selectedCount = steps.Count(s => s.IsSelected);
             int currentStepIndex = 0;
@@ -1200,7 +1214,7 @@ namespace LuckyStrikeCleanUp
             }
 
             stopwatchTotal.Stop();
-            long finalFree = GetFreeDiskSpaceBytes("C");
+            long finalFree = GetFreeDiskSpaceBytes();
             long freedBytes = finalFree - initialFree;
             long deletedBytes = TotalDeletedBytes;
             int deletedFiles = TotalFilesDeleted;
@@ -1294,7 +1308,7 @@ namespace LuckyStrikeCleanUp
                     break;
 
                 case "TempFolders": // Windows ve Kullanıcı Temp Klasörleri
-                    SmartDeleteDirectory(@"C:\Windows\Temp", ref hasWarning, token);
+                    SmartDeleteDirectory(Path.Combine(WindowsDirectory, "Temp"), ref hasWarning, token);
                     SmartDeleteDirectory(Path.GetTempPath(), ref hasWarning, token);
                     break;
 
@@ -1307,7 +1321,7 @@ namespace LuckyStrikeCleanUp
                         if (wuWasRunning) RunCommandSync("net", "stop wuauserv", token);
                         if (bitsWasRunning) RunCommandSync("net", "stop bits", token);
                         if (dosvcWasRunning) RunCommandSync("net", "stop dosvc", token);
-                        SmartDeleteDirectory(@"C:\Windows\SoftwareDistribution\Download", ref hasWarning, token);
+                        SmartDeleteDirectory(Path.Combine(WindowsDirectory, @"SoftwareDistribution\Download"), ref hasWarning, token);
                     }
                     finally
                     {
@@ -1322,7 +1336,7 @@ namespace LuckyStrikeCleanUp
                     try
                     {
                         if (doWasRunning) RunCommandSync("net", "stop dosvc", token);
-                        SmartDeleteDirectory(@"C:\Windows\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache", ref hasWarning, token);
+                        SmartDeleteDirectory(Path.Combine(WindowsDirectory, @"ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache"), ref hasWarning, token);
                     }
                     finally
                     {
@@ -1354,13 +1368,13 @@ namespace LuckyStrikeCleanUp
                     break;
 
                 case "ErrorReports": // Hata Raporları ve Bellek Dökümleri
-                    SmartDeleteFile(@"C:\Windows\MEMORY.DMP", ref hasWarning);
-                    SmartDeleteDirectory(@"C:\Windows\Minidump", ref hasWarning, token);
-                    SmartDeleteDirectory(@"C:\Windows\LiveKernelReports", ref hasWarning, token);
+                    SmartDeleteFile(Path.Combine(WindowsDirectory, "MEMORY.DMP"), ref hasWarning);
+                    SmartDeleteDirectory(Path.Combine(WindowsDirectory, "Minidump"), ref hasWarning, token);
+                    SmartDeleteDirectory(Path.Combine(WindowsDirectory, "LiveKernelReports"), ref hasWarning, token);
                     string localAppCrash = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
                     SmartDeleteDirectory(Path.Combine(localAppCrash, "CrashDumps"), ref hasWarning, token);
                     SmartDeleteDirectory(Path.Combine(localAppCrash, @"Microsoft\Windows\WER"), ref hasWarning, token);
-                    SmartDeleteDirectory(@"C:\ProgramData\Microsoft\Windows\WER", ref hasWarning, token);
+                    SmartDeleteDirectory(Path.Combine(ProgramDataDirectory, @"Microsoft\Windows\WER"), ref hasWarning, token);
                     break;
 
                 case "GpuShaderCache": // DirectX ve Ekran Kartı Shader Ön Belleği (NVIDIA + AMD + Intel + D3D)
@@ -1372,7 +1386,7 @@ namespace LuckyStrikeCleanUp
                     SmartDeleteDirectory(Path.Combine(localApp, @"NVIDIA Corporation\NV_Cache"), ref hasWarning, token);
                     SmartDeleteDirectory(Path.Combine(userProfile, @"AppData\LocalLow\NVIDIA\PerDriverVersion\DXCache"), ref hasWarning, token);
                     // KRİTİK: UpdateFramework altındaki plugins, profile-catalog, registry, status klasörlerine dokunmadan sadece ota-artifacts içeriği temizlenir
-                    SmartDeleteDirectory(@"C:\ProgramData\NVIDIA Corporation\NVIDIA App\UpdateFramework\ota-artifacts", ref hasWarning, token);
+                    SmartDeleteDirectory(Path.Combine(ProgramDataDirectory, @"NVIDIA Corporation\NVIDIA App\UpdateFramework\ota-artifacts"), ref hasWarning, token);
                     SmartDeleteDirectory(Path.Combine(localApp, @"AMD\DXCache"), ref hasWarning, token);
                     SmartDeleteDirectory(Path.Combine(localApp, @"AMD\GLCache"), ref hasWarning, token);
                     SmartDeleteDirectory(Path.Combine(localApp, @"Intel\ShaderCache"), ref hasWarning, token);
@@ -1495,11 +1509,13 @@ namespace LuckyStrikeCleanUp
                 case "DefenderHistory": // Windows Defender Tarama Geçmişi
                     try
                     {
-                        RunCommandSync("takeown", "/f \"C:\\ProgramData\\Microsoft\\Windows Defender\\Scans\\History\\Service\\DetectionHistory\" /r /d y", token);
-                        RunCommandSync("icacls", "\"C:\\ProgramData\\Microsoft\\Windows Defender\\Scans\\History\\Service\\DetectionHistory\" /grant administrators:F /t", token);
-                        SmartDeleteDirectory(@"C:\ProgramData\Microsoft\Windows Defender\Scans\History\Service\DetectionHistory", ref hasWarning, token);
-                        SmartDeleteDirectory(@"C:\ProgramData\Microsoft\Windows Defender\Scans\History\Results\Quick", ref hasWarning, token);
-                        SmartDeleteDirectory(@"C:\ProgramData\Microsoft\Windows Defender\Scans\History\Results\Resource", ref hasWarning, token);
+                        string detDir = Path.Combine(ProgramDataDirectory, @"Microsoft\Windows Defender\Scans\History\Service\DetectionHistory");
+                        RunCommandSync("takeown", string.Format("/f \"{0}\" /r /d y", detDir), token);
+                        RunCommandSync("icacls", string.Format("\"{0}\" /grant *S-1-5-32-544:F /t", detDir), token);
+                        foreach (var dir in GetDefenderHistoryDirs())
+                        {
+                            SmartDeleteDirectory(dir, ref hasWarning, token);
+                        }
                         RunCommandSync("wevtutil.exe", "cl \"Microsoft-Windows-Windows Defender/Operational\"", token);
                     }
                     catch (Exception ex) { WriteLog("WARN", "Defender uyarısı: " + ex.Message); hasWarning = true; }
@@ -1538,7 +1554,7 @@ namespace LuckyStrikeCleanUp
                     break;
 
                 case "Prefetch": // Windows Prefetch
-                    SmartDeleteDirectory(@"C:\Windows\Prefetch", ref hasWarning, token);
+                    SmartDeleteDirectory(Path.Combine(WindowsDirectory, "Prefetch"), ref hasWarning, token);
                     break;
 
                 case "DismWinSxS": // DISM Bileşen Temizliği
@@ -1566,7 +1582,7 @@ namespace LuckyStrikeCleanUp
         {
             return new List<string>
             {
-                @"C:\Windows\Temp",
+                Path.Combine(WindowsDirectory, "Temp"),
                 Path.GetTempPath()
             };
         }
@@ -1574,14 +1590,14 @@ namespace LuckyStrikeCleanUp
         private void GetErrorReportTargets(out List<string> dirs, out List<string> files)
         {
             string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            files = new List<string> { @"C:\Windows\MEMORY.DMP" };
+            files = new List<string> { Path.Combine(WindowsDirectory, "MEMORY.DMP") };
             dirs = new List<string>
             {
-                @"C:\Windows\Minidump",
-                @"C:\Windows\LiveKernelReports",
+                Path.Combine(WindowsDirectory, "Minidump"),
+                Path.Combine(WindowsDirectory, "LiveKernelReports"),
                 Path.Combine(localApp, "CrashDumps"),
                 Path.Combine(localApp, @"Microsoft\Windows\WER"),
-                @"C:\ProgramData\Microsoft\Windows\WER"
+                Path.Combine(ProgramDataDirectory, @"Microsoft\Windows\WER")
             };
         }
 
@@ -1596,7 +1612,7 @@ namespace LuckyStrikeCleanUp
                 Path.Combine(localApp, @"NVIDIA\DXCache"),
                 Path.Combine(localApp, @"NVIDIA Corporation\NV_Cache"),
                 Path.Combine(userProfile, @"AppData\LocalLow\NVIDIA\PerDriverVersion\DXCache"),
-                @"C:\ProgramData\NVIDIA Corporation\NVIDIA App\UpdateFramework\ota-artifacts",
+                Path.Combine(ProgramDataDirectory, @"NVIDIA Corporation\NVIDIA App\UpdateFramework\ota-artifacts"),
                 Path.Combine(localApp, @"AMD\DXCache"),
                 Path.Combine(localApp, @"AMD\GLCache"),
                 Path.Combine(localApp, @"Intel\ShaderCache"),
@@ -1647,9 +1663,9 @@ namespace LuckyStrikeCleanUp
         {
             return new List<string>
             {
-                @"C:\ProgramData\Microsoft\Windows Defender\Scans\History\Service\DetectionHistory",
-                @"C:\ProgramData\Microsoft\Windows Defender\Scans\History\Results\Quick",
-                @"C:\ProgramData\Microsoft\Windows Defender\Scans\History\Results\Resource"
+                Path.Combine(ProgramDataDirectory, @"Microsoft\Windows Defender\Scans\History\Service\DetectionHistory"),
+                Path.Combine(ProgramDataDirectory, @"Microsoft\Windows Defender\Scans\History\Results\Quick"),
+                Path.Combine(ProgramDataDirectory, @"Microsoft\Windows Defender\Scans\History\Results\Resource")
             };
         }
 
@@ -1744,7 +1760,7 @@ namespace LuckyStrikeCleanUp
 
             // 4. Steam (Depot/HTTP/HTML caches only; steamapps & userdata untouched)
             var steamRoots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            steamRoots.Add(@"C:\Program Files (x86)\Steam");
+            steamRoots.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam"));
             try
             {
                 using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam", false))
@@ -1815,12 +1831,13 @@ namespace LuckyStrikeCleanUp
 
         private List<string> GetWindowsOldDirs()
         {
+            string sysRoot = SystemDriveRoot;
             return new List<string>
             {
-                @"C:\Windows.old",
-                @"C:\$Windows.~BT",
-                @"C:\$Windows.~WS",
-                @"C:\$GetCurrent"
+                Path.Combine(sysRoot, "Windows.old"),
+                Path.Combine(sysRoot, "$Windows.~BT"),
+                Path.Combine(sysRoot, "$Windows.~WS"),
+                Path.Combine(sysRoot, "$GetCurrent")
             };
         }
 

@@ -69,8 +69,8 @@ Download the latest release from the official **[GitHub Releases](https://github
 
 | Paket / Package | Dosya / File | Açıklama / Description |
 | :--- | :--- | :--- |
-| **🚀 Windows Kurulum Paketi** / Setup MSI (x64) | `CoreCare_v1.1.0_Setup.msi` | `C:\Program Files\CoreCare` dizinine kurulum, yükseltmede açık uygulamayı otomatik kapatma, akıllı kısayol & simge senkronizasyonu.<br>Native 64-bit MSI installation with automatic app shutdown on upgrade and smart shortcut & icon synchronization. |
-| **⚡ Taşınabilir Sürüm** / Portable EXE (x64) | `CoreCare_v1.1.0_Portable.exe` | Sıfır kurulum, sıfır DLL bağımlılığı — tek `.exe` dosyasıyla her Windows 10/11 PC'de doğrudan çalışır (`--silent` CLI destekli).<br>Zero-dependency standalone binary — runs directly on any Windows 10/11 PC (`--silent` CLI supported). |
+| **🚀 Windows Kurulum Paketi** / Setup MSI (x64) | `CoreCare_v1.3.0_Setup.msi` | `C:\Program Files\CoreCare` dizinine kurulum, yükseltmede açık uygulamayı sıfır uyarıyla otomatik kapatma, akıllı kısayol & simge senkronizasyonu.<br>Native 64-bit MSI installation with silent automatic app shutdown on upgrade and smart shortcut & icon synchronization. |
+| **⚡ Taşınabilir Sürüm** / Portable EXE (x64) | `CoreCare_v1.3.0_Portable.exe` | Sıfır kurulum, sıfır DLL bağımlılığı — tek `.exe` dosyasıyla her Windows 10/11 PC'de doğrudan çalışır (`--silent` CLI destekli).<br>Zero-dependency standalone binary — runs directly on any Windows 10/11 PC (`--silent` CLI supported). |
 
 > [!TIP]
 > 🇹🇷 **Yönetici Yetkisi:** Standby RAM boşaltma, Windows Update / DISM temizliği, sistem servisleri, Başlangıç Görevleri ve Kayıt Defteri işlemleri için uygulamanın **Yönetici Olarak Çalıştır** yetkisiyle açılması gerekir.  
@@ -85,13 +85,13 @@ Download the latest release from the official **[GitHub Releases](https://github
 * **🔍 Ön Analiz (Dry-Run) & 20 Temizlik Modülü:**
   * Dosyaları silmeden önce tahmini kazanılacak disk alanını ve dosya sayısını modül bazında hesaplar.
   * **14 Varsayılan Önerilen (`✓ Önerilir`):** Standby RAM, Temp klasörleri, Windows Update, Teslim İyileştirme, Geri Dönüşüm Kutuları, Hata Raporları (`MEMORY.DMP`, `Minidump`, `CrashDumps`, `WER`), Web Tarayıcı & WebView2 önbellekleri, Küçük Resim & Simge, Explorer MRU, Windows Arama Geçmişi, Olay Günlükleri (`.NET`), Defender geçmişi, DNS ve ARP/NetBIOS önbelleği.
-  * **6 Tercihe Bağlı & Derin Bakım (`◐ Tercihe Bağlı` / `⚠ Dikkat`):** DirectX & GPU Shader önbellekleri (`NVIDIA DXCache / ota-artifacts`, AMD, Intel), **Uygulama Önbellekleri** (Discord, Spotify, Telegram, Steam, Teams, Slack, VS Code), **Geliştirici Araç Önbellekleri** (`npm-cache`, `NuGet v3-cache`, `pip`, `Yarn`, `Gradle`, `go-build` — `.nuget\packages` korunur), Windows Prefetch, DISM WinSxS ve `Windows.old`.
+  * **6 Tercihe Bağlı (`◐ Tercihe Bağlı`):** DirectX & GPU Shader önbellekleri (`NVIDIA DXCache / ota-artifacts`, AMD, Intel), **Uygulama Önbellekleri** (Discord, Spotify, Telegram, Steam, Teams, Slack, VS Code), **Geliştirici Araç Önbellekleri** (`npm-cache`, `NuGet v3-cache`, `pip`, `Yarn`, `Gradle`, `go-build` — `.nuget\packages` korunur), Windows Prefetch, DISM WinSxS ve `Windows.old`.
   * Seçili modüller üstte, seçili olmayanlar altta ve her grup kendi içinde **alfabetik** sıralanır.
 * **🧠 Saf Standby RAM Boşaltıcı (ISLC Uyumlu):** Yalnızca `NtSetSystemInformation (MemoryPurgeStandbyList)` ile beklemedeki önbelleği boşaltır; çalışan oyun/uygulamaların aktif belleğine (`Working Set`) ve `pagefile.sys`'e **kesinlikle dokunmaz**.
 * **⏰ Zamanlanmış Sessiz Bakım (`--silent` & Görev Zamanlayıcı):** Arka planda RAM tüketen bir servis çalıştırmadan yerel Windows Görev Zamanlayıcı (`CoreCare_AutoMaintenance`) üzerinden günlük/haftalık/aylık sessiz temizlik.
-* **✨ Çift Yönlü Windows Arındırma & ⚡ Başlangıç Yöneticisi:** 47 modern Windows 10/11 ayarı, canlı durum noktaları, otomatik `.reg` yedeği, tek tıkla geri alma (`↺`), bloatware uygulama yönetimi ve Görev Yöneticisi ile senkronize Başlangıç Yöneticisi.
+* **⚡ Çift Yönlü Windows Arındırma, Uygulamalar & ⚡ Başlangıç Yöneticisi:** 47 modern Windows 10/11 ayarı, canlı durum noktaları, otomatik `.reg` yedeği, tek tıkla geri alma (`↺`), `Kaldır`/`Yükle` filtreli uygulama yönetimi ve Görev Yöneticisi ile senkronize Başlangıç Yöneticisi (tek tıkla etkinleştir/devre dışı bırak veya kalıcı `🗑️ Kaldır`).
 * **🧹 Akıllı Kalıntı Temizleyici & ♻️ Geri Dönüşüm Kutusu:** Tam envanter koruması, klasörleri Geri Dönüşüm Kutusuna taşıma seçeneği, otomatik `.reg` yedeği, **Hariç Tutulanlar** ve yerinde **Yeniden Tara**.
-* **🔔 Pasif Güncelleme Kontrolü & Akıllı MSI Kurulum:** GitHub'da yeni sürüm çıktığında üst barda bildirim; yükseltmelerde açık uygulamayı UIPI uyumlu otomatik kapatma ve masaüstü/Başlat kısayollarını yerinde simgesiyle yenileme.
+* **🔔 Akıllı Sürüm & Yerinde Güncelleme Merkezi + Modern İşlem Günlüğü:** Sağ alt köşedeki etkileşimli sürüm göstergesi (`v1.3.0`) üzerinden GitHub sürüm notlarını görme ve tek tıkla sıfır uyarılı yerinde MSI yükseltme / Portable indirme, kart tabanlı okunaklı İşlem Günlüğü, yumuşak UI ses efektleri ve UIPI uyumlu Tek Örnek (Single-Instance) pencere odaklama.
 
 ### 🇬🇧 English
 * **🌐 Live Bilingual UI (`TR / EN`):** Instant one-click switch across every window and module (persisted in `%LOCALAPPDATA%\CoreCare\settings.ini`).

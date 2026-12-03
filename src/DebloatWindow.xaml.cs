@@ -54,6 +54,8 @@ namespace LuckyStrikeCleanUp
             }
 
             _allApps = _debloat.BuildDefaultApps();
+            foreach (var app in _allApps)
+                AppLang.LocalizeDebloatApp(app);
             _filteredApps = new ObservableCollection<DebloatAppItem>();
             _removedApps = new ObservableCollection<DebloatAppItem>();
             _backups = new ObservableCollection<DebloatBackupRecord>();
@@ -128,10 +130,10 @@ namespace LuckyStrikeCleanUp
             TxtAppLegendPartial.Text = AppLang.T("Kısmen", "Partial");
             TxtAppLegendRemoved.Text = AppLang.T("Kaldırıldı", "Removed");
             BtnAppFilterAll.Content = AppLang.T("Tümü", "All");
-            BtnAppFilterInstalled.Content = AppLang.T("Kurulu", "Installed");
-            BtnAppFilterRemoved.Content = AppLang.T("Kaldırıldı / Yükle", "Removed / Install");
-            BtnClearAppsSel.Content = AppLang.T("Seçimi Temizle", "Clear Selection");
-            BtnRefreshAppsList.Content = AppLang.T("🔄 Tara", "🔄 Scan");
+            BtnClearAppsSel.Content = AppLang.T("Seçimi Kaldır", "Clear Selection");
+            BtnAppFilterInstalled.Content = AppLang.T("Kaldır", "Remove");
+            BtnAppFilterRemoved.Content = AppLang.T("Yükle", "Install");
+            BtnRefreshAppsList.Content = AppLang.T("🔄 Yenile", "🔄 Refresh");
             TxtAppSearchPlaceholder.Text = AppLang.T("🔍 Uygulama ara...", "🔍 Search apps...");
             TxtAppsEmptyState.Text = AppLang.T("Bu filtreye uygun uygulama bulunamadı.", "No apps match the current filter.");
 
@@ -583,7 +585,7 @@ namespace LuckyStrikeCleanUp
         private async void BtnRefreshApps_Click(object sender, RoutedEventArgs e)
         {
             if (_isBusy) return;
-            SetBusyState(true, "Uygulamalar taranıyor...", true);
+            SetBusyState(true, AppLang.T("Uygulamalar taranıyor...", "Scanning apps..."), true);
             try
             {
                 await _debloat.ScanInstalledAppsAsync(_allApps);
@@ -616,9 +618,9 @@ namespace LuckyStrikeCleanUp
             if (toApply.Count == 0)
             {
                 AppDialog.ShowInfo(this,
-                    "Uygulanacak Eksik Ayar Yok",
-                    string.Format("Seçtiğiniz {0} ayar sisteminizde zaten uygulanmış (yeşil) durumda.", selected.Count),
-                    "Bu ayarları Windows varsayılanına geri döndürmek isterseniz '↺ Varsayılana Döndür' butonunu kullanın.");
+                    AppLang.T("Uygulanacak Eksik Ayar Yok", "Nothing Pending to Apply"),
+                    string.Format(AppLang.T("Seçtiğiniz {0} ayar sisteminizde zaten uygulanmış (yeşil) durumda.", "{0} selected tweaks are already applied (green) on your system."), selected.Count),
+                    AppLang.T("Bu ayarları Windows varsayılanına geri döndürmek isterseniz '↺ Varsayılana Döndür' butonunu kullanın.", "Use '↺ Revert to Default' to restore them to Windows defaults."));
                 return;
             }
 
@@ -627,17 +629,19 @@ namespace LuckyStrikeCleanUp
             var notRecs = toApply.Where(t => t.RiskLevel == DebloatRiskLevel.NotRecommended).Select(t => t.Title).ToList();
 
             string confirmMsg = skippedPreview > 0
-                ? string.Format("{0} yeni/eksik sistem ayarı uygulanacaktır ({1} zaten uygulanmış ayar otomatik atlanacaktır). İstediğiniz zaman geri alabilirsiniz.", toApply.Count, skippedPreview)
-                : string.Format("Seçilen {0} sistem ayarı uygulanacaktır. Her ayarı dilediğiniz zaman tek tıkla Windows varsayılanına döndürebilirsiniz.", toApply.Count);
+                ? string.Format(AppLang.T("{0} yeni/eksik sistem ayarı uygulanacaktır ({1} zaten uygulanmış ayar otomatik atlanacaktır). İstediğiniz zaman geri alabilirsiniz.",
+                                          "{0} pending system tweaks will be applied ({1} already applied will be skipped automatically). All changes are reversible."), toApply.Count, skippedPreview)
+                : string.Format(AppLang.T("Seçilen {0} sistem ayarı uygulanacaktır. Her ayarı dilediğiniz zaman tek tıkla Windows varsayılanına döndürebilirsiniz.",
+                                          "{0} selected system tweaks will be applied. Every change can be reverted in one click."), toApply.Count);
 
             var dlg = new DebloatConfirmDialog(
-                "Windows Arındırma Onayı",
+                AppLang.T("Windows Arındırma Onayı", "Confirm Windows Debloat"),
                 confirmMsg,
-                names, cautions, notRecs, "🛡️ Onayla ve Uygula", false, true);
+                names, cautions, notRecs, AppLang.T("🛡️ Onayla ve Uygula", "🛡️ Confirm & Apply"), false, true);
             dlg.Owner = this;
             if (dlg.ShowDialog() != true) return;
 
-            SetBusyState(true, "Eksik ayarlar uygulanıyor...", false);
+            SetBusyState(true, AppLang.T("Eksik ayarlar uygulanıyor...", "Applying missing tweaks..."), false);
             try
             {
                 var res = await _debloat.ApplyTweaksAsync(selected, dlg.CreateRestorePoint, delegate(int pct, string msg)
@@ -654,18 +658,19 @@ namespace LuckyStrikeCleanUp
                 RefreshBackupsList();
                 RefreshGroupCounters();
 
-                string body = string.Format("Yeni uygulanan: {0}  •  Atlanan (zaten yapılı): {1}  •  Başarısız: {2}",
+                string body = string.Format(AppLang.T("Yeni uygulanan: {0}  •  Atlanan (zaten yapılı): {1}  •  Başarısız: {2}",
+                                                      "Newly applied: {0}  •  Skipped: {1}  •  Failed: {2}"),
                     res.SucceededCount, res.SkippedCount, res.FailedCount);
                 string detail = FormatResultDetails(res, true, true);
 
                 if (res.FailedCount > 0 || res.Warnings.Count > 0)
-                    AppDialog.ShowWarning(this, "Windows Arındırma Uyarılarla Tamamlandı", body, detail);
+                    AppDialog.ShowWarning(this, AppLang.T("Windows Arındırma Uyarılarla Tamamlandı", "Debloat Completed with Warnings"), body, detail);
                 else
-                    AppDialog.ShowSuccess(this, "Windows Arındırma Tamamlandı", body, detail);
+                    AppDialog.ShowSuccess(this, AppLang.T("Windows Arındırma Tamamlandı", "Debloat Completed"), body, detail);
             }
             catch (Exception ex)
             {
-                AppDialog.ShowError(this, "Uygulama Hatası", "Ayarlar uygulanırken beklenmeyen bir hata oluştu.", ex.Message);
+                AppDialog.ShowError(this, AppLang.T("Uygulama Hatası", "Execution Error"), AppLang.T("Ayarlar uygulanırken beklenmeyen bir hata oluştu.", "An unexpected error occurred while applying tweaks."), ex.Message);
             }
             finally
             {
@@ -680,13 +685,16 @@ namespace LuckyStrikeCleanUp
             var targets = _allTweaks.Where(t => t.IsSelected && t.CanQuickUndo).ToList();
             if (targets.Count == 0)
             {
-                AppDialog.ShowInfo(this, "Varsayılana Döndürülecek Ayar Yok", "Varsayılana döndürmek için yeşil (Uygulandı) veya sarı (Kısmen) durumdaki en az bir ayarı işaretleyin.");
+                AppDialog.ShowInfo(this,
+                    AppLang.T("Varsayılana Döndürülecek Ayar Yok", "Nothing to Revert"),
+                    AppLang.T("Varsayılana döndürmek için yeşil (Uygulandı) veya sarı (Kısmen) durumdaki en az bir ayarı işaretleyin.", "Select at least one Applied (green) or Partial (yellow) tweak to revert."));
                 return;
             }
 
-            if (!AppDialog.Confirm(this, "Ayarları Varsayılana Döndür",
-                string.Format("Seçilen {0} arındırma ayarı Windows varsayılan değerlerine geri döndürülecek. Devam edilsin mi?", targets.Count),
-                "↺ Varsayılana Döndür", "İptal", AppDialogTone.Question))
+            if (!AppDialog.Confirm(this,
+                AppLang.T("Ayarları Varsayılana Döndür", "Revert Tweaks to Defaults"),
+                string.Format(AppLang.T("Seçilen {0} arındırma ayarı Windows varsayılan değerlerine geri döndürülecek. Devam edilsin mi?", "Revert {0} selected tweaks to Windows defaults?"), targets.Count),
+                AppLang.T("↺ Varsayılana Döndür", "↺ Revert"), AppLang.T("İptal", "Cancel"), AppDialogTone.Question))
                 return;
 
             await ExecuteUndoListAsync(targets);
@@ -699,9 +707,10 @@ namespace LuckyStrikeCleanUp
             var tweak = btn != null ? btn.Tag as DebloatTweakItem : null;
             if (tweak == null) return;
 
-            if (!AppDialog.Confirm(this, "Tekil Ayarı Varsayılana Döndür",
-                string.Format("'{0}' ayarı Windows varsayılanına döndürülecek.", tweak.Title),
-                "↺ Varsayılana Döndür", "İptal", AppDialogTone.Question))
+            if (!AppDialog.Confirm(this,
+                AppLang.T("Tekil Ayarı Varsayılana Döndür", "Revert Single Tweak"),
+                string.Format(AppLang.T("'{0}' ayarı Windows varsayılanına döndürülecek.", "Revert '{0}' to Windows default?"), tweak.Title),
+                AppLang.T("↺ Varsayılana Döndür", "↺ Revert"), AppLang.T("İptal", "Cancel"), AppDialogTone.Question))
                 return;
 
             await ExecuteUndoListAsync(new List<DebloatTweakItem> { tweak });
@@ -713,9 +722,10 @@ namespace LuckyStrikeCleanUp
             var active = _allTweaks.Where(t => t.CanQuickUndo).ToList();
             if (active.Count == 0) return;
 
-            if (!AppDialog.Confirm(this, "Tüm Ayarları Varsayılana Döndür",
-                string.Format("Sistemde tespit edilen {0} arındırma ayarının tamamı Windows varsayılanına geri alınacak.", active.Count),
-                "↺ Tümünü Geri Al", "İptal", AppDialogTone.Warning))
+            if (!AppDialog.Confirm(this,
+                AppLang.T("Tüm Ayarları Varsayılana Döndür", "Reset All Tweaks to Defaults"),
+                string.Format(AppLang.T("Sistemde tespit edilen {0} arındırma ayarının tamamı Windows varsayılanına geri alınacak.", "All {0} active debloat tweaks will be reverted to Windows defaults."), active.Count),
+                AppLang.T("↺ Tümünü Geri Al", "↺ Revert All"), AppLang.T("İptal", "Cancel"), AppDialogTone.Warning))
                 return;
 
             await ExecuteUndoListAsync(active);
@@ -723,7 +733,7 @@ namespace LuckyStrikeCleanUp
 
         private async Task ExecuteUndoListAsync(List<DebloatTweakItem> targets)
         {
-            SetBusyState(true, "Ayarlar Windows varsayılanına döndürülüyor...", false);
+            SetBusyState(true, AppLang.T("Ayarlar Windows varsayılanına döndürülüyor...", "Reverting tweaks to Windows defaults..."), false);
             try
             {
                 var res = await _debloat.UndoTweaksAsync(targets, delegate(int pct, string msg)
@@ -739,18 +749,18 @@ namespace LuckyStrikeCleanUp
                 foreach (var t in targets) t.IsSelected = false;
                 RefreshGroupCounters();
 
-                string body = string.Format("Varsayılana döndürülen: {0}  •  Atlanan: {1}  •  Başarısız: {2}",
+                string body = string.Format(AppLang.T("Varsayılana döndürülen: {0}  •  Atlanan: {1}  •  Başarısız: {2}", "Reverted: {0}  •  Skipped: {1}  •  Failed: {2}"),
                     res.SucceededCount, res.SkippedCount, res.FailedCount);
                 string detail = FormatResultDetails(res, false, true);
 
                 if (res.FailedCount > 0 || res.Warnings.Count > 0)
-                    AppDialog.ShowWarning(this, "Geri Alma Uyarılarla Tamamlandı", body, detail);
+                    AppDialog.ShowWarning(this, AppLang.T("Geri Alma Uyarılarla Tamamlandı", "Revert Completed with Warnings"), body, detail);
                 else
-                    AppDialog.ShowSuccess(this, "Geri Alma Tamamlandı", body, detail);
+                    AppDialog.ShowSuccess(this, AppLang.T("Geri Alma Tamamlandı", "Revert Completed"), body, detail);
             }
             catch (Exception ex)
             {
-                AppDialog.ShowError(this, "Geri Alma Hatası", "Ayarlar geri alınırken hata oluştu.", ex.Message);
+                AppDialog.ShowError(this, AppLang.T("Geri Alma Hatası", "Revert Error"), AppLang.T("Ayarlar geri alınırken hata oluştu.", "Error while reverting tweaks."), ex.Message);
             }
             finally
             {
@@ -774,13 +784,14 @@ namespace LuckyStrikeCleanUp
             var notRecs = selected.Where(a => a.RiskLevel == DebloatRiskLevel.NotRecommended).Select(a => a.FriendlyName).ToList();
 
             var dlg = new DebloatConfirmDialog(
-                "Uygulama Kaldırma Onayı",
-                string.Format("Seçilen {0} kurulu Windows uygulaması kaldırılacaktır. Gerekirse '⬇️ Seçilenleri Yeniden Yükle' ile geri kurabilirsiniz.", selected.Count),
-                names, cautions, notRecs, "🗑️ Onayla ve Kaldır", true, true);
+                AppLang.T("Uygulama Kaldırma Onayı", "Confirm App Removal"),
+                string.Format(AppLang.T("Seçilen {0} kurulu Windows uygulaması kaldırılacaktır. Gerekirse '⬇️ Seçilenleri Yeniden Yükle' ile geri kurabilirsiniz.",
+                                        "{0} selected installed Windows apps will be removed. You can reinstall them anytime."), selected.Count),
+                names, cautions, notRecs, AppLang.T("🗑️ Onayla ve Kaldır", "🗑️ Confirm & Remove"), true, true);
             dlg.Owner = this;
             if (dlg.ShowDialog() != true) return;
 
-            SetBusyState(true, "Uygulamalar kaldırılıyor...", false);
+            SetBusyState(true, AppLang.T("Uygulamalar kaldırılıyor...", "Removing selected apps..."), false);
             try
             {
                 var res = await _debloat.RemoveAppsAsync(selected, dlg.CreateRestorePoint, delegate(int pct, string msg)
@@ -798,20 +809,20 @@ namespace LuckyStrikeCleanUp
                 ApplyAppFilters();
                 RefreshRemovedAppsList();
 
-                string body = string.Format("Kaldırılan: {0}  •  Atlanan: {1}  •  Başarısız: {2}",
+                string body = string.Format(AppLang.T("Kaldırılan: {0}  •  Atlanan: {1}  •  Başarısız: {2}", "Removed: {0}  •  Skipped: {1}  •  Failed: {2}"),
                     res.SucceededCount, res.SkippedCount, res.FailedCount);
                 string detail = FormatResultDetails(res, false, false);
                 if (string.IsNullOrEmpty(detail))
-                    detail = "Kaldırdığınız uygulamaları 'Uygulamalar' veya 'Geri Yükleme' sekmesinden tek tıkla yeniden yükleyebilirsiniz.";
+                    detail = AppLang.T("Kaldırdığınız uygulamaları 'Uygulamalar' veya 'Geri Yükleme' sekmesinden tek tıkla yeniden yükleyebilirsiniz.", "Removed apps can be reinstalled anytime from the Apps or Restore tab.");
 
                 if (res.FailedCount > 0 || res.Warnings.Count > 0)
-                    AppDialog.ShowWarning(this, "Uygulama Kaldırma Uyarılarla Tamamlandı", body, detail);
+                    AppDialog.ShowWarning(this, AppLang.T("Uygulama Kaldırma Uyarılarla Tamamlandı", "App Removal Completed with Warnings"), body, detail);
                 else
-                    AppDialog.ShowSuccess(this, "Uygulama Kaldırma Tamamlandı", body, detail);
+                    AppDialog.ShowSuccess(this, AppLang.T("Uygulama Kaldırma Tamamlandı", "App Removal Completed"), body, detail);
             }
             catch (Exception ex)
             {
-                AppDialog.ShowError(this, "Kaldırma Hatası", "Uygulama kaldırma sırasında hata oluştu.", ex.Message);
+                AppDialog.ShowError(this, AppLang.T("Kaldırma Hatası", "Removal Error"), AppLang.T("Uygulama kaldırma sırasında hata oluştu.", "Error while removing apps."), ex.Message);
             }
             finally
             {
@@ -827,12 +838,14 @@ namespace LuckyStrikeCleanUp
             if (selected.Count == 0) return;
 
             string listPreview = string.Join("\n", selected.Select(a => "• " + a.FriendlyName).ToArray());
-            if (!AppDialog.Confirm(this, "Uygulamaları Yeniden Yükle",
-                string.Format("Seçilen {0} kaldırılmış/eksik uygulama yerel paket veya WinGet / Store üzerinden yeniden yüklenecek.", selected.Count),
-                "⬇️ Yeniden Yükle", "İptal", AppDialogTone.Question, listPreview))
+            if (!AppDialog.Confirm(this,
+                AppLang.T("Uygulamaları Yeniden Yükle", "Reinstall Apps"),
+                string.Format(AppLang.T("Seçilen {0} kaldırılmış/eksik uygulama yerel paket veya WinGet / Store üzerinden yeniden yüklenecek.",
+                                        "{0} selected missing/removed apps will be reinstalled from local packages or WinGet / Store."), selected.Count),
+                AppLang.T("⬇️ Yeniden Yükle", "⬇️ Reinstall"), AppLang.T("İptal", "Cancel"), AppDialogTone.Question, listPreview))
                 return;
 
-            SetBusyState(true, "Uygulamalar yeniden yükleniyor...", false);
+            SetBusyState(true, AppLang.T("Uygulamalar yeniden yükleniyor...", "Reinstalling apps..."), false);
             try
             {
                 var res = await _debloat.ReinstallAppsBatchAsync(selected, delegate(int pct, string msg)
@@ -850,18 +863,18 @@ namespace LuckyStrikeCleanUp
                 ApplyAppFilters();
                 RefreshRemovedAppsList();
 
-                string body = string.Format("Yeniden yüklenen: {0}  •  Atlanan: {1}  •  Başarısız: {2}",
+                string body = string.Format(AppLang.T("Yeniden yüklenen: {0}  •  Atlanan: {1}  •  Başarısız: {2}", "Reinstalled: {0}  •  Skipped: {1}  •  Failed: {2}"),
                     res.SucceededCount, res.SkippedCount, res.FailedCount);
                 string detail = FormatResultDetails(res, false, false);
 
                 if (res.FailedCount > 0 || res.Warnings.Count > 0)
-                    AppDialog.ShowWarning(this, "Yeniden Yükleme Uyarılarla Tamamlandı", body, detail);
+                    AppDialog.ShowWarning(this, AppLang.T("Yeniden Yükleme Uyarılarla Tamamlandı", "Reinstall Completed with Warnings"), body, detail);
                 else
-                    AppDialog.ShowSuccess(this, "Yeniden Yükleme Tamamlandı", body, detail);
+                    AppDialog.ShowSuccess(this, AppLang.T("Yeniden Yükleme Tamamlandı", "Reinstall Completed"), body, detail);
             }
             catch (Exception ex)
             {
-                AppDialog.ShowError(this, "Yeniden Yükleme Hatası", "Toplu yeniden yükleme sırasında hata oluştu.", ex.Message);
+                AppDialog.ShowError(this, AppLang.T("Yeniden Yükleme Hatası", "Reinstall Error"), AppLang.T("Toplu yeniden yükleme sırasında hata oluştu.", "Error during batch reinstall."), ex.Message);
             }
             finally
             {
@@ -877,7 +890,7 @@ namespace LuckyStrikeCleanUp
             var app = btn != null ? btn.Tag as DebloatAppItem : null;
             if (app == null) return;
 
-            SetBusyState(true, app.FriendlyName + " yeniden yükleniyor...", true);
+            SetBusyState(true, app.FriendlyName + AppLang.T(" yeniden yükleniyor...", " reinstalling..."), true);
             try
             {
                 var outcome = await _debloat.ReinstallAppAsync(app, CancellationToken.None);
@@ -887,21 +900,23 @@ namespace LuckyStrikeCleanUp
 
                 if (outcome.Item1)
                 {
-                    AppDialog.ShowSuccess(this, "Yeniden Yükleme Başarılı", outcome.Item2);
+                    AppDialog.ShowSuccess(this, AppLang.T("Yeniden Yükleme Başarılı", "Reinstall Succeeded"), outcome.Item2);
                 }
                 else if (app.HasStoreLink)
                 {
-                    if (AppDialog.Confirm(this, "Microsoft Store ile Yükle", outcome.Item2 + "\n\nMicrosoft Store sayfasını şimdi açmak ister misiniz?", "🛒 Store'da Aç", "Kapat", AppDialogTone.Info))
+                    if (AppDialog.Confirm(this, AppLang.T("Microsoft Store ile Yükle", "Install via Microsoft Store"),
+                        outcome.Item2 + AppLang.T("\n\nMicrosoft Store sayfasını şimdi açmak ister misiniz?", "\n\nOpen Microsoft Store page now?"),
+                        AppLang.T("🛒 Store'da Aç", "🛒 Open Store"), AppLang.T("Kapat", "Close"), AppDialogTone.Info))
                         _debloat.OpenInMicrosoftStore(app.StoreProductId);
                 }
                 else
                 {
-                    AppDialog.ShowWarning(this, "Yeniden Yüklenemedi", outcome.Item2);
+                    AppDialog.ShowWarning(this, AppLang.T("Yeniden Yüklenemedi", "Reinstall Failed"), outcome.Item2);
                 }
             }
             catch (Exception ex)
             {
-                AppDialog.ShowError(this, "Hata", "Yeniden yükleme sırasında hata oluştu.", ex.Message);
+                AppDialog.ShowError(this, AppLang.T("Hata", "Error"), AppLang.T("Yeniden yükleme sırasında hata oluştu.", "Error during reinstall."), ex.Message);
             }
             finally
             {
@@ -925,14 +940,16 @@ namespace LuckyStrikeCleanUp
         private async void BtnCreateRestoreNow_Click(object sender, RoutedEventArgs e)
         {
             if (_isBusy) return;
-            SetBusyState(true, "Sistem Geri Yükleme Noktası oluşturuluyor...", true);
+            SetBusyState(true, AppLang.T("Sistem Geri Yükleme Noktası oluşturuluyor...", "Creating System Restore Point..."), true);
             try
             {
                 bool ok = await _debloat.CreateDebloatRestorePointAsync();
                 if (ok)
-                    AppDialog.ShowSuccess(this, "Geri Yükleme Noktası Oluşturuldu", "Windows Sistem Geri Yükleme Noktası başarıyla kaydedildi.");
+                    AppDialog.ShowSuccess(this, AppLang.T("Geri Yükleme Noktası Oluşturuldu", "Restore Point Created"), AppLang.T("Windows Sistem Geri Yükleme Noktası başarıyla kaydedildi.", "Windows System Restore Point saved successfully."));
                 else
-                    AppDialog.ShowWarning(this, "Oluşturulamadı", "Sistem Geri Yükleme Noktası oluşturulamadı.", "Windows Sistem Korumasının açık olduğundan ve yönetici olarak çalıştığınızdan emin olun.");
+                    AppDialog.ShowWarning(this, AppLang.T("Oluşturulamadı", "Creation Failed"),
+                        AppLang.T("Sistem Geri Yükleme Noktası oluşturulamadı.", "Could not create System Restore Point."),
+                        AppLang.T("Windows Sistem Korumasının açık olduğundan ve yönetici olarak çalıştığınızdan emin olun.", "Ensure System Protection is enabled and run as Administrator."));
             }
             finally
             {
@@ -949,16 +966,17 @@ namespace LuckyStrikeCleanUp
         private async void BtnManualRestartExplorer_Click(object sender, RoutedEventArgs e)
         {
             if (_isBusy) return;
-            if (!AppDialog.Confirm(this, "Windows Gezgini'ni Yenile",
-                "Görev çubuğu ve açık Dosya Gezgini pencereleri birkaç saniyeliğine kapanıp yeniden açılacaktır. Devam edilsin mi?",
-                "🔄 Yenile", "İptal", AppDialogTone.Warning))
+            if (!AppDialog.Confirm(this, AppLang.T("Windows Gezgini'ni Yenile", "Restart Windows Explorer"),
+                AppLang.T("Görev çubuğu ve açık Dosya Gezgini pencereleri birkaç saniyeliğine kapanıp yeniden açılacaktır. Devam edilsin mi?",
+                          "Taskbar and open Explorer windows will briefly close and reopen. Continue?"),
+                AppLang.T("🔄 Yenile", "🔄 Restart"), AppLang.T("İptal", "Cancel"), AppDialogTone.Warning))
                 return;
 
-            SetBusyState(true, "Windows Gezgini yenileniyor...", true);
+            SetBusyState(true, AppLang.T("Windows Gezgini yenileniyor...", "Restarting Windows Explorer..."), true);
             try
             {
                 await Task.Run(() => _debloat.RestartExplorerSafely());
-                AppDialog.ShowSuccess(this, "Gezgin Yenilendi", "Windows Gezgini yeniden başlatıldı.");
+                AppDialog.ShowSuccess(this, AppLang.T("Gezgin Yenilendi", "Explorer Restarted"), AppLang.T("Windows Gezgini yeniden başlatıldı.", "Windows Explorer has been restarted."));
             }
             finally
             {
@@ -973,28 +991,30 @@ namespace LuckyStrikeCleanUp
             if (res.RestorePointAttempted)
             {
                 lines.Add(res.RestorePointSucceeded
-                    ? "✓ Sistem Geri Yükleme Noktası oluşturuldu."
-                    : "⚠ Geri Yükleme Noktası oluşturulamadı (otomatik Kayıt Defteri yedeği kaydedildi).");
+                    ? AppLang.T("✓ Sistem Geri Yükleme Noktası oluşturuldu.", "✓ System Restore Point created.")
+                    : AppLang.T("⚠ Geri Yükleme Noktası oluşturulamadı (otomatik Kayıt Defteri yedeği kaydedildi).", "⚠ Restore Point failed (automatic Registry backup saved)."));
             }
             if (includeBackupInfo && !string.IsNullOrEmpty(res.BackupFolderPath))
             {
-                lines.Add("✓ Kayıt Defteri yedeği kaydedildi.");
+                lines.Add(AppLang.T("✓ Kayıt Defteri yedeği kaydedildi.", "✓ Registry backup saved."));
             }
             if (res.Warnings != null && res.Warnings.Count > 0)
             {
                 if (lines.Count > 0) lines.Add("");
-                lines.Add("⚠ Başarısız / Uyarı Detayları:");
+                lines.Add(AppLang.T("⚠ Başarısız / Uyarı Detayları:", "⚠ Warnings / Failures:"));
                 foreach (var w in res.Warnings)
                     lines.Add(w);
             }
             if (showShellHint && res.RequiresExplorerRestart)
             {
                 if (lines.Count > 0) lines.Add("");
-                lines.Add("ℹ Not: Gezgin / sağ tık değişikliği hemen görünmezse 'Geri Yükleme' sekmesinden Explorer'ı manuel yenileyebilirsiniz.");
+                lines.Add(AppLang.T("ℹ Not: Gezgin / sağ tık değişikliği hemen görünmezse 'Geri Yükleme' sekmesinden Explorer'ı manuel yenileyebilirsiniz.",
+                                    "ℹ Note: Restart Explorer from the Restore tab if taskbar/context menu changes don't appear immediately."));
             }
             if (res.RequiresReboot)
             {
-                lines.Add("↻ Bazı ayarların tam etkili olması için bilgisayarı yeniden başlatmanız önerilir.");
+                lines.Add(AppLang.T("↻ Bazı ayarların tam etkili olması için bilgisayarı yeniden başlatmanız önerilir.",
+                                    "↻ Rebooting your PC is recommended for some changes to take full effect."));
             }
             return lines.Count > 0 ? string.Join("\n", lines.ToArray()) : null;
         }
@@ -1006,21 +1026,21 @@ namespace LuckyStrikeCleanUp
             var backup = btn != null ? btn.Tag as DebloatBackupRecord : null;
             if (backup == null) return;
 
-            if (!AppDialog.Confirm(this, "Yedekten Geri Yükle",
-                string.Format("{0} tarihli otomatik yedek geri yüklenecek.", backup.FormattedDate),
-                "↺ Geri Yükle", "İptal", AppDialogTone.Question, backup.SummaryText))
+            if (!AppDialog.Confirm(this, AppLang.T("Yedekten Geri Yükle", "Restore from Backup"),
+                string.Format(AppLang.T("{0} tarihli otomatik yedek geri yüklenecek.", "Automatic backup from {0} will be restored."), backup.FormattedDate),
+                AppLang.T("↺ Geri Yükle", "↺ Restore"), AppLang.T("İptal", "Cancel"), AppDialogTone.Question, backup.SummaryText))
                 return;
 
-            SetBusyState(true, "Kayıt Defteri yedeği geri yükleniyor...", true);
+            SetBusyState(true, AppLang.T("Kayıt Defteri yedeği geri yükleniyor...", "Restoring Registry backup..."), true);
             try
             {
                 bool ok = await _debloat.RestoreBackupAsync(backup, CancellationToken.None);
                 await _debloat.ScanTweaksStateAsync(_allTweaks);
                 RefreshGroupCounters();
                 if (ok)
-                    AppDialog.ShowSuccess(this, "Yedek Geri Yüklendi", "Seçilen otomatik Kayıt Defteri yedeği başarıyla geri yüklendi.");
+                    AppDialog.ShowSuccess(this, AppLang.T("Yedek Geri Yüklendi", "Backup Restored"), AppLang.T("Seçilen otomatik Kayıt Defteri yedeği başarıyla geri yüklendi.", "Selected Registry backup restored successfully."));
                 else
-                    AppDialog.ShowWarning(this, "Kısmi Uyarı", "Bazı anahtarlar geri yüklenirken yetki uyarısı oluştu; yönetici olarak çalıştırdığınızdan emin olun.");
+                    AppDialog.ShowWarning(this, AppLang.T("Kısmi Uyarı", "Partial Warning"), AppLang.T("Bazı anahtarlar geri yüklenirken yetki uyarısı oluştu; yönetici olarak çalıştırdığınızdan emin olun.", "Some keys failed due to permissions; ensure CoreCare runs as Administrator."));
             }
             finally
             {
@@ -1168,6 +1188,49 @@ namespace LuckyStrikeCleanUp
                 {
                     AppDialog.ShowWarning(this,
                         AppLang.T("Başlangıç Değiştirilemedi", "Startup Toggle Failed"),
+                        outcome.Item2);
+                }
+            }
+            finally
+            {
+                entry.IsBusy = false;
+            }
+        }
+
+        private async void BtnDeleteStartup_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            var btn = sender as Button;
+            var entry = btn != null ? btn.Tag as StartupEntry : null;
+            if (entry == null) return;
+
+            string confirmMsg = string.Format(
+                AppLang.T("'{0}' ({1}) başlangıç kaydı sistemden kalıcı olarak silinecektir.\n\nProgramın kendisi bilgisayarınızdan kaldırılmaz, yalnızca Windows açılışında otomatik başlaması tamamen kaldırılır.\n\nHedef:\n{2}",
+                          "The startup registration for '{0}' ({1}) will be permanently removed.\n\nThe program itself will remain installed, only its automatic Windows startup entry will be deleted.\n\nTarget:\n{2}"),
+                entry.Name, entry.LocationBadgeText, entry.Command ?? "");
+
+            if (!AppDialog.Confirm(this,
+                AppLang.T("Başlangıç Kaydını Kalıcı Kaldır", "Permanently Remove Startup Item"),
+                confirmMsg,
+                AppLang.T("🗑️ Kalıcı Kaldır", "🗑️ Remove Permanently"),
+                AppLang.T("İptal", "Cancel"),
+                AppDialogTone.Warning))
+                return;
+
+            entry.IsBusy = true;
+            try
+            {
+                var outcome = await _startupManager.DeleteEntryAsync(entry);
+                if (outcome.Item1)
+                {
+                    _allStartupEntries.Remove(entry);
+                    ApplyStartupFilters();
+                    AppSound.Play(AppSoundKind.Info);
+                }
+                else
+                {
+                    AppDialog.ShowWarning(this,
+                        AppLang.T("Başlangıç Kaydı Kaldırılamadı", "Startup Removal Failed"),
                         outcome.Item2);
                 }
             }

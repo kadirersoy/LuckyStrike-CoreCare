@@ -111,6 +111,11 @@ namespace LuckyStrikeCleanUp
             get { return _isEnabled ? AppLang.T("⏸ Devre Dışı Bırak", "⏸ Disable") : AppLang.T("▶ Etkinleştir", "▶ Enable"); }
         }
 
+        public string DeleteButtonText
+        {
+            get { return AppLang.T("🗑️ Kaldır", "🗑️ Remove"); }
+        }
+
         public bool CanOpenFolder
         {
             get
@@ -129,6 +134,7 @@ namespace LuckyStrikeCleanUp
             OnPropertyChanged("LocationBadgeText");
             OnPropertyChanged("StatusText");
             OnPropertyChanged("ToggleButtonText");
+            OnPropertyChanged("DeleteButtonText");
         }
 
         public event PropertyChangedEventHandler PropertyChanged;
@@ -256,6 +262,90 @@ namespace LuckyStrikeCleanUp
                     return Tuple.Create(false, ex.Message);
                 }
             });
+        }
+
+        public async Task<Tuple<bool, string>> DeleteEntryAsync(StartupEntry entry)
+        {
+            return await Task.Run(() =>
+            {
+                if (entry == null)
+                    return Tuple.Create(false, AppLang.T("Geçersiz başlangıç öğesi.", "Invalid startup entry."));
+
+                try
+                {
+                    if (entry.LocationType == StartupLocationType.ScheduledTask)
+                    {
+                        string args = string.Format("/Delete /TN \"{0}\" /F", entry.TaskPath);
+                        int code = _coreEngine.RunCommandSync("schtasks.exe", args);
+                        if (code == 0)
+                        {
+                            _coreEngine.WriteLog("INFO", string.Format("Startup task permanently removed: '{0}'", entry.TaskPath));
+                            return Tuple.Create(true, AppLang.T("Zamanlanmış başlangıç görevi kalıcı olarak kaldırıldı.", "Scheduled startup task permanently removed."));
+                        }
+                        return Tuple.Create(false, string.Format(AppLang.T("Görev kaldırılamadı (kod: {0}). Yönetici yetkisi gerekebilir.", "Could not remove task (code: {0}). Administrator rights may be required."), code));
+                    }
+
+                    if (entry.LocationType == StartupLocationType.UserStartupFolder ||
+                        entry.LocationType == StartupLocationType.CommonStartupFolder)
+                    {
+                        if (!string.IsNullOrWhiteSpace(entry.ExecutablePath) && File.Exists(entry.ExecutablePath))
+                            File.Delete(entry.ExecutablePath);
+
+                        RegistryHive folderHive = entry.LocationType == StartupLocationType.UserStartupFolder
+                            ? RegistryHive.CurrentUser
+                            : RegistryHive.LocalMachine;
+                        DeleteApprovedValueSafe(folderHive, RegApprovedFolder, entry.RegistryValueName);
+
+                        _coreEngine.WriteLog("INFO", string.Format("Startup folder item permanently removed: '{0}' ({1})", entry.Name, entry.ExecutablePath));
+                        return Tuple.Create(true, AppLang.T("Başlangıç klasörü öğesi kalıcı olarak kaldırıldı.", "Startup folder item permanently removed."));
+                    }
+
+                    RegistryHive hive = entry.LocationType == StartupLocationType.HkcuRun
+                        ? RegistryHive.CurrentUser
+                        : RegistryHive.LocalMachine;
+                    string runPath = entry.LocationType == StartupLocationType.HklmRun32 ? RegRun32Path : RegRunPath;
+                    string approvedPath = entry.LocationType == StartupLocationType.HklmRun32 ? RegApprovedRun32 : RegApprovedRun;
+
+                    using (var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64))
+                    using (var runKey = baseKey.OpenSubKey(runPath, true))
+                    {
+                        if (runKey == null)
+                            return Tuple.Create(false, AppLang.T("Kayıt defteri anahtarı açılamadı.", "Failed to open startup registry key."));
+
+                        if (!string.IsNullOrEmpty(entry.RegistryValueName))
+                            runKey.DeleteValue(entry.RegistryValueName, false);
+                    }
+
+                    DeleteApprovedValueSafe(hive, approvedPath, entry.RegistryValueName);
+                    _coreEngine.WriteLog("INFO", string.Format("Startup registry entry permanently removed: '{0}' ({1})", entry.Name, entry.LocationBadgeText));
+                    return Tuple.Create(true, AppLang.T("Başlangıç kayıt defteri girdisi kalıcı olarak kaldırıldı.", "Startup registry entry permanently removed."));
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    return Tuple.Create(false, AppLang.T(
+                        "Bu başlangıç öğesini kaldırmak için CoreCare'i Yönetici olarak çalıştırın.",
+                        "Run CoreCare as Administrator to remove this system startup item."));
+                }
+                catch (Exception ex)
+                {
+                    return Tuple.Create(false, ex.Message);
+                }
+            });
+        }
+
+        private static void DeleteApprovedValueSafe(RegistryHive hive, string approvedPath, string valueName)
+        {
+            if (string.IsNullOrEmpty(valueName)) return;
+            try
+            {
+                using (var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64))
+                using (var appKey = baseKey.OpenSubKey(approvedPath, true))
+                {
+                    if (appKey != null)
+                        appKey.DeleteValue(valueName, false);
+                }
+            }
+            catch { }
         }
 
         private void ScanRegistryRunKey(RegistryHive hive, string runPath, string approvedPath, StartupLocationType locType, List<StartupEntry> list)

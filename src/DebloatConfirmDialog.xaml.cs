@@ -69,23 +69,25 @@ namespace LuckyStrikeCleanUp
                 {
                     WarningBanner.Background = new SolidColorBrush(Color.FromRgb(58, 25, 29));
                     WarningBanner.BorderBrush = new SolidColorBrush(Color.FromRgb(255, 82, 82));
-                    TxtWarningTitle.Text = "✕ ÖNERİLMEYEN (Sistem Kritik) Öğe Seçildi!";
+                    TxtWarningTitle.Text = AppLang.T("✕ ÖNERİLMEYEN (Sistem Kritik) Öğe Seçildi!", "✕ NOT RECOMMENDED (System Critical) Item Selected!");
                     TxtWarningTitle.Foreground = new SolidColorBrush(Color.FromRgb(255, 138, 128));
-                    warnSb.AppendLine("Önerilmez: " + string.Join(", ", notRecommendedItems.ToArray()));
+                    warnSb.AppendLine(AppLang.T("Önerilmez: ", "Not Recommended: ") + string.Join(", ", notRecommendedItems.ToArray()));
                 }
                 else
                 {
                     WarningBanner.Background = new SolidColorBrush(Color.FromRgb(56, 42, 16));
                     WarningBanner.BorderBrush = new SolidColorBrush(Color.FromRgb(255, 171, 0));
-                    TxtWarningTitle.Text = "⚠️ Dikkatli Kullanılması Gereken Öğe Seçildi";
+                    TxtWarningTitle.Text = AppLang.T("⚠️ Dikkatli Kullanılması Gereken Öğe Seçildi", "⚠️ Caution Required Item Selected");
                     TxtWarningTitle.Foreground = new SolidColorBrush(Color.FromRgb(255, 213, 79));
                 }
 
                 if (hasCaution)
                 {
-                    warnSb.AppendLine("Dikkatli: " + string.Join(", ", cautionItems.ToArray()));
+                    warnSb.AppendLine(AppLang.T("Dikkatli: ", "Caution: ") + string.Join(", ", cautionItems.ToArray()));
                 }
-                warnSb.Append("Bu öğeler bazı Windows veya oyun özelliklerini etkileyebilir. Geri Yükleme Noktası oluşturmanız şiddetle tavsiye edilir.");
+                warnSb.Append(AppLang.T(
+                    "Bu öğeler bazı Windows veya oyun özelliklerini etkileyebilir. Geri Yükleme Noktası oluşturmanız şiddetle tavsiye edilir.",
+                    "These items may affect Windows or gaming features. Creating a System Restore Point is strongly recommended."));
                 TxtWarningBody.Text = warnSb.ToString();
             }
 

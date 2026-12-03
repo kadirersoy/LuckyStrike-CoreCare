@@ -180,5 +180,88 @@ namespace LuckyStrikeCleanUp
                 item.DetailedTooltip = pair[1];
             }
         }
+
+        private static readonly Dictionary<string, string[]> DebloatAppEn = BuildDebloatAppEnMap();
+
+        private static Dictionary<string, string[]> BuildDebloatAppEnMap()
+        {
+            var m = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+            m["Microsoft.BingSearch"] = new[] { "Microsoft Bing Search Package", "Adds Bing web results inside Windows Search." };
+            m["Microsoft.Copilot"] = new[] { "Microsoft Copilot App", "Windows built-in AI assistant Store package." };
+            m["Microsoft.MicrosoftOfficeHub"] = new[] { "Microsoft 365 Hub", "Microsoft 365 launcher hub (does not affect installed Office apps)." };
+            m["Clipchamp.Clipchamp"] = new[] { "Microsoft Clipchamp", "Preinstalled online video editor." };
+            m["Microsoft.BingNews"] = new[] { "MSN News", "Background news feed app." };
+            m["Microsoft.BingFinance"] = new[] { "MSN Money", "Microsoft finance and stock market app." };
+            m["Microsoft.MicrosoftSolitaireCollection"] = new[] { "Solitaire & Casual Games", "Ad-supported card game collection." };
+            m["Microsoft.WindowsFeedbackHub"] = new[] { "Feedback Hub", "App for sending feedback and diagnostics to Microsoft." };
+            m["Microsoft.Getstarted"] = new[] { "Windows Tips", "Deprecated Windows onboarding tips app." };
+            m["Microsoft.WindowsMaps"] = new[] { "Windows Maps", "Deprecated Microsoft maps app." };
+            m["Microsoft.PowerAutomateDesktop"] = new[] { "Power Automate Desktop", "Enterprise desktop automation tool." };
+            m["Microsoft.Windows.DevHome"] = new[] { "Dev Home", "Discontinued Microsoft developer dashboard." };
+            m["MicrosoftCorporationII.MicrosoftFamily"] = new[] { "Microsoft Family Safety", "Family screen time and parental control app." };
+            m["MicrosoftCorporationII.QuickAssist"] = new[] { "Quick Assist", "Remote support screen sharing app." };
+            m["Microsoft.ZuneVideo"] = new[] { "Movies & TV", "Legacy Microsoft video player app." };
+            m["Microsoft.PCManager"] = new[] { "Microsoft PC Manager", "Microsoft system cleanup utility." };
+            m["Microsoft.People"] = new[] { "People (Legacy)", "Unsupported legacy People app." };
+            m["Microsoft.BingWeather"] = new[] { "Weather", "MSN Weather app." };
+            m["Microsoft.OutlookForWindows"] = new[] { "Outlook (New)", "Web-based new Microsoft Outlook email client." };
+            m["MSTeams"] = new[] { "Microsoft Teams", "Meetings and messaging app." };
+            m["Microsoft.OneDrive"] = new[] { "Microsoft OneDrive", "Cloud file synchronization client." };
+            m["Microsoft.YourPhone"] = new[] { "Phone Link", "Android / iPhone notification and call sync." };
+            m["Microsoft.Todos"] = new[] { "Microsoft To Do", "Task management and to-do list app." };
+            m["Microsoft.MicrosoftStickyNotes"] = new[] { "Sticky Notes", "Desktop sticky notes app." };
+            m["Microsoft.WindowsAlarms"] = new[] { "Clock & Alarms", "Alarms, stopwatch, and focus timer." };
+            m["Microsoft.WindowsSoundRecorder"] = new[] { "Sound Recorder", "Basic microphone audio recorder." };
+            m["Microsoft.WindowsCamera"] = new[] { "Camera", "Webcam photo and video capture app." };
+            m["Microsoft.ZuneMusic"] = new[] { "Media Player", "Built-in audio and video player." };
+            m["Microsoft.Windows.Photos"] = new[] { "Photos", "Windows photo viewer and editor." };
+            m["Microsoft.ScreenSketch"] = new[] { "Snipping Tool", "Win+Shift+S screenshot utility." };
+            m["Microsoft.GamingApp"] = new[] { "Xbox App", "Required for PC Game Pass and select Microsoft Store games." };
+            m["Microsoft.XboxGamingOverlay"] = new[] { "Xbox Game Bar", "Caution: Removing may degrade AMD X3D / hybrid CPU scheduling and trigger ms-gamebar prompts." };
+            m["MicrosoftWindows.Client.WebExperience"] = new[] { "Windows Widgets Package", "Safer to disable Widgets via System Tweaks policy instead of removing." };
+            m["MicrosoftWindows.CrossDevice"] = new[] { "Cross-Device Experience", "Phone camera and File Explorer cross-device sharing service." };
+            m["king.com.CandyCrushSaga"] = new[] { "Candy Crush Saga", "Sponsored game package." };
+            m["BytedancePte.Ltd.TikTok"] = new[] { "TikTok", "Sponsored TikTok Store app." };
+            m["FACEBOOK.FACEBOOK"] = new[] { "Facebook", "Sponsored Facebook Store app." };
+            m["Facebook.Instagram"] = new[] { "Instagram", "Sponsored Instagram Store app." };
+            m["LinkedInforWindows"] = new[] { "LinkedIn", "Sponsored LinkedIn Store app." };
+            m["SpotifyAB.SpotifyMusic"] = new[] { "Spotify (Store)", "Spotify Microsoft Store edition." };
+            m["4DF9E0F8.Netflix"] = new[] { "Netflix", "Netflix Store app." };
+            m["Disney.37853FC22B2CE"] = new[] { "Disney+", "Disney+ Store app." };
+            m["AmazonVideo.PrimeVideo"] = new[] { "Amazon Prime Video", "Prime Video Store app." };
+            m["9426MICRO-STARINTERNATION.MSICenter"] = new[] { "MSI Center", "MSI hardware, fan, and RGB control suite." };
+            m["B9ECED6F.ASUSPCAssistant"] = new[] { "MyASUS", "ASUS device, battery, and fan utility." };
+            m["E046963F.LenovoCompanion"] = new[] { "Lenovo Vantage", "Lenovo device and battery utility." };
+            m["AD2F1837.HPSupportAssistant"] = new[] { "HP Support Assistant", "HP diagnostics and driver update tool." };
+            m["DellInc.DellSupportAssistforPCs"] = new[] { "Dell SupportAssist", "Dell support and hardware diagnostics tool." };
+            m["AcerIncorporated.AcerCareCenterS"] = new[] { "Acer Care Center", "Acer system maintenance utility." };
+            m["Microsoft.Edge"] = new[] { "Microsoft Edge", "NOT RECOMMENDED: Removing may break Windows Sandbox and WebView/system UI." };
+            m["Microsoft.WindowsStore"] = new[] { "Microsoft Store", "NOT RECOMMENDED: Removing makes reinstalling Windows apps much harder." };
+            m["Microsoft.WindowsTerminal"] = new[] { "Windows Terminal", "NOT RECOMMENDED: Default PowerShell / CMD terminal on Windows 11." };
+            m["Microsoft.GetHelp"] = new[] { "Get Help", "NOT RECOMMENDED: Required by Windows 11 troubleshooters." };
+            m["Microsoft.XboxIdentityProvider"] = new[] { "Xbox Identity Provider", "NOT RECOMMENDED: Required for Xbox and Store sign-in." };
+            return m;
+        }
+
+        public static void LocalizeDebloatApp(DebloatAppItem app)
+        {
+            if (app == null || !IsEnglish) return;
+            switch (app.CategoryName ?? "")
+            {
+                case "Arama & AI": app.CategoryName = "Search & AI"; break;
+                case "Tercihe Bağlı": app.CategoryName = "Optional"; break;
+                case "Oyun & Xbox": app.CategoryName = "Gaming & Xbox"; break;
+                case "Sistem Bileşeni": app.CategoryName = "System Component"; break;
+                case "Sponsorlu": app.CategoryName = "Sponsored"; break;
+                case "Üretici (OEM)": app.CategoryName = "Manufacturer (OEM)"; break;
+                case "Sistem Kritik": app.CategoryName = "System Critical"; break;
+            }
+            string[] pair;
+            if (DebloatAppEn.TryGetValue(app.Id ?? "", out pair) && pair.Length >= 2)
+            {
+                app.FriendlyName = pair[0];
+                app.Description = pair[1];
+            }
+        }
     }
 }

@@ -571,7 +571,9 @@ namespace LuckyStrikeCleanUp
             }
             catch { }
 
-            string defaultSteam = @"C:\Program Files (x86)\Steam";
+            string defaultSteam = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                "Steam");
             if (Directory.Exists(defaultSteam))
                 libraryRoots.Add(defaultSteam);
 
@@ -665,7 +667,9 @@ namespace LuckyStrikeCleanUp
 
         private void ScanEpicGamesManifests(SystemInventory inv, CancellationToken token)
         {
-            string epicManifestsDir = @"C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests";
+            string epicManifestsDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                @"Epic\EpicGamesLauncher\Data\Manifests");
             if (!Directory.Exists(epicManifestsDir)) return;
 
             try
@@ -838,39 +842,16 @@ namespace LuckyStrikeCleanUp
                 Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)
             };
 
-            object wshShell = null;
-            Type shellType = null;
-            try
+            foreach (var root in shortcutRoots)
             {
-                shellType = Type.GetTypeFromProgID("WScript.Shell");
-                if (shellType != null)
-                {
-                    wshShell = Activator.CreateInstance(shellType);
-                }
-            }
-            catch { }
+                if (token.IsCancellationRequested) return;
+                if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
 
-            try
-            {
-                foreach (var root in shortcutRoots)
-                {
-                    if (token.IsCancellationRequested) return;
-                    if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
-
-                    ScanShortcutDirectoryRecursive(root, inv, wshShell, shellType, token, 0);
-                }
-            }
-            finally
-            {
-                if (wshShell != null)
-                {
-                    try { System.Runtime.InteropServices.Marshal.FinalReleaseComObject(wshShell); }
-                    catch { }
-                }
+                ScanShortcutDirectoryRecursive(root, inv, token, 0);
             }
         }
 
-        private void ScanShortcutDirectoryRecursive(string dir, SystemInventory inv, object wshShell, Type shellType, CancellationToken token, int depth)
+        private void ScanShortcutDirectoryRecursive(string dir, SystemInventory inv, CancellationToken token, int depth)
         {
             if (token.IsCancellationRequested || depth > 5) return;
 
@@ -886,22 +867,10 @@ namespace LuckyStrikeCleanUp
                         RegisterInventoryName(inv, shortcutName);
                         inv.PortableAndShortcutCount++;
 
-                        if (wshShell != null && shellType != null)
+                        string targetPath = ShortcutSyncService.ReadShortcutTarget(file);
+                        if (!string.IsNullOrWhiteSpace(targetPath))
                         {
-                            try
-                            {
-                                object sc = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, wshShell, new object[] { file });
-                                if (sc != null)
-                                {
-                                    string targetPath = sc.GetType().InvokeMember("TargetPath", BindingFlags.GetProperty, null, sc, null) as string;
-                                    if (!string.IsNullOrWhiteSpace(targetPath))
-                                    {
-                                        RegisterInventoryPath(inv, targetPath);
-                                    }
-                                    try { System.Runtime.InteropServices.Marshal.FinalReleaseComObject(sc); } catch { }
-                                }
-                            }
-                            catch { }
+                            RegisterInventoryPath(inv, targetPath);
                         }
                     }
                     else if (string.Equals(ext, ".url", StringComparison.OrdinalIgnoreCase))
@@ -934,7 +903,7 @@ namespace LuckyStrikeCleanUp
                     {
                         RegisterInventoryName(inv, subName);
                     }
-                    ScanShortcutDirectoryRecursive(sub, inv, wshShell, shellType, token, depth + 1);
+                    ScanShortcutDirectoryRecursive(sub, inv, token, depth + 1);
                 }
             }
             catch { }
@@ -1080,14 +1049,15 @@ namespace LuckyStrikeCleanUp
 
                 if (!token.IsCancellationRequested)
                 {
-                    ReportStatus(statusCallback, "Kalıntı Taraması [2/6]: ProgramData taranıyor...");
-                    ScanDirectoryForRemnants(@"C:\ProgramData", "ProgramData", RemnantCategory.Folder, false, false, inv, ignoredPaths, ref ignoredSkipped, result.Items, token);
+                    ReportStatus(statusCallback, AppLang.T("Kalıntı Taraması [2/6]: ProgramData taranıyor...", "Remnant Scan [2/6]: Scanning ProgramData..."));
+                    string programDataDir = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+                    ScanDirectoryForRemnants(programDataDir, "ProgramData", RemnantCategory.Folder, false, false, inv, ignoredPaths, ref ignoredSkipped, result.Items, token);
                 }
 
                 // Aşama 2.2: Belgeler & Saved Games (Save uyarısı ile, varsayılan seçili DEĞİL)
                 if (!token.IsCancellationRequested)
                 {
-                    ReportStatus(statusCallback, "Kalıntı Taraması [3/6]: Belgeler ve Saved Games taranıyor...");
+                    ReportStatus(statusCallback, AppLang.T("Kalıntı Taraması [3/6]: Belgeler ve Saved Games taranıyor...", "Remnant Scan [3/6]: Scanning Documents and Saved Games..."));
                     ScanDirectoryForRemnants(documents, "Documents", RemnantCategory.Document, true, false, inv, ignoredPaths, ref ignoredSkipped, result.Items, token);
                     string myGamesDir = Path.Combine(documents, "My Games");
                     if (Directory.Exists(myGamesDir))
@@ -1100,9 +1070,12 @@ namespace LuckyStrikeCleanUp
                 // Aşama 2.3: Program Files & Program Files (x86) (Sadece boş veya yürütülebilir dosyası kalmamış klasörler)
                 if (!token.IsCancellationRequested)
                 {
-                    ReportStatus(statusCallback, "Kalıntı Taraması [4/6]: Program Files boş/kalıntı klasörleri taranıyor...");
-                    ScanDirectoryForRemnants(@"C:\Program Files", "Program Files", RemnantCategory.Folder, false, true, inv, ignoredPaths, ref ignoredSkipped, result.Items, token);
-                    ScanDirectoryForRemnants(@"C:\Program Files (x86)", "Program Files (x86)", RemnantCategory.Folder, false, true, inv, ignoredPaths, ref ignoredSkipped, result.Items, token);
+                    ReportStatus(statusCallback, AppLang.T("Kalıntı Taraması [4/6]: Program Files boş/kalıntı klasörleri taranıyor...", "Remnant Scan [4/6]: Scanning Program Files folders..."));
+                    string pf64 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+                    string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+                    ScanDirectoryForRemnants(pf64, "Program Files", RemnantCategory.Folder, false, true, inv, ignoredPaths, ref ignoredSkipped, result.Items, token);
+                    if (!string.Equals(pf86, pf64, StringComparison.OrdinalIgnoreCase))
+                        ScanDirectoryForRemnants(pf86, "Program Files (x86)", RemnantCategory.Folder, false, true, inv, ignoredPaths, ref ignoredSkipped, result.Items, token);
                 }
 
                 // Aşama 2.4: Steam steamapps\common\* sahipsiz oyun klasörleri (.acf manifesti olmayanlar)
