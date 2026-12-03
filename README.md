@@ -6,9 +6,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kadirersoy/LuckyStrike-Windows-CleanUP/releases"><img src="https://img.shields.io/github/v/release/kadirersoy/LuckyStrike-Windows-CleanUP?color=00d2ff&style=flat-square" alt="Release" /></a>
-  <a href="https://github.com/kadirersoy/LuckyStrike-Windows-CleanUP"><img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20(x64)-0078D6?style=flat-square" alt="Platform" /></a>
-  <a href="https://github.com/kadirersoy/LuckyStrike-Windows-CleanUP"><img src="https://img.shields.io/badge/framework-.NET%204.5%20WPF-239120?style=flat-square" alt=".NET WPF" /></a>
+  <a href="https://github.com/kadirersoy/LuckyStrike-CoreCare/releases"><img src="https://img.shields.io/github/v/release/kadirersoy/LuckyStrike-CoreCare?color=00d2ff&style=flat-square" alt="Release" /></a>
+  <a href="https://github.com/kadirersoy/LuckyStrike-CoreCare"><img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20(x64)-0078D6?style=flat-square" alt="Platform" /></a>
+  <a href="https://github.com/kadirersoy/LuckyStrike-CoreCare"><img src="https://img.shields.io/badge/framework-.NET%204.5%20WPF-239120?style=flat-square" alt=".NET WPF" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-00e676?style=flat-square" alt="License: MIT" /></a>
 </p>
 
@@ -60,8 +60,8 @@
 
 ## 📥 İndirme & Kurulum / Download & Installation
 
-En güncel sürümü **[GitHub Releases](https://github.com/kadirersoy/LuckyStrike-Windows-CleanUP/releases/latest)** sayfasından indirebilirsiniz:  
-Download the latest release from the official **[GitHub Releases](https://github.com/kadirersoy/LuckyStrike-Windows-CleanUP/releases/latest)** page:
+En güncel sürümü **[GitHub Releases](https://github.com/kadirersoy/LuckyStrike-CoreCare/releases/latest)** sayfasından indirebilirsiniz:  
+Download the latest release from the official **[GitHub Releases](https://github.com/kadirersoy/LuckyStrike-CoreCare/releases/latest)** page:
 
 | Paket / Package | Dosya / File | Açıklama / Description |
 | :--- | :--- | :--- |
