@@ -69,8 +69,8 @@ Download the latest release from the official **[GitHub Releases](https://github
 
 | Paket / Package | Dosya / File | Açıklama / Description |
 | :--- | :--- | :--- |
-| **🚀 Windows Kurulum Paketi** / Setup MSI (x64) | `CoreCare_v1.3.0_Setup.msi` | `C:\Program Files\CoreCare` dizinine kurulum, yükseltmede açık uygulamayı sıfır uyarıyla otomatik kapatma, akıllı kısayol & simge senkronizasyonu.<br>Native 64-bit MSI installation with silent automatic app shutdown on upgrade and smart shortcut & icon synchronization. |
-| **⚡ Taşınabilir Sürüm** / Portable EXE (x64) | `CoreCare_v1.3.0_Portable.exe` | Sıfır kurulum, sıfır DLL bağımlılığı — tek `.exe` dosyasıyla her Windows 10/11 PC'de doğrudan çalışır (`--silent` CLI destekli).<br>Zero-dependency standalone binary — runs directly on any Windows 10/11 PC (`--silent` CLI supported). |
+| **🚀 Windows Kurulum Paketi** / Setup MSI (x64) | `CoreCare_v1.3.1_Setup.msi` | `C:\Program Files\CoreCare` dizinine kurulum, yükseltmede açık uygulamayı sıfır uyarıyla otomatik kapatma, akıllı kısayol & simge senkronizasyonu.<br>Native 64-bit MSI installation with silent automatic app shutdown on upgrade and smart shortcut & icon synchronization. |
+| **⚡ Taşınabilir Sürüm** / Portable EXE (x64) | `CoreCare_v1.3.1_Portable.exe` | Sıfır kurulum, sıfır DLL bağımlılığı — tek `.exe` dosyasıyla her Windows 10/11 PC'de doğrudan çalışır (`--silent` CLI destekli).<br>Zero-dependency standalone binary — runs directly on any Windows 10/11 PC (`--silent` CLI supported). |
 
 > [!TIP]
 > 🇹🇷 **Yönetici Yetkisi:** Standby RAM boşaltma, Windows Update / DISM temizliği, sistem servisleri, Başlangıç Görevleri ve Kayıt Defteri işlemleri için uygulamanın **Yönetici Olarak Çalıştır** yetkisiyle açılması gerekir.  

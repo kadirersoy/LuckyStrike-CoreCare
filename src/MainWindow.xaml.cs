@@ -709,7 +709,7 @@ namespace LuckyStrikeCleanUp
                     if (isMsi)
                     {
                         progressLabel.Text = AppLang.T("Kurulum başlatılıyor...", "Launching installer...");
-                        Process.Start(new ProcessStartInfo("msiexec.exe", string.Format("/i \"{0}\" /qb! /norestart MSIRMSHUTDOWN=1", destPath)) { UseShellExecute = true });
+                        Process.Start(new ProcessStartInfo("msiexec.exe", string.Format("/i \"{0}\" /passive /norestart MSIRMSHUTDOWN=1", destPath)) { UseShellExecute = true });
                         dlg.Close();
                         ForceShutdownForInstaller();
                         return;

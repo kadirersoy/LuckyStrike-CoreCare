@@ -43,7 +43,7 @@ namespace LuckyStrikeCleanUp
                     return string.Format("{0}.{1}.{2}", v.Major, v.Minor, Math.Max(0, v.Build));
             }
             catch { }
-            return "1.3.0";
+            return "1.3.1";
         }
 
         public static bool IsMsiInstalled()
