@@ -1,4 +1,4 @@
-name: LuckyStrike-Windows-CleanUP CI/CD Build Job
+name: CoreCare CI/CD Build Job
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Build & Package (x64)
+    name: Build & Package CoreCare (x64)
     runs-on: windows-latest
 
     steps:
@@ -26,10 +26,10 @@ jobs:
         run: |
           $net45SdkUrl = "https://www.nuget.org/api/v2/package/Microsoft.NETFramework.ReferenceAssemblies.net45/1.0.3"
           $sdkSystemPath = "C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework"
-          
+
           Invoke-WebRequest -Uri "$net45SdkUrl" -OutFile "$env:temp\net45sdk.zip"
           Expand-Archive -Force -LiteralPath "$env:temp\net45sdk.zip" -DestinationPath "$env:temp\net45sdk"
-          
+
           if (Test-Path "$sdkSystemPath\v4.5") {
               [System.IO.Directory]::Delete("$sdkSystemPath\v4.5", $True)
           }
@@ -38,34 +38,39 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
+      - name: Install WiX CLI
+        run: dotnet tool install --global wix --version 5.0.2
+
       - name: Build WPF Application (Release x64)
         run: |
-          msbuild LuckyStrikeCleanUp.sln /p:Configuration=Release /p:Platform="x64" /m
+          msbuild CoreCare.sln /p:Configuration=Release /p:Platform="x64" /m
 
-      - name: Package Release Assets
-        id: package
+      - name: Package MSI Installer and Portable EXE
         shell: powershell
         run: |
-          $ver = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "v1.0.0" }
-          $zipName = "LuckyStrike-CleanUP-$ver-x64.zip"
-          
-          # Create staging folder for zip
-          $stage = New-Item -ItemType Directory -Path "staging" -Force
-          Copy-Item "src\bin\Release\LuckyStrike-CleanUP.exe" -Destination "$stage\LuckyStrike-CleanUP.exe"
-          if (Test-Path "LICENSE") { Copy-Item "LICENSE" -Destination "$stage\" }
-          if (Test-Path "README.md") { Copy-Item "README.md" -Destination "$stage\" }
-          
-          Compress-Archive -Path "$stage\*" -DestinationPath $zipName -Force
-          Write-Output "Created $zipName"
+          $rawVer = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { "1.0.0" }
+          $wixVer = if ($rawVer -match '^\d+\.\d+\.\d+$') { "$rawVer.0" } else { $rawVer }
+
+          $portableName = "CoreCare_v${rawVer}_Portable.exe"
+          $msiName = "CoreCare_v${rawVer}_Setup.msi"
+
+          # 1. Portable single-file executable
+          Copy-Item "src\bin\Release\CoreCare.exe" -Destination $portableName -Force
+          Write-Output "Created $portableName"
+
+          # 2. Native x64 MSI installer
+          wix build -arch x64 -pdbtype none -d Version="$wixVer" wix\Package.wxs -o $msiName
+          Write-Output "Created $msiName"
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: LuckyStrike CleanUP ${{ github.ref_name }}
+          name: CoreCare ${{ github.ref_name }}
+          body_path: RELEASE_NOTES.md
           files: |
-            src/bin/Release/LuckyStrike-CleanUP.exe
-            LuckyStrike-CleanUP-*-x64.zip
-          generate_release_notes: true
+            CoreCare_v*_Setup.msi
+            CoreCare_v*_Portable.exe
+          generate_release_notes: false
           draft: false
           prerelease: false

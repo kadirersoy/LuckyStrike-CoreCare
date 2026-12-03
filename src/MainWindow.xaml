@@ -5,34 +5,38 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:LuckyStrikeCleanUp"
         mc:Ignorable="d"
-        Title="LuckyStrike Windows CleanUP" 
+        Title="CoreCare"
         Icon="app.ico"
-        Height="780" Width="1180"
-        MinHeight="660" MinWidth="980"
+        Height="760" Width="1140"
+        MinHeight="600" MinWidth="860"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
         ResizeMode="CanResizeWithGrip"
+        StateChanged="Window_StateChanged"
         FontFamily="Segoe UI, Segoe UI Variable, Arial">
 
     <Window.Resources>
         <local:StatusToBrushConverter x:Key="StatusBrushConv"/>
         <local:StatusToBadgeBgConverter x:Key="StatusBadgeBgConv"/>
         <local:StatusToIconConverter x:Key="StatusIconConv"/>
+        <local:StatusToVisibilityConverter x:Key="StatusVisConv"/>
+        <local:StepRecToBrushConverter x:Key="StepRecBrushConv"/>
+        <local:StepRecToBgConverter x:Key="StepRecBgConv"/>
+        <local:BoolToVisibilityConverter x:Key="BoolVisConv"/>
 
-        <!-- Modern Button Style -->
         <Style x:Key="ActionBtnStyle" TargetType="Button">
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="Padding" Value="13,8"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="border" CornerRadius="8" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="border" CornerRadius="7" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -51,16 +55,15 @@
             </Setter>
         </Style>
 
-        <!-- Tool Button Style -->
         <Style x:Key="ToolBtnStyle" TargetType="Button">
             <Setter Property="Foreground" Value="#CBD5E1"/>
-            <Setter Property="Background" Value="#25283D"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Background" Value="#202438"/>
+            <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="FontWeight" Value="Medium"/>
-            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Padding" Value="9,5"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="BorderBrush" Value="#353952"/>
+            <Setter Property="BorderBrush" Value="#313754"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -69,224 +72,310 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="#313652"/>
+                                <Setter TargetName="border" Property="Background" Value="#2B314C"/>
                                 <Setter Property="Foreground" Value="White"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="#202334"/>
+                                <Setter TargetName="border" Property="Background" Value="#1B1F30"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.4"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-
-        <!-- Custom Dark CheckBox -->
-        <Style TargetType="CheckBox">
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
     </Window.Resources>
 
-    <!-- Main Window Border with DropShadow and Rounded Corners -->
-    <Border Background="#0F111A" CornerRadius="12" BorderBrush="#26293D" BorderThickness="1">
+    <Border x:Name="RootWindowBorder" Background="#0F111A" CornerRadius="12" BorderBrush="#26293D" BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="46"/>   <!-- Custom Title Bar -->
-                <RowDefinition Height="Auto"/> <!-- Top Action Header -->
-                <RowDefinition Height="*"/>    <!-- Main Body: Modules & Console -->
-                <RowDefinition Height="38"/>   <!-- Footer / Status Bar -->
+                <RowDefinition Height="Auto"/> <!-- Action Header -->
+                <RowDefinition Height="*"/>    <!-- Main Body -->
+                <RowDefinition Height="34"/>   <!-- Footer -->
             </Grid.RowDefinitions>
 
             <!-- 1. CUSTOM TITLE BAR -->
-            <Border Grid.Row="0" Background="#141724" CornerRadius="12,12,0,0" MouseLeftButtonDown="TitleBar_MouseDown" BorderBrush="#202336" BorderThickness="0,0,0,1">
-                <Grid Margin="16,0,12,0">
+            <Border x:Name="TitleBarBorder" Grid.Row="0" Background="#141724" CornerRadius="12,12,0,0" MouseLeftButtonDown="TitleBar_MouseDown" BorderBrush="#202336" BorderThickness="0,0,0,1">
+                <Grid Margin="14,0,10,0">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- App Title / Logo -->
+                    <!-- Logo & Name -->
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border CornerRadius="6" Width="28" Height="28" Margin="0,0,10,0" ClipToBounds="True">
+                        <Border CornerRadius="6" Width="26" Height="26" Margin="0,0,9,0" ClipToBounds="True">
                             <Image Source="app.png" RenderOptions.BitmapScalingMode="HighQuality"/>
                         </Border>
-                        <TextBlock Text="LuckyStrike-Windows-CleanUP" Foreground="White" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
-                        <TextBlock Text="Pro Edition" Foreground="#00D2FF" FontWeight="SemiBold" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="CoreCare" Foreground="White" FontWeight="Bold" FontSize="14.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
 
-                    <!-- Admin Status Badge -->
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
-                        <Border x:Name="AdminBadgeBorder" CornerRadius="6" Padding="10,4" Background="#1E3A2F" BorderBrush="#00E676" BorderThickness="1">
+                    <!-- Admin Badge -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,12,0">
+                        <Border x:Name="AdminBadgeBorder" CornerRadius="6" Padding="8,3" Background="#1E3A2F" BorderBrush="#00E676" BorderThickness="1">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock x:Name="TxtAdminIcon" Text="🛡️" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TxtAdminStatus" Text="Yönetici Modu Aktif" Foreground="#00E676" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtAdminIcon" Text="🛡️" Foreground="#00E676" Margin="0,0,5,0" VerticalAlignment="Center" FontSize="11"/>
+                                <TextBlock x:Name="TxtAdminStatus" Text="Yönetici" Foreground="#00E676" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>
-                        <Button x:Name="BtnRelaunchAdmin" Click="BtnRelaunchAdmin_Click" Visibility="Collapsed" Style="{StaticResource ToolBtnStyle}" Margin="10,0,0,0" Content="Yönetici Olarak Yeniden Başlat" Background="#E65100" Foreground="White" BorderBrush="#FF6D00"/>
+                        <Button x:Name="BtnRelaunchAdmin" Click="BtnRelaunchAdmin_Click" Visibility="Collapsed" Style="{StaticResource ToolBtnStyle}" Margin="6,0,0,0" Padding="8,4" Content="Yönetici Başlat" Background="#D95D00" Foreground="White" BorderBrush="#FF7B1A"/>
                     </StackPanel>
 
-                    <!-- Window Control Buttons (Min, Max, Close) -->
-                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Click="BtnMinimize_Click" Width="36" Height="28" Background="Transparent" BorderThickness="0" Foreground="#9AA0B4" FontSize="15" Content="—" Cursor="Hand"/>
-                        <Button x:Name="BtnMaximize" Click="BtnMaximize_Click" Width="36" Height="28" Background="Transparent" BorderThickness="0" Foreground="#9AA0B4" FontSize="13" Content="🗖" Cursor="Hand"/>
-                        <Button Click="BtnClose_Click" Width="36" Height="28" Background="Transparent" BorderThickness="0" Foreground="#FF5252" FontSize="16" FontWeight="Bold" Content="✕" Cursor="Hand"/>
+                    <!-- Window Controls -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Click="BtnMinimize_Click" Width="34" Height="28" Background="Transparent" BorderThickness="0" Foreground="#9AA0B4" FontSize="14" Content="—" Cursor="Hand"/>
+                        <Button x:Name="BtnMaximize" Click="BtnMaximize_Click" Width="34" Height="28" Background="Transparent" BorderThickness="0" Foreground="#9AA0B4" FontSize="13" Content="🗖" Cursor="Hand"/>
+                        <Button Click="BtnClose_Click" Width="34" Height="28" Background="Transparent" BorderThickness="0" Foreground="#FF5252" FontSize="15" FontWeight="Bold" Content="✕" Cursor="Hand"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- 2. TOP ACTION HEADER & CONTROLS -->
-            <Border Grid.Row="1" Background="#161825" Padding="20,14" BorderBrush="#202336" BorderThickness="0,0,0,1">
+            <!-- 2. ACTION HEADER & WORKFLOW BAR -->
+            <Border Grid.Row="1" Background="#151825" Padding="16,11" BorderBrush="#202336" BorderThickness="0,0,0,1">
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="9"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-                    <!-- Left: Quick Description, Drive C Space & Disk Badge -->
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Sistem Bakımı" Foreground="White" FontSize="18" FontWeight="Bold"/>
-                            <Border x:Name="DriveCBadge" Background="#1C2138" BorderBrush="#2F3654" BorderThickness="1" CornerRadius="6" Padding="8,3" Margin="12,0,0,0">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="💾 C: " Foreground="#8A92A6" FontWeight="SemiBold" FontSize="11"/>
-                                    <TextBlock x:Name="TxtDriveCStatus" Text="Bilgi alınıyor..." Foreground="#CBD5E1" FontWeight="Bold" FontSize="11"/>
-                                </StackPanel>
-                            </Border>
-                            <Border x:Name="FreedDiskBadge" Visibility="Collapsed" Background="#1E3A2F" CornerRadius="6" BorderBrush="#00E676" BorderThickness="1" Padding="8,3" Margin="8,0,0,0">
+                    <!-- Row 0: Section Header & Utility Controls -->
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <WrapPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock Text="Sistem Bakımı" Foreground="White" FontSize="16.5" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,2"/>
+                            <Border x:Name="FreedDiskBadge" Visibility="Collapsed" Background="#173428" CornerRadius="6" BorderBrush="#00E676" BorderThickness="1" Padding="8,3" Margin="0,0,0,2" VerticalAlignment="Center">
                                 <TextBlock x:Name="TxtFreedDisk" Text="Kazanılan: 0 MB" Foreground="#00E676" FontWeight="Bold" FontSize="11"/>
                             </Border>
+                        </WrapPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="BtnRestorePoint" Click="BtnRestorePoint_Click" ToolTip="Windows Sistem Geri Yükleme Noktası oluşturur" Style="{StaticResource ToolBtnStyle}" Margin="0,0,6,0" Padding="9,6">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🛡️" Foreground="#00D2FF" FontSize="12" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Geri Yükleme" FontSize="11.5" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Click="BtnRestartPC_Click" ToolTip="Bilgisayarı yeniden başlat" Style="{StaticResource ToolBtnStyle}" Margin="0,0,5,0" Padding="9,6" Content="🔄 Yeniden Başlat"/>
+                            <Button Click="BtnShutdownPC_Click" ToolTip="Bilgisayarı kapat" Style="{StaticResource ToolBtnStyle}" Padding="9,6" Content="⚡ Kapat"/>
                         </StackPanel>
-                        <TextBlock Text="Tek tıkla derin temizlik, önbellek boşaltma ve sistem optimizasyonu." Foreground="#8A92A6" FontSize="12" Margin="0,4,0,0"/>
-                    </StackPanel>
+                    </Grid>
 
-                    <!-- Right: Action Buttons -->
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <!-- Start Cleanup Button -->
-                        <Button x:Name="BtnStartCleanup" Click="BtnStartCleanup_Click" ToolTip="Seçili temizlik modüllerini sırayla ve güvenle çalıştırır" Style="{StaticResource ActionBtnStyle}" Background="#00B4D8" Margin="0,0,8,0">
+                    <!-- Row 2: Wrap-Safe Primary Action Buttons -->
+                    <WrapPanel Grid.Row="2" VerticalAlignment="Center">
+                        <Button x:Name="BtnStartCleanup" Click="BtnStartCleanup_Click" ToolTip="Seçili temizlik modüllerini çalıştırır" Style="{StaticResource ActionBtnStyle}" Background="#00B4D8" Margin="0,0,8,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🚀" FontSize="15" Margin="0,0,6,0"/>
-                                <TextBlock Text="Temizliği Başlat" FontSize="13" FontWeight="Bold"/>
+                                <TextBlock Text="🚀" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Temizliği Başlat" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <!-- Stop Cleanup Button (Initially Collapsed) -->
-                        <Button x:Name="BtnStopCleanup" Click="BtnStopCleanup_Click" ToolTip="Devam eden temizlik işlemlerini güvenle durdurur" Visibility="Collapsed" Style="{StaticResource ActionBtnStyle}" Background="#E53935" Margin="0,0,8,0">
+                        <Button x:Name="BtnStopCleanup" Click="BtnStopCleanup_Click" ToolTip="Devam eden temizliği durdurur" Visibility="Collapsed" Style="{StaticResource ActionBtnStyle}" Background="#E53935" Margin="0,0,8,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="⏹" FontSize="14" Margin="0,0,6,0"/>
-                                <TextBlock Text="Durdur" FontSize="13" FontWeight="Bold"/>
+                                <TextBlock Text="⏹" Foreground="White" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Durdur" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <!-- Create Restore Point Button -->
-                        <Button x:Name="BtnRestorePoint" Click="BtnRestorePoint_Click" ToolTip="İşlem öncesi Windows Sistem Geri Yükleme Noktası oluşturur" Style="{StaticResource ToolBtnStyle}" Margin="0,0,8,0" Padding="10,8">
+                        <Button x:Name="BtnPurgeRam" Click="BtnPurgeRam_Click" ToolTip="Yalnızca Windows Standby (önbelleğe alınmış) RAM belleğini tek tıkla boşaltır" Style="{StaticResource ActionBtnStyle}" Background="#10B981" Margin="0,0,8,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🛡️" FontSize="13" Margin="0,0,5,0"/>
-                                <TextBlock Text="Geri Yükleme Noktası" FontSize="12"/>
+                                <TextBlock Text="🧠" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="RAM Boşalt" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <!-- Winget Upgrade Button -->
-                        <Button x:Name="BtnWinget" Click="BtnWinget_Click" ToolTip="Tüm kurulu programları Microsoft Winget ile günceller" Style="{StaticResource ActionBtnStyle}" Background="#E5A93C" Margin="0,0,8,0">
+                        <Button x:Name="BtnWindowsDebloat" Click="BtnWindowsDebloat_Click" ToolTip="Windows Arındırma: Telemetri, Bing, Copilot, gereksiz özellikler ve uygulamaları yönetin" Style="{StaticResource ActionBtnStyle}" Background="#00897B" Margin="0,0,8,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="📦" FontSize="14" Margin="0,0,6,0"/>
-                                <TextBlock Text="Uygulamaları Güncelle" FontSize="12" FontWeight="SemiBold"/>
+                                <TextBlock Text="✨" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Windows Arındır" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <!-- Restart PC Button -->
-                        <Button Click="BtnRestartPC_Click" ToolTip="Açık çalışmalarınızı kaydettikten sonra bilgisayarı yeniden başlatır" Style="{StaticResource ToolBtnStyle}" Margin="0,0,6,0" Padding="10,8">
+                        <Button x:Name="BtnRemnantCleaner" Click="BtnRemnantCleaner_Click" ToolTip="Kaldırılmış program ve oyunların klasör, cache ve Registry kalıntılarını tarar" Style="{StaticResource ActionBtnStyle}" Background="#7C4DFF" Margin="0,0,8,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🔄" FontSize="12" Margin="0,0,5,0"/>
-                                <TextBlock Text="Yeniden Başlat" FontSize="11"/>
+                                <TextBlock Text="🧹" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Kalıntı Temizleyici" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <!-- Shutdown PC Button -->
-                        <Button Click="BtnShutdownPC_Click" ToolTip="Bilgisayarı güvenli şekilde kapatır" Style="{StaticResource ToolBtnStyle}" Padding="10,8">
+                        <Button x:Name="BtnWinget" Click="BtnWinget_Click" ToolTip="Kurulu programları Microsoft Winget ile günceller" Style="{StaticResource ActionBtnStyle}" Background="#D99B26" Margin="0,0,0,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="⚡" FontSize="12" Margin="0,0,5,0"/>
-                                <TextBlock Text="Kapat" FontSize="11"/>
+                                <TextBlock Text="📦" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Programları Güncelle" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                    </StackPanel>
+                    </WrapPanel>
                 </Grid>
             </Border>
 
             <!-- 3. MAIN BODY -->
-            <Grid Grid.Row="2" Margin="16,14,16,10">
+            <Grid Grid.Row="2" Margin="14,12,14,10">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.2*"/>  <!-- Left: Clean Modules (18 Steps) -->
-                    <ColumnDefinition Width="14"/>     <!-- Splitter Space -->
-                    <ColumnDefinition Width="1*"/>    <!-- Right: Progress & Live Console -->
+                    <ColumnDefinition Width="1.2*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="1*"/>
                 </Grid.ColumnDefinitions>
 
                 <!-- LEFT COLUMN: MODULES LIST -->
-                <Border Grid.Column="0" Background="#161825" CornerRadius="10" BorderBrush="#25283D" BorderThickness="1" Padding="14">
+                <Border Grid.Column="0" Background="#151825" CornerRadius="10" BorderBrush="#252A40" BorderThickness="1" Padding="12">
                     <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/> <!-- Header & Selection Tools -->
-                            <RowDefinition Height="*"/>    <!-- Scrollable Module List -->
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
 
-                        <!-- Module List Header -->
-                        <Grid Grid.Row="0" Margin="0,0,0,10">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="Temizlik Modülleri" Foreground="White" FontSize="15" FontWeight="Bold"/>
-                                <TextBlock Text="(18 Adım)" Foreground="#00D2FF" FontSize="13" Margin="6,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <!-- Proper 2-Column Header (Zero Overlap!) -->
+                        <Grid Grid.Row="0" Margin="0,0,0,9">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <TextBlock Text="Temizlik Modülleri" Foreground="White" FontSize="14" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="TxtSelectedStepsCount" Text="15/18 seçili" Foreground="#00D2FF" FontSize="11.5" Margin="8,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
 
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button Click="BtnSelectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Tümünü Seç" Margin="0,0,5,0"/>
-                                <Button Click="BtnDeselectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Seçimi Kaldır" Margin="0,0,5,0"/>
-                                <Button Click="BtnSelectDefault_Click" Style="{StaticResource ToolBtnStyle}" Content="Varsayılan"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="BtnSelectAll" Click="BtnSelectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Tümü" Padding="8,4" Margin="0,0,4,0"/>
+                                <Button x:Name="BtnDeselectAll" Click="BtnDeselectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Kaldır" Padding="8,4" Margin="0,0,4,0"/>
+                                <Button x:Name="BtnSelectDefault" Click="BtnSelectDefault_Click" Style="{StaticResource ToolBtnStyle}" Content="Varsayılan" ToolTip="Önerilen varsayılan seçimleri geri yükler" Padding="8,4"/>
                             </StackPanel>
                         </Grid>
 
-                        <!-- Scrollable Modules -->
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl x:Name="StepsListControl">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Margin="0,0,0,6" Background="#1D2030" CornerRadius="8" Padding="10,7" BorderBrush="#282C44" BorderThickness="1">
+                                        <Border Margin="0,0,0,5" CornerRadius="7" Padding="0" BorderThickness="1" Cursor="Hand"
+                                                ToolTip="{Binding DetailedTooltip}"
+                                                MouseLeftButtonUp="StepCard_MouseLeftButtonUp">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="#121520"/>
+                                                    <Setter Property="BorderBrush" Value="#1F2438"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                            <Setter Property="Background" Value="#1C253D"/>
+                                                            <Setter Property="BorderBrush" Value="#2E5682"/>
+                                                        </DataTrigger>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="BorderBrush" Value="#3E6E9E"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto"/> <!-- Checkbox -->
-                                                    <ColumnDefinition Width="*"/>    <!-- Title & Desc -->
-                                                    <ColumnDefinition Width="Auto"/> <!-- Status Badge -->
+                                                    <ColumnDefinition Width="4"/>
+                                                    <ColumnDefinition Width="*"/>
                                                 </Grid.ColumnDefinitions>
 
-                                                <!-- Step Checkbox -->
-                                                <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-
-                                                <!-- Step Title and Description -->
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <TextBlock Text="[" Foreground="#00D2FF" FontWeight="Bold" FontSize="13"/>
-                                                        <TextBlock Text="{Binding Id}" Foreground="#00D2FF" FontWeight="Bold" FontSize="13"/>
-                                                        <TextBlock Text="] " Foreground="#00D2FF" FontWeight="Bold" FontSize="13"/>
-                                                        <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="SemiBold" FontSize="13"/>
-                                                    </StackPanel>
-                                                    <TextBlock Text="{Binding Description}" Foreground="#848B9E" FontSize="11" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                                                </StackPanel>
-
-                                                <!-- Status Badge -->
-                                                <Border Grid.Column="2" VerticalAlignment="Center" CornerRadius="6" Padding="8,4" 
-                                                        Background="{Binding Status, Converter={StaticResource StatusBadgeBgConv}}"
-                                                        BorderThickness="1" BorderBrush="{Binding Status, Converter={StaticResource StatusBrushConv}}">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <TextBlock Text="{Binding Status, Converter={StaticResource StatusIconConv}}" 
-                                                                   Foreground="{Binding Status, Converter={StaticResource StatusBrushConv}}" 
-                                                                   FontWeight="Bold" FontSize="11" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                                        <TextBlock Text="{Binding StatusText}" 
-                                                                   Foreground="{Binding Status, Converter={StaticResource StatusBrushConv}}" 
-                                                                   FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center"/>
-                                                    </StackPanel>
+                                                <!-- Left Selection Indicator Strip -->
+                                                <Border Grid.Column="0" CornerRadius="6,0,0,6">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="Transparent"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                    <Setter Property="Background" Value="#00D2FF"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
                                                 </Border>
+
+                                                <Grid Grid.Column="1" Margin="9,7,9,7">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" Click="StepCheckBox_Click" VerticalAlignment="Center" Margin="0,0,10,0"/>
+
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Text="{Binding Id, StringFormat='[{0}] '}" FontWeight="Bold" FontSize="12.3" VerticalAlignment="Center">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="#64708C"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                                <Setter Property="Foreground" Value="#00D2FF"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                            <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="#B0B8CE"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </Grid>
+                                                        <TextBlock Text="{Binding Description}" Foreground="#7E88A3" FontSize="10.8" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding WarningNote}"
+                                                                   Visibility="{Binding HasWarningNote, Converter={StaticResource BoolVisConv}}"
+                                                                   FontSize="10.3" Margin="0,2.5,0,0" TextWrapping="Wrap">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="#7DD3FC"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Recommendation}" Value="Caution">
+                                                                            <Setter Property="Foreground" Value="#FBBF24"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </StackPanel>
+
+                                                    <!-- Right: Recommendation Pill + Live Status Pill -->
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Border CornerRadius="5" Padding="7,2.5" VerticalAlignment="Center"
+                                                                Background="{Binding Recommendation, Converter={StaticResource StepRecBgConv}}"
+                                                                BorderBrush="{Binding Recommendation, Converter={StaticResource StepRecBrushConv}}"
+                                                                BorderThickness="1">
+                                                            <TextBlock Text="{Binding RecommendationBadgeText}"
+                                                                       Foreground="{Binding Recommendation, Converter={StaticResource StepRecBrushConv}}"
+                                                                       FontSize="10.2" FontWeight="Bold"/>
+                                                        </Border>
+
+                                                        <Border Visibility="{Binding Status, Converter={StaticResource StatusVisConv}}"
+                                                                VerticalAlignment="Center" CornerRadius="5" Padding="6,2.5" Margin="5,0,0,0"
+                                                                Background="{Binding Status, Converter={StaticResource StatusBadgeBgConv}}"
+                                                                BorderThickness="1" BorderBrush="{Binding Status, Converter={StaticResource StatusBrushConv}}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Status, Converter={StaticResource StatusIconConv}}"
+                                                                           Foreground="{Binding Status, Converter={StaticResource StatusBrushConv}}"
+                                                                           FontWeight="Bold" FontSize="10" Margin="0,0,3,0" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding StatusText}"
+                                                                           Foreground="{Binding Status, Converter={StaticResource StatusBrushConv}}"
+                                                                           FontWeight="SemiBold" FontSize="10" VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Grid>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -296,83 +385,84 @@
                     </Grid>
                 </Border>
 
-                <!-- RIGHT COLUMN: PROGRESS & LIVE CONSOLE -->
+                <!-- RIGHT COLUMN: PROGRESS & CONSOLE -->
                 <Grid Grid.Column="2">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/> <!-- Progress Card -->
-                        <RowDefinition Height="12"/>
-                        <RowDefinition Height="*"/>    <!-- Live Console Card -->
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="10"/>
+                        <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
                     <!-- PROGRESS CARD -->
-                    <Border Grid.Row="0" Background="#161825" CornerRadius="10" BorderBrush="#25283D" BorderThickness="1" Padding="14">
+                    <Border Grid.Row="0" Background="#151825" CornerRadius="10" BorderBrush="#252A40" BorderThickness="1" Padding="12">
                         <StackPanel>
-                            <Grid Margin="0,0,0,8">
-                                <TextBlock Text="İlerleme Durumu" Foreground="White" FontSize="14" FontWeight="Bold"/>
-                                <TextBlock x:Name="TxtProgressPercent" Text="0%" Foreground="#00D2FF" FontSize="14" FontWeight="Bold" HorizontalAlignment="Right"/>
+                            <Grid Margin="0,0,0,7">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="İlerleme" Foreground="White" FontSize="13.5" FontWeight="Bold"/>
+                                <TextBlock Grid.Column="1" x:Name="TxtProgressPercent" Text="0%" Foreground="#00D2FF" FontSize="13.5" FontWeight="Bold"/>
                             </Grid>
 
-                            <!-- Modern Progress Bar -->
-                            <ProgressBar x:Name="MainProgressBar" Height="8" Minimum="0" Maximum="100" Value="0" Background="#23263B" Foreground="#00D2FF" BorderThickness="0"/>
-
-                            <TextBlock x:Name="TxtCurrentStep" Text="Temizlik başlatılmaya hazır." Foreground="#9AA0B4" FontSize="12" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/>
+                            <ProgressBar x:Name="MainProgressBar" Height="7" Minimum="0" Maximum="100" Value="0" Background="#23263B" Foreground="#00D2FF" BorderThickness="0"/>
+                            <TextBlock x:Name="TxtCurrentStep" Text="Başlatılmaya hazır." Foreground="#9AA0B4" FontSize="11.5" Margin="0,7,0,0" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </Border>
 
-                    <!-- LIVE CONSOLE CARD -->
-                    <Border Grid.Row="2" Background="#161825" CornerRadius="10" BorderBrush="#25283D" BorderThickness="1" Padding="14">
+                    <!-- CONSOLE CARD -->
+                    <Border Grid.Row="2" Background="#151825" CornerRadius="10" BorderBrush="#252A40" BorderThickness="1" Padding="12">
                         <Grid>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/> <!-- Console Toolbar -->
-                                <RowDefinition Height="*"/>    <!-- Console Output -->
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
 
-                            <!-- Console Toolbar -->
-                            <Grid Grid.Row="0" Margin="0,0,0,10">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Canlı İşlem Konsolu" Foreground="White" FontSize="14" FontWeight="Bold"/>
-                                    <Border Background="#1E3A2F" CornerRadius="4" Padding="6,2" Margin="8,0,0,0">
-                                        <TextBlock Text="CANLI" Foreground="#00E676" FontSize="10" FontWeight="Bold"/>
-                                    </Border>
+                            <!-- Proper 2-Column Console Header (Zero Overlap!) -->
+                            <Grid Grid.Row="0" Margin="0,0,0,9">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                                    <TextBlock Text="İşlem Konsolu" Foreground="White" FontSize="13.5" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
 
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Button Click="BtnOpenLogFolder_Click" Style="{StaticResource ToolBtnStyle}" Content="📁 Log Dosyası" Margin="0,0,5,0"/>
-                                    <Button Click="BtnCopyLogs_Click" Style="{StaticResource ToolBtnStyle}" Content="📋 Kopyala" Margin="0,0,5,0"/>
-                                    <Button Click="BtnClearConsole_Click" Style="{StaticResource ToolBtnStyle}" Content="🧹 Temizle"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Click="BtnOpenLogFolder_Click" Style="{StaticResource ToolBtnStyle}" Content="📁 Log" Padding="7,4" Margin="0,0,4,0"/>
+                                    <Button Click="BtnCopyLogs_Click" Style="{StaticResource ToolBtnStyle}" Content="📋" ToolTip="Konsolu kopyala" Padding="7,4" Margin="0,0,4,0"/>
+                                    <Button Click="BtnClearConsole_Click" Style="{StaticResource ToolBtnStyle}" Content="🧹" ToolTip="Konsolu temizle" Padding="7,4"/>
                                 </StackPanel>
                             </Grid>
 
-                            <!-- Terminal Console Box -->
-                            <Border Grid.Row="1" Background="#0A0C14" CornerRadius="8" BorderBrush="#1F2336" BorderThickness="1" Padding="10">
-                                <TextBox x:Name="TxtConsole" 
-                                         Background="Transparent" 
-                                         Foreground="#38EF7D" 
-                                         FontFamily="Consolas, Courier New, monospace" 
-                                         FontSize="12" 
-                                         IsReadOnly="True" 
-                                         TextWrapping="Wrap" 
-                                         VerticalScrollBarVisibility="Auto" 
-                                         HorizontalScrollBarVisibility="Disabled"
-                                         BorderThickness="0"
-                                         SelectionBrush="#00D2FF"/>
+                            <Border Grid.Row="1" Background="#0A0C14" CornerRadius="7" BorderBrush="#1F2336" BorderThickness="1" Padding="9">
+                                <TextBox x:Name="TxtConsole"
+                                         Background="Transparent" Foreground="#38EF7D"
+                                         FontFamily="Consolas, Courier New, monospace" FontSize="11.5"
+                                         IsReadOnly="True" TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                         BorderThickness="0" SelectionBrush="#00D2FF"/>
                             </Border>
                         </Grid>
                     </Border>
                 </Grid>
             </Grid>
 
-            <!-- 4. FOOTER / STATUS BAR -->
-            <Border Grid.Row="3" Background="#11131E" CornerRadius="0,0,12,12" BorderBrush="#202336" BorderThickness="0,1,0,0" Padding="16,0">
+            <!-- 4. FOOTER (Proper 2-Column Grid, Zero Overlap!) -->
+            <Border x:Name="FooterBorder" Grid.Row="3" Background="#11131E" CornerRadius="0,0,12,12" BorderBrush="#202336" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="8" Height="8" Fill="#00E676" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock x:Name="TxtStatusSummary" Text="Hazır - Temizlenecek adımları seçin ve 'Temizliği Başlat' butonuna basın." Foreground="#8A92A6" FontSize="11" VerticalAlignment="Center"/>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,12,0">
+                        <Ellipse Width="7" Height="7" Fill="#00E676" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                        <TextBlock x:Name="TxtStatusSummary" Text="Hazır." Foreground="#8A92A6" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
 
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <TextBlock Text="LuckyStrike-Windows-CleanUP | Windows 10 &amp; 11" Foreground="#5E657B" FontSize="11" VerticalAlignment="Center"/>
-                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="Powered by LuckyStrike" Foreground="#5B637A" FontSize="10.5" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
         </Grid>

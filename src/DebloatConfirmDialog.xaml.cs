@@ -1,0 +1,117 @@
+using System.Collections.Generic;
+using System.Text;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+
+namespace LuckyStrikeCleanUp
+{
+    public partial class DebloatConfirmDialog : Window
+    {
+        public bool CreateRestorePoint
+        {
+            get { return ChkCreateRestorePoint.IsChecked == true; }
+        }
+
+        public DebloatConfirmDialog(
+            string title,
+            string summary,
+            List<string> itemNames,
+            List<string> cautionItems,
+            List<string> notRecommendedItems,
+            string confirmButtonText,
+            bool isDestructiveAction,
+            bool showRestorePointOption)
+        {
+            InitializeComponent();
+
+            TxtHeaderTitle.Text = title;
+            TxtSummary.Text = summary;
+            BtnConfirm.Content = confirmButtonText;
+
+            if (isDestructiveAction)
+            {
+                TxtHeaderIcon.Text = "🗑️";
+                BtnConfirm.Background = new SolidColorBrush(Color.FromRgb(229, 57, 53));
+            }
+
+            RestorePointCard.Visibility = showRestorePointOption ? Visibility.Visible : Visibility.Collapsed;
+            if (!showRestorePointOption)
+            {
+                ChkCreateRestorePoint.IsChecked = false;
+            }
+
+            var preview = new StringBuilder();
+            if (itemNames != null)
+            {
+                for (int i = 0; i < itemNames.Count; i++)
+                {
+                    preview.Append("• ").AppendLine(itemNames[i]);
+                }
+            }
+            TxtItemsPreview.Text = preview.ToString().TrimEnd();
+
+            bool hasNotRec = notRecommendedItems != null && notRecommendedItems.Count > 0;
+            bool hasCaution = cautionItems != null && cautionItems.Count > 0;
+
+            if (hasNotRec || hasCaution)
+            {
+                WarningBanner.Visibility = Visibility.Visible;
+                var warnSb = new StringBuilder();
+                if (hasNotRec)
+                {
+                    WarningBanner.Background = new SolidColorBrush(Color.FromRgb(58, 25, 29));
+                    WarningBanner.BorderBrush = new SolidColorBrush(Color.FromRgb(255, 82, 82));
+                    TxtWarningTitle.Text = "✕ ÖNERİLMEYEN (Sistem Kritik) Öğe Seçildi!";
+                    TxtWarningTitle.Foreground = new SolidColorBrush(Color.FromRgb(255, 138, 128));
+                    warnSb.AppendLine("Önerilmez: " + string.Join(", ", notRecommendedItems.ToArray()));
+                }
+                else
+                {
+                    WarningBanner.Background = new SolidColorBrush(Color.FromRgb(56, 42, 16));
+                    WarningBanner.BorderBrush = new SolidColorBrush(Color.FromRgb(255, 171, 0));
+                    TxtWarningTitle.Text = "⚠️ Dikkatli Kullanılması Gereken Öğe Seçildi";
+                    TxtWarningTitle.Foreground = new SolidColorBrush(Color.FromRgb(255, 213, 79));
+                }
+
+                if (hasCaution)
+                {
+                    warnSb.AppendLine("Dikkatli: " + string.Join(", ", cautionItems.ToArray()));
+                }
+                warnSb.Append("Bu öğeler bazı Windows veya oyun özelliklerini etkileyebilir. Geri Yükleme Noktası oluşturmanız şiddetle tavsiye edilir.");
+                TxtWarningBody.Text = warnSb.ToString();
+            }
+
+            Loaded += (s, e) => AppSound.Play(hasNotRec || hasCaution ? AppSoundKind.Warning : AppSoundKind.Info);
+        }
+
+        private void Window_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
+            {
+                DialogResult = false;
+                Close();
+            }
+        }
+
+        private void BtnConfirm_Click(object sender, RoutedEventArgs e)
+        {
+            DialogResult = true;
+            Close();
+        }
+
+        private void BtnCancel_Click(object sender, RoutedEventArgs e)
+        {
+            DialogResult = false;
+            Close();
+        }
+
+        private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton == MouseButton.Left)
+            {
+                DragMove();
+            }
+        }
+    }
+}

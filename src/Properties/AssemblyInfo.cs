@@ -2,12 +2,12 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 
-[assembly: AssemblyTitle("LuckyStrike-Windows-CleanUP")]
-[assembly: AssemblyDescription("Gelismis Windows Bakim ve Temizleme Araci")]
+[assembly: AssemblyTitle("CoreCare")]
+[assembly: AssemblyDescription("CoreCare - Modern Windows Bakim, Temizlik ve Arindirma Merkezi")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("LuckyStrike")]
-[assembly: AssemblyProduct("LuckyStrike-Windows-CleanUP")]
-[assembly: AssemblyCopyright("Copyright © 2026")]
+[assembly: AssemblyProduct("CoreCare")]
+[assembly: AssemblyCopyright("Copyright © 2026 LuckyStrike")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
@@ -18,5 +18,5 @@ using System.Windows;
     ResourceDictionaryLocation.SourceAssembly
 )]
 
-[assembly: AssemblyVersion("3.0.0.0")]
-[assembly: AssemblyFileVersion("3.0.0.0")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]

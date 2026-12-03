@@ -1,0 +1,42 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="CoreCare"
+           Manufacturer="LuckyStrike"
+           Version="$(var.Version)"
+           Scope="perMachine"
+           UpgradeCode="b4d7c1e2-9a3f-4c8e-a125-6f8b3c2d9e41">
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="Daha yeni bir CoreCare sürümü zaten yüklü." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon.ico" SourceFile="src\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="CoreCare">
+        <Component Id="MainExecutable" Guid="8f62a51d-3c90-4e47-9b14-2d7c8e5a6f30">
+          <File Id="AppExe" Source="src\bin\Release\CoreCare.exe" KeyPath="yes">
+            <Shortcut Id="AppDesktopShortcut"
+                      Directory="DesktopFolder"
+                      Name="CoreCare"
+                      WorkingDirectory="INSTALLFOLDER"
+                      Advertise="no"
+                      Icon="AppIcon.ico" />
+            <Shortcut Id="AppProgramMenuShortcut"
+                      Directory="ProgramMenuFolder"
+                      Name="CoreCare"
+                      WorkingDirectory="INSTALLFOLDER"
+                      Advertise="no"
+                      Icon="AppIcon.ico" />
+          </File>
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="MainFeature" Title="CoreCare" Level="1">
+      <ComponentRef Id="MainExecutable" />
+    </Feature>
+  </Package>
+</Wix>
