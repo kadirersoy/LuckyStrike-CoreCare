@@ -98,8 +98,8 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="🚫" Foreground="#FBBF24" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Hariç Tutulanlar" Foreground="White" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
-                        <TextBlock Text="Tarama Dışı Bırakılan Öğeler" Foreground="#FBBF24" FontWeight="SemiBold" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtTitleMain" Text="Hariç Tutulanlar" Foreground="White" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtTitleSub" Text="Tarama Dışı Bırakılan Öğeler" Foreground="#FBBF24" FontWeight="SemiBold" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -121,8 +121,8 @@
                         <Border Background="#2B2112" BorderBrush="#D99B26" BorderThickness="1" CornerRadius="6" Padding="8,3" Margin="0,0,8,0">
                             <TextBlock x:Name="TxtTotalCount" Text="0 öğe tarama dışı" Foreground="#FBBF24" FontSize="11" FontWeight="SemiBold"/>
                         </Border>
-                        <Button Click="BtnSelectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Tümü" Margin="0,0,5,0"/>
-                        <Button Click="BtnDeselectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Seçimi Kaldır"/>
+                        <Button x:Name="BtnSelectAll" Click="BtnSelectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Tümü" Margin="0,0,5,0"/>
+                        <Button x:Name="BtnDeselectAll" Click="BtnDeselectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Seçimi Kaldır"/>
                     </StackPanel>
 
                     <Border Grid.Column="1" Background="#0F111A" BorderBrush="#333954" BorderThickness="1" CornerRadius="6" Padding="8,4" Width="230" VerticalAlignment="Center">
@@ -233,13 +233,13 @@
 
                     <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0">
                         <TextBlock x:Name="TxtSelectedSummary" Text="Seçili: 0 öğe" Foreground="White" FontSize="12" FontWeight="Bold"/>
-                        <TextBlock Text="Listeden kaldırılan öğeler bir sonraki kalıntı taramasında tekrar görünür." Foreground="#828AA3" FontSize="10.8" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="TxtFooterHint" Text="Listeden kaldırılan öğeler bir sonraki kalıntı taramasında tekrar görünür." Foreground="#828AA3" FontSize="10.8" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="BtnRemoveSelected" Click="BtnRemoveSelected_Click" Style="{StaticResource ActionBtnStyle}" Background="#D97706" Margin="0,0,7,0" Content="✕ Seçilenleri Kaldır"/>
                         <Button x:Name="BtnClearAll" Click="BtnClearAll_Click" Style="{StaticResource ActionBtnStyle}" Background="#B91C1C" Margin="0,0,7,0" Content="🧹 Listeyi Boşalt"/>
-                        <Button Click="BtnClose_Click" Style="{StaticResource ToolBtnStyle}" Content="Kapat" Padding="14,7"/>
+                        <Button x:Name="BtnCloseDlg" Click="BtnClose_Click" Style="{StaticResource ToolBtnStyle}" Content="Kapat" Padding="14,7"/>
                     </StackPanel>
                 </Grid>
             </Border>

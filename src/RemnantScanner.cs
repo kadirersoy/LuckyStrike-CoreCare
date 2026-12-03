@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -1423,17 +1424,49 @@ namespace LuckyStrikeCleanUp
             return total;
         }
 
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct SHFILEOPSTRUCT
+        {
+            public IntPtr hwnd;
+            public uint wFunc;
+            public string pFrom;
+            public string pTo;
+            public ushort fFlags;
+            public int fAnyOperationsAborted;
+            public IntPtr hNameMappings;
+            public string lpszProgressTitle;
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern int SHFileOperation(ref SHFILEOPSTRUCT FileOp);
+
+        private const uint FO_DELETE = 0x0003;
+        private const ushort FOF_SILENT = 0x0004;
+        private const ushort FOF_NOCONFIRMATION = 0x0010;
+        private const ushort FOF_ALLOWUNDO = 0x0040;
+        private const ushort FOF_NOERRORUI = 0x0400;
+
         /// <summary>
-        /// Aşama 3: Kullanıcı Onaylı Seçili Kalıntıları Güvenle Temizler (Otomatik Registry Yedeği ile)
+        /// Aşama 3: Kullanıcı Onaylı Seçili Kalıntıları Güvenle Temizler (Otomatik Registry Yedeği + Opsiyonel Geri Dönüşüm Kutusu)
         /// </summary>
+        public Task<RemnantCleanResult> CleanSelectedAsync(
+            List<RemnantItem> selectedItems,
+            Action<string> statusCallback,
+            CancellationToken token)
+        {
+            return CleanSelectedAsync(selectedItems, true, statusCallback, token);
+        }
+
         public async Task<RemnantCleanResult> CleanSelectedAsync(
             List<RemnantItem> selectedItems,
+            bool sendFoldersToRecycleBin,
             Action<string> statusCallback,
             CancellationToken token)
         {
             return await Task.Run(() =>
             {
                 var cleanResult = new RemnantCleanResult();
+                cleanResult.UsedRecycleBin = sendFoldersToRecycleBin;
                 if (selectedItems == null || selectedItems.Count == 0)
                     return cleanResult;
 
@@ -1471,7 +1504,7 @@ namespace LuckyStrikeCleanUp
                     }
 
                     index++;
-                    ReportStatus(statusCallback, string.Format("Temizleniyor [{0}/{1}]: {2}", index, selectedItems.Count, item.Name));
+                    ReportStatus(statusCallback, string.Format(AppLang.T("Temizleniyor [{0}/{1}]: {2}", "Cleaning [{0}/{1}]: {2}"), index, selectedItems.Count, item.Name));
 
                     if (item.Category == RemnantCategory.Registry)
                     {
@@ -1488,7 +1521,9 @@ namespace LuckyStrikeCleanUp
                     }
                     else
                     {
-                        bool ok = DeleteRemnantFolderSafe(item, token);
+                        bool ok = sendFoldersToRecycleBin
+                            ? MoveRemnantFolderToRecycleBinSafe(item)
+                            : DeleteRemnantFolderSafe(item, token);
                         if (ok)
                         {
                             cleanResult.DeletedFolderCount++;
@@ -1505,15 +1540,56 @@ namespace LuckyStrikeCleanUp
                 if (_engine != null)
                 {
                     _engine.WriteLog("SUCCESS", string.Format(
-                        "Kalıntı temizliği tamamlandı: {0} klasör ({1}), {2} Registry kaydı silindi. Atlanan/kilitli: {3}.",
+                        "Kalıntı temizliği tamamlandı: {0} klasör ({1}, {2}), {3} Registry kaydı silindi. Atlanan/kilitli: {4}.",
                         cleanResult.DeletedFolderCount,
                         CleanUpEngine.FormatBytes(cleanResult.FreedBytes),
+                        sendFoldersToRecycleBin ? "Geri Dönüşüm Kutusu" : "Kalıcı Silme",
                         cleanResult.DeletedRegistryCount,
                         cleanResult.SkippedOrFailedCount));
                 }
 
                 return cleanResult;
             }, token);
+        }
+
+        private bool MoveRemnantFolderToRecycleBinSafe(RemnantItem item)
+        {
+            if (string.IsNullOrWhiteSpace(item.FullPath) || !Directory.Exists(item.FullPath))
+                return false;
+
+            try
+            {
+                string trimmedPath = item.FullPath.TrimEnd('\\');
+                var shf = new SHFILEOPSTRUCT
+                {
+                    hwnd = IntPtr.Zero,
+                    wFunc = FO_DELETE,
+                    pFrom = trimmedPath + "\0\0",
+                    pTo = null,
+                    fFlags = (ushort)(FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT),
+                    fAnyOperationsAborted = 0,
+                    hNameMappings = IntPtr.Zero,
+                    lpszProgressTitle = null
+                };
+
+                int res = SHFileOperation(ref shf);
+                if (res == 0 && shf.fAnyOperationsAborted == 0 && !Directory.Exists(trimmedPath))
+                {
+                    if (_engine != null)
+                        _engine.WriteLog("SUCCESS", string.Format("Kalıntı Geri Dönüşüm Kutusuna taşındı: {0} ({1})", item.FullPath, item.SizeFormatted));
+                    return true;
+                }
+
+                if (_engine != null)
+                    _engine.WriteLog("WARN", string.Format("Geri Dönüşüm Kutusuna taşınamadı (kod {0}): {1}", res, item.FullPath));
+                return false;
+            }
+            catch (Exception ex)
+            {
+                if (_engine != null)
+                    _engine.WriteLog("WARN", string.Format("Geri Dönüşüm Kutusu hatası ({0}): {1}", item.FullPath, ex.Message));
+                return false;
+            }
         }
 
         private bool DeleteRemnantFolderSafe(RemnantItem item, CancellationToken token)

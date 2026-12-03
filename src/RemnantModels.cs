@@ -48,9 +48,9 @@ namespace LuckyStrikeCleanUp
                 switch (Category)
                 {
                     case RemnantCategory.Cache: return "Cache";
-                    case RemnantCategory.Document: return "Belge";
+                    case RemnantCategory.Document: return AppLang.T("Belge", "Document");
                     case RemnantCategory.Registry: return "Registry";
-                    default: return "Klasör";
+                    default: return AppLang.T("Klasör", "Folder");
                 }
             }
         }
@@ -60,9 +60,9 @@ namespace LuckyStrikeCleanUp
             get
             {
                 if (Category == RemnantCategory.Registry)
-                    return "Reg Anahtarı";
+                    return AppLang.T("Reg Anahtarı", "Reg Key");
                 if (SizeBytes <= 0)
-                    return "0 B (Boş)";
+                    return AppLang.T("0 B (Boş)", "0 B (Empty)");
                 return CleanUpEngine.FormatBytes(SizeBytes);
             }
         }
@@ -81,7 +81,7 @@ namespace LuckyStrikeCleanUp
         {
             get
             {
-                return HasSaveWarning ? "⚠️ Save / Ayar İçerebilir" : "";
+                return HasSaveWarning ? AppLang.T("⚠️ Save / Ayar İçerebilir", "⚠️ May Contain Saves / Settings") : "";
             }
         }
 
@@ -145,9 +145,9 @@ namespace LuckyStrikeCleanUp
                 switch (Category)
                 {
                     case RemnantCategory.Cache: return "Cache";
-                    case RemnantCategory.Document: return "Belge";
+                    case RemnantCategory.Document: return AppLang.T("Belge", "Document");
                     case RemnantCategory.Registry: return "Registry";
-                    default: return "Klasör";
+                    default: return AppLang.T("Klasör", "Folder");
                 }
             }
         }
@@ -191,6 +191,7 @@ namespace LuckyStrikeCleanUp
         public int DeletedRegistryCount { get; set; }
         public int SkippedOrFailedCount { get; set; }
         public long FreedBytes { get; set; }
+        public bool UsedRecycleBin { get; set; }
         public string RegistryBackupFolder { get; set; }
         public HashSet<RemnantItem> SucceededItems { get; private set; }
 

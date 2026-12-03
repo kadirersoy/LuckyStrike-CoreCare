@@ -24,12 +24,14 @@ namespace LuckyStrikeCleanUp
 
             TxtTitle.Text = title ?? "CoreCare";
             TxtMessage.Text = message ?? "";
-            BtnOk.Content = string.IsNullOrEmpty(okText) ? (isConfirm ? "Onayla" : "Tamam") : okText;
+            BtnOk.Content = string.IsNullOrEmpty(okText)
+                ? (isConfirm ? AppLang.T("Onayla", "Confirm") : AppLang.T("Tamam", "OK"))
+                : okText;
 
             if (isConfirm)
             {
                 BtnCancel.Visibility = Visibility.Visible;
-                BtnCancel.Content = string.IsNullOrEmpty(cancelText) ? "İptal" : cancelText;
+                BtnCancel.Content = string.IsNullOrEmpty(cancelText) ? AppLang.T("İptal", "Cancel") : cancelText;
             }
 
             if (!string.IsNullOrWhiteSpace(detailText))
@@ -97,27 +99,30 @@ namespace LuckyStrikeCleanUp
 
         public static void ShowInfo(Window owner, string title, string message, string detail = null)
         {
-            ShowInternal(owner, title, message, AppDialogTone.Info, false, "Tamam", null, detail);
+            ShowInternal(owner, title, message, AppDialogTone.Info, false, AppLang.T("Tamam", "OK"), null, detail);
         }
 
         public static void ShowSuccess(Window owner, string title, string message, string detail = null)
         {
-            ShowInternal(owner, title, message, AppDialogTone.Success, false, "Tamam", null, detail);
+            ShowInternal(owner, title, message, AppDialogTone.Success, false, AppLang.T("Tamam", "OK"), null, detail);
         }
 
         public static void ShowWarning(Window owner, string title, string message, string detail = null)
         {
-            ShowInternal(owner, title, message, AppDialogTone.Warning, false, "Tamam", null, detail);
+            ShowInternal(owner, title, message, AppDialogTone.Warning, false, AppLang.T("Tamam", "OK"), null, detail);
         }
 
         public static void ShowError(Window owner, string title, string message, string detail = null)
         {
-            ShowInternal(owner, title, message, AppDialogTone.Error, false, "Tamam", null, detail);
+            ShowInternal(owner, title, message, AppDialogTone.Error, false, AppLang.T("Tamam", "OK"), null, detail);
         }
 
-        public static bool Confirm(Window owner, string title, string message, string okText = "Evet", string cancelText = "İptal", AppDialogTone tone = AppDialogTone.Question, string detail = null)
+        public static bool Confirm(Window owner, string title, string message, string okText = null, string cancelText = null, AppDialogTone tone = AppDialogTone.Question, string detail = null)
         {
-            return ShowInternal(owner, title, message, tone, true, okText, cancelText, detail);
+            return ShowInternal(owner, title, message, tone, true,
+                string.IsNullOrEmpty(okText) ? AppLang.T("Evet", "Yes") : okText,
+                string.IsNullOrEmpty(cancelText) ? AppLang.T("İptal", "Cancel") : cancelText,
+                detail);
         }
 
         private static bool ShowInternal(Window owner, string title, string message, AppDialogTone tone, bool isConfirm, string okText, string cancelText, string detail)

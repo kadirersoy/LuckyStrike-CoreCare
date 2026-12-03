@@ -28,6 +28,13 @@ namespace LuckyStrikeCleanUp
             TxtHeaderTitle.Text = title;
             TxtSummary.Text = summary;
             BtnConfirm.Content = confirmButtonText;
+            BtnCancelDlg.Content = AppLang.T("İptal", "Cancel");
+            ChkCreateRestorePoint.Content = AppLang.T(
+                "🛡️ İşlem öncesi Windows Sistem Geri Yükleme Noktası oluştur (Önerilir)",
+                "🛡️ Create a Windows System Restore Point before applying (Recommended)");
+            TxtRestorePointHint.Text = AppLang.T(
+                "Opsiyoneldir: İsterseniz işareti kaldırıp devam edebilirsiniz. Ayrıca etkilenen tüm Kayıt Defteri (Registry) değerleri her durumda otomatik olarak yedeklenir.",
+                "Optional: Uncheck to skip. All modified Registry keys are backed up automatically either way.");
 
             if (isDestructiveAction)
             {

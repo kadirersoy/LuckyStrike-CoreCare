@@ -106,16 +106,34 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Logo & Name -->
+                    <!-- Logo, Name & Tagline -->
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <Border CornerRadius="6" Width="26" Height="26" Margin="0,0,9,0" ClipToBounds="True">
                             <Image Source="app.png" RenderOptions.BitmapScalingMode="HighQuality"/>
                         </Border>
-                        <TextBlock Text="CoreCare" Foreground="White" FontWeight="Bold" FontSize="14.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="CoreCare" Foreground="White" FontWeight="Bold" FontSize="14.5" VerticalAlignment="Center"/>
+                        <Border Width="1" Height="14" Background="#2E3552" Margin="10,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtTitleTagline" Text="Windows sisteminizi arındırır ve hızlandırır" Foreground="#8A96B8" FontSize="11.5" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
 
-                    <!-- Admin Badge -->
+                    <!-- Update Badge, Language Toggle & Admin Badge -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,12,0">
+                        <Button x:Name="BtnUpdateAvailable" Click="BtnUpdateAvailable_Click" Visibility="Collapsed"
+                                Cursor="Hand" Margin="0,0,8,0" ToolTip="GitHub'da yeni sürüm sayfasını aç">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border CornerRadius="6" Padding="9,4" Background="#14322A" BorderBrush="#00E676" BorderThickness="1">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <TextBlock x:Name="TxtUpdateBadge" Text="✨ v1.1.1 Mevcut" Foreground="#00E676" FontSize="11" FontWeight="Bold"/>
+                        </Button>
+
+                        <Button x:Name="BtnLangToggle" Click="BtnLangToggle_Click" Style="{StaticResource ToolBtnStyle}"
+                                Content="🌐 TR" Margin="0,0,8,0" Padding="8,4"
+                                ToolTip="Dili Değiştir / Switch Language (TR / EN)"/>
+
                         <Border x:Name="AdminBadgeBorder" CornerRadius="6" Padding="8,3" Background="#1E3A2F" BorderBrush="#00E676" BorderThickness="1">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock x:Name="TxtAdminIcon" Text="🛡️" Foreground="#00E676" Margin="0,0,5,0" VerticalAlignment="Center" FontSize="11"/>
@@ -151,21 +169,27 @@
                         </Grid.ColumnDefinitions>
 
                         <WrapPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
-                            <TextBlock Text="Sistem Bakımı" Foreground="White" FontSize="16.5" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,2"/>
+                            <TextBlock x:Name="TxtSectionTitle" Text="Sistem Bakımı" Foreground="White" FontSize="16.5" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,2"/>
                             <Border x:Name="FreedDiskBadge" Visibility="Collapsed" Background="#173428" CornerRadius="6" BorderBrush="#00E676" BorderThickness="1" Padding="8,3" Margin="0,0,0,2" VerticalAlignment="Center">
                                 <TextBlock x:Name="TxtFreedDisk" Text="Kazanılan: 0 MB" Foreground="#00E676" FontWeight="Bold" FontSize="11"/>
                             </Border>
                         </WrapPanel>
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="BtnSchedule" Click="BtnSchedule_Click" ToolTip="Windows Görev Zamanlayıcı ile periyodik sessiz bakım ayarlayın" Style="{StaticResource ToolBtnStyle}" Margin="0,0,6,0" Padding="9,6">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="⏰" Foreground="#00D2FF" FontSize="12" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtScheduleLabel" Text="Otomatik Bakım" FontSize="11.5" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
                             <Button x:Name="BtnRestorePoint" Click="BtnRestorePoint_Click" ToolTip="Windows Sistem Geri Yükleme Noktası oluşturur" Style="{StaticResource ToolBtnStyle}" Margin="0,0,6,0" Padding="9,6">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="🛡️" Foreground="#00D2FF" FontSize="12" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Geri Yükleme" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtRestorePointLabel" Text="Geri Yükleme" FontSize="11.5" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <Button Click="BtnRestartPC_Click" ToolTip="Bilgisayarı yeniden başlat" Style="{StaticResource ToolBtnStyle}" Margin="0,0,5,0" Padding="9,6" Content="🔄 Yeniden Başlat"/>
-                            <Button Click="BtnShutdownPC_Click" ToolTip="Bilgisayarı kapat" Style="{StaticResource ToolBtnStyle}" Padding="9,6" Content="⚡ Kapat"/>
+                            <Button x:Name="BtnRestartPC" Click="BtnRestartPC_Click" ToolTip="Bilgisayarı yeniden başlat" Style="{StaticResource ToolBtnStyle}" Margin="0,0,5,0" Padding="9,6" Content="🔄 Yeniden Başlat"/>
+                            <Button x:Name="BtnShutdownPC" Click="BtnShutdownPC_Click" ToolTip="Bilgisayarı kapat" Style="{StaticResource ToolBtnStyle}" Padding="9,6" Content="⚡ Kapat"/>
                         </StackPanel>
                     </Grid>
 
@@ -174,42 +198,49 @@
                         <Button x:Name="BtnStartCleanup" Click="BtnStartCleanup_Click" ToolTip="Seçili temizlik modüllerini çalıştırır" Style="{StaticResource ActionBtnStyle}" Background="#00B4D8" Margin="0,0,8,2">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="🚀" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="Temizliği Başlat" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtStartCleanup" Text="Temizliği Başlat" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <Button x:Name="BtnStopCleanup" Click="BtnStopCleanup_Click" ToolTip="Devam eden temizliği durdurur" Visibility="Collapsed" Style="{StaticResource ActionBtnStyle}" Background="#E53935" Margin="0,0,8,2">
+                        <Button x:Name="BtnStopCleanup" Click="BtnStopCleanup_Click" ToolTip="Devam eden işlemi durdurur" Visibility="Collapsed" Style="{StaticResource ActionBtnStyle}" Background="#E53935" Margin="0,0,8,2">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="⏹" Foreground="White" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="Durdur" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtStopCleanup" Text="Durdur" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="BtnAnalyze" Click="BtnAnalyze_Click" ToolTip="Dosyaları silmeden önce tahmini kazanılacak alanı analiz eder (Salt Okunur)" Style="{StaticResource ActionBtnStyle}" Background="#2563EB" Margin="0,0,8,2">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🔍" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtAnalyze" Text="Analiz Et" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <Button x:Name="BtnPurgeRam" Click="BtnPurgeRam_Click" ToolTip="Yalnızca Windows Standby (önbelleğe alınmış) RAM belleğini tek tıkla boşaltır" Style="{StaticResource ActionBtnStyle}" Background="#10B981" Margin="0,0,8,2">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="🧠" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="RAM Boşalt" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtPurgeRam" Text="RAM Boşalt" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <Button x:Name="BtnWindowsDebloat" Click="BtnWindowsDebloat_Click" ToolTip="Windows Arındırma: Telemetri, Bing, Copilot, gereksiz özellikler ve uygulamaları yönetin" Style="{StaticResource ActionBtnStyle}" Background="#00897B" Margin="0,0,8,2">
+                        <Button x:Name="BtnWindowsDebloat" Click="BtnWindowsDebloat_Click" ToolTip="Windows Arındırma: Telemetri, Bing, Copilot, Başlangıç uygulamaları ve gereksiz özellikleri yönetin" Style="{StaticResource ActionBtnStyle}" Background="#00897B" Margin="0,0,8,2">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="✨" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="Windows Arındır" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtWindowsDebloat" Text="Windows Arındır" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <Button x:Name="BtnRemnantCleaner" Click="BtnRemnantCleaner_Click" ToolTip="Kaldırılmış program ve oyunların klasör, cache ve Registry kalıntılarını tarar" Style="{StaticResource ActionBtnStyle}" Background="#7C4DFF" Margin="0,0,8,2">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="🧹" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="Kalıntı Temizleyici" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtRemnantCleaner" Text="Kalıntı Temizleyici" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <Button x:Name="BtnWinget" Click="BtnWinget_Click" ToolTip="Kurulu programları Microsoft Winget ile günceller" Style="{StaticResource ActionBtnStyle}" Background="#D99B26" Margin="0,0,0,2">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="📦" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="Programları Güncelle" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtWinget" Text="Programları Güncelle" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                     </WrapPanel>
@@ -240,8 +271,8 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
-                                <TextBlock Text="Temizlik Modülleri" Foreground="White" FontSize="14" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock x:Name="TxtSelectedStepsCount" Text="15/18 seçili" Foreground="#00D2FF" FontSize="11.5" Margin="8,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtModulesHeader" Text="Temizlik Modülleri" Foreground="White" FontSize="14" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="TxtSelectedStepsCount" Text="14/20 seçili" Foreground="#00D2FF" FontSize="11.5" Margin="8,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -350,8 +381,14 @@
                                                         </TextBlock>
                                                     </StackPanel>
 
-                                                    <!-- Right: Recommendation Pill + Live Status Pill -->
+                                                    <!-- Right: Dry-Run Analysis Pill + Recommendation Pill + Live Status Pill -->
                                                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Border Visibility="{Binding HasAnalysis, Converter={StaticResource BoolVisConv}}"
+                                                                CornerRadius="5" Padding="6,2.5" Margin="0,0,5,0" VerticalAlignment="Center"
+                                                                Background="#10293A" BorderBrush="#00D2FF" BorderThickness="1">
+                                                            <TextBlock Text="{Binding AnalysisText}" Foreground="#38E4FF" FontSize="10" FontWeight="Bold"/>
+                                                        </Border>
+
                                                         <Border CornerRadius="5" Padding="7,2.5" VerticalAlignment="Center"
                                                                 Background="{Binding Recommendation, Converter={StaticResource StepRecBgConv}}"
                                                                 BorderBrush="{Binding Recommendation, Converter={StaticResource StepRecBrushConv}}"
@@ -401,7 +438,7 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="İlerleme" Foreground="White" FontSize="13.5" FontWeight="Bold"/>
+                                <TextBlock x:Name="TxtProgressHeader" Grid.Column="0" Text="İlerleme" Foreground="White" FontSize="13.5" FontWeight="Bold"/>
                                 <TextBlock Grid.Column="1" x:Name="TxtProgressPercent" Text="0%" Foreground="#00D2FF" FontSize="13.5" FontWeight="Bold"/>
                             </Grid>
 
@@ -426,13 +463,13 @@
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
-                                    <TextBlock Text="İşlem Konsolu" Foreground="White" FontSize="13.5" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="TxtConsoleHeader" Text="İşlem Konsolu" Foreground="White" FontSize="13.5" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Click="BtnOpenLogFolder_Click" Style="{StaticResource ToolBtnStyle}" Content="📁 Log" Padding="7,4" Margin="0,0,4,0"/>
-                                    <Button Click="BtnCopyLogs_Click" Style="{StaticResource ToolBtnStyle}" Content="📋" ToolTip="Konsolu kopyala" Padding="7,4" Margin="0,0,4,0"/>
-                                    <Button Click="BtnClearConsole_Click" Style="{StaticResource ToolBtnStyle}" Content="🧹" ToolTip="Konsolu temizle" Padding="7,4"/>
+                                    <Button x:Name="BtnOpenLog" Click="BtnOpenLogFolder_Click" Style="{StaticResource ToolBtnStyle}" Content="📁 Log" Padding="7,4" Margin="0,0,4,0"/>
+                                    <Button x:Name="BtnCopyLogs" Click="BtnCopyLogs_Click" Style="{StaticResource ToolBtnStyle}" Content="📋" ToolTip="Konsolu kopyala" Padding="7,4" Margin="0,0,4,0"/>
+                                    <Button x:Name="BtnClearConsole" Click="BtnClearConsole_Click" Style="{StaticResource ToolBtnStyle}" Content="🧹" ToolTip="Konsolu temizle" Padding="7,4"/>
                                 </StackPanel>
                             </Grid>
 

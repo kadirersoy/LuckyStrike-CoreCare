@@ -134,8 +134,8 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="🧹" Foreground="#00D2FF" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Kalıntı Temizleyici" Foreground="White" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
-                        <TextBlock Text="Önizleme &amp; Onay" Foreground="#00D2FF" FontWeight="SemiBold" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtTitleMain" Text="Kalıntı Temizleyici" Foreground="White" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtTitleSub" Text="Önizleme &amp; Onay" Foreground="#00D2FF" FontWeight="SemiBold" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -171,9 +171,9 @@
                         </WrapPanel>
 
                         <WrapPanel Grid.Column="1" VerticalAlignment="Center">
-                            <Button Click="BtnSelectSafe_Click" Style="{StaticResource ToolBtnStyle}" Content="✓ Güvenli Seç" ToolTip="Belgeler ve Saved Games hariç klasör/cache kalıntılarını seçer" Margin="0,0,5,2"/>
-                            <Button Click="BtnSelectAllVisible_Click" Style="{StaticResource ToolBtnStyle}" Content="Tümü" Margin="0,0,5,2"/>
-                            <Button Click="BtnDeselectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Temizle" Margin="0,0,7,2"/>
+                            <Button x:Name="BtnSelectSafe" Click="BtnSelectSafe_Click" Style="{StaticResource ToolBtnStyle}" Content="✓ Güvenli Seç" ToolTip="Belgeler ve Saved Games hariç klasör/cache kalıntılarını seçer" Margin="0,0,5,2"/>
+                            <Button x:Name="BtnSelectAllVisible" Click="BtnSelectAllVisible_Click" Style="{StaticResource ToolBtnStyle}" Content="Tümü" Margin="0,0,5,2"/>
+                            <Button x:Name="BtnDeselectAll" Click="BtnDeselectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Temizle" Margin="0,0,7,2"/>
                             <Button x:Name="BtnIgnoreList" Click="BtnIgnoreList_Click" Style="{StaticResource AmberToolBtnStyle}"
                                     Content="🚫 Hariç Tutulanlar" ToolTip="Tarama dışı bırakılan öğeleri görüntüle ve yönet" Margin="0,0,0,2"/>
                         </WrapPanel>
@@ -314,8 +314,13 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0">
-                            <TextBlock x:Name="TxtSelectedSummary" Text="Seçili: 0 öğe (0 B)" Foreground="White" FontSize="12.5" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock x:Name="TxtActionHint" Text="🛡️ Silinen Registry anahtarları otomatik yedeklenir." Foreground="#828AA3" FontSize="11" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                            <WrapPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtSelectedSummary" Text="Seçili: 0 öğe (0 B)" Foreground="White" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <CheckBox x:Name="ChkUseRecycleBin" IsChecked="True" Foreground="#7DD3FC" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                                          Content="♻️ Klasörleri Geri Dönüşüm Kutusuna taşı"
+                                          ToolTip="İşaretliyken silinen klasörler kalıcı olarak yok edilmek yerine Windows Geri Dönüşüm Kutusuna taşınır (istenirse geri alınabilir)."/>
+                            </WrapPanel>
+                            <TextBlock x:Name="TxtActionHint" Text="🛡️ Silinen Registry anahtarları otomatik yedeklenir." Foreground="#828AA3" FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

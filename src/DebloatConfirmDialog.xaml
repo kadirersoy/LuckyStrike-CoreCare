@@ -106,7 +106,7 @@
                     <StackPanel>
                         <CheckBox x:Name="ChkCreateRestorePoint" IsChecked="True" Foreground="White" FontWeight="SemiBold" FontSize="12.5" Cursor="Hand"
                                   Content="🛡️ İşlem öncesi Windows Sistem Geri Yükleme Noktası oluştur (Önerilir)"/>
-                        <TextBlock Text="Opsiyoneldir: İsterseniz işareti kaldırıp devam edebilirsiniz. Ayrıca etkilenen tüm Kayıt Defteri (Registry) değerleri her durumda otomatik olarak yedeklenir."
+                        <TextBlock x:Name="TxtRestorePointHint" Text="Opsiyoneldir: İsterseniz işareti kaldırıp devam edebilirsiniz. Ayrıca etkilenen tüm Kayıt Defteri (Registry) değerleri her durumda otomatik olarak yedeklenir."
                                    Foreground="#9FD8E4" FontSize="11" TextWrapping="Wrap" Margin="22,5,0,0"/>
                     </StackPanel>
                 </Border>
@@ -115,7 +115,7 @@
             <!-- Footer -->
             <Border Background="#141724" CornerRadius="0,0,12,12" Padding="18,12" BorderBrush="#23273E" BorderThickness="0,1,0,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Click="BtnCancel_Click" Style="{StaticResource DialogCancelBtn}" Content="İptal" Margin="0,0,10,0"/>
+                    <Button x:Name="BtnCancelDlg" Click="BtnCancel_Click" Style="{StaticResource DialogCancelBtn}" Content="İptal" Margin="0,0,10,0"/>
                     <Button x:Name="BtnConfirm" Click="BtnConfirm_Click" Style="{StaticResource DialogActionBtn}" Background="#00B4D8" Content="🚀 Onayla ve Uygula"/>
                 </StackPanel>
             </Border>

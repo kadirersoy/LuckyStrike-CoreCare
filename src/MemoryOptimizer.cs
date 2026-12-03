@@ -77,7 +77,9 @@ namespace LuckyStrikeCleanUp
                 return new MemoryPurgeResult
                 {
                     Success = false,
-                    Message = "Standby RAM belleğini boşaltmak için uygulama Yönetici olarak çalıştırılmalıdır.",
+                    Message = AppLang.T(
+                        "Standby RAM belleğini boşaltmak için uygulama Yönetici olarak çalıştırılmalıdır.",
+                        "CoreCare must be run as Administrator to purge Standby RAM cache."),
                     FreedBytes = 0
                 };
             }
@@ -100,8 +102,8 @@ namespace LuckyStrikeCleanUp
                 if (status == 0)
                 {
                     string text = freed > 0
-                        ? string.Format("Standby RAM boşaltıldı ({0} önbellek serbest bırakıldı)", CleanUpEngine.FormatBytes(freed))
-                        : "Standby RAM önbelleği temizlendi";
+                        ? string.Format(AppLang.T("Standby RAM boşaltıldı ({0} önbellek serbest bırakıldı)", "Standby RAM purged ({0} cache freed)"), CleanUpEngine.FormatBytes(freed))
+                        : AppLang.T("Standby RAM önbelleği temizlendi", "Standby RAM cache cleared");
                     return new MemoryPurgeResult
                     {
                         Success = true,
@@ -113,7 +115,7 @@ namespace LuckyStrikeCleanUp
                 return new MemoryPurgeResult
                 {
                     Success = false,
-                    Message = string.Format("Standby listesi temizlenemedi (NTSTATUS: 0x{0:X8})", status),
+                    Message = string.Format(AppLang.T("Standby listesi temizlenemedi (NTSTATUS: 0x{0:X8})", "Failed to purge Standby list (NTSTATUS: 0x{0:X8})"), status),
                     FreedBytes = 0
                 };
             }
@@ -122,13 +124,13 @@ namespace LuckyStrikeCleanUp
                 return new MemoryPurgeResult
                 {
                     Success = false,
-                    Message = "Bellek optimizasyonu hatası: " + ex.Message,
+                    Message = AppLang.T("Bellek optimizasyonu hatası: ", "Memory optimization error: ") + ex.Message,
                     FreedBytes = 0
                 };
             }
         }
 
-        private static long GetSystemCacheBytes()
+        public static long GetSystemCacheBytes()
         {
             try
             {

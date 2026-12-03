@@ -212,8 +212,8 @@ namespace LuckyStrikeCleanUp
         {
             get
             {
-                if (RequiresReboot) return "↻ Yeniden başlatma gerekir";
-                if (RequiresExplorerRestart) return "⟳ Explorer yenilenir";
+                if (RequiresReboot) return AppLang.T("↻ Yeniden başlatma gerekir", "↻ Restart required");
+                if (RequiresExplorerRestart) return AppLang.T("⟳ Explorer yenilenir", "⟳ Explorer refreshes");
                 return "";
             }
         }
@@ -227,11 +227,11 @@ namespace LuckyStrikeCleanUp
         {
             switch (level)
             {
-                case DebloatRiskLevel.Recommended: return "✓ Önerilir";
-                case DebloatRiskLevel.Optional: return "◐ Tercihe Bağlı";
-                case DebloatRiskLevel.Caution: return "⚠ Dikkatli";
-                case DebloatRiskLevel.NotRecommended: return "✕ Önerilmez";
-                default: return "◐ Tercihe Bağlı";
+                case DebloatRiskLevel.Recommended: return AppLang.T("✓ Önerilir", "✓ Recommended");
+                case DebloatRiskLevel.Optional: return AppLang.T("◐ Tercihe Bağlı", "◐ Optional");
+                case DebloatRiskLevel.Caution: return AppLang.T("⚠ Dikkatli", "⚠ Caution");
+                case DebloatRiskLevel.NotRecommended: return AppLang.T("✕ Önerilmez", "✕ Not Recommended");
+                default: return AppLang.T("◐ Tercihe Bağlı", "◐ Optional");
             }
         }
 
@@ -274,7 +274,7 @@ namespace LuckyStrikeCleanUp
                 {
                     if (item.ApplyState == DebloatApplyState.Applied) done++;
                 }
-                return string.Format("{0}/{1} uygulandı", done, Items.Count);
+                return string.Format(AppLang.T("{0}/{1} uygulandı", "{0}/{1} applied"), done, Items.Count);
             }
         }
 
@@ -460,7 +460,7 @@ namespace LuckyStrikeCleanUp
             {
                 if (!string.IsNullOrEmpty(Description) && Description.IndexOf("ayar)", StringComparison.OrdinalIgnoreCase) >= 0)
                     return Description;
-                return string.Format("{0} ({1} ayar)", Description, ItemCount);
+                return string.Format(AppLang.T("{0} ({1} ayar)", "{0} ({1} tweaks)"), Description, ItemCount);
             }
         }
     }

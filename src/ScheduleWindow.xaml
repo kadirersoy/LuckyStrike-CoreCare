@@ -1,0 +1,273 @@
+<Window x:Class="LuckyStrikeCleanUp.ScheduleWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Otomatik Sessiz Bakım - CoreCare"
+        Icon="app.ico"
+        Width="560"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        KeyDown="Window_KeyDown"
+        FontFamily="Segoe UI, Segoe UI Variable, Arial">
+
+    <Window.Resources>
+        <Style x:Key="ActionBtnStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" CornerRadius="7" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Opacity" Value="0.75"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.38"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ToolBtnStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="#CBD5E1"/>
+            <Setter Property="Background" Value="#202438"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#313754"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" CornerRadius="7" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#2B314C"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.38"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DarkComboBox" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#121626"/>
+            <Setter Property="BorderBrush" Value="#333B5E"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="ToggleButton"
+                                          Focusable="False"
+                                          IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="BgBorder" Background="#121626" BorderBrush="#333B5E" BorderThickness="1" CornerRadius="6" Padding="10,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="1" Text="▾" Foreground="#7DD3FC" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="BgBorder" Property="BorderBrush" Value="#00D2FF"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="ContentSite"
+                                              IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              Margin="11,6,28,6"
+                                              VerticalAlignment="Center"
+                                              HorizontalAlignment="Left"/>
+                            <Popup x:Name="Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Fade">
+                                <Border Background="#161A2C" BorderBrush="#333B5E" BorderThickness="1" CornerRadius="6" Margin="0,3,0,0"
+                                        MinWidth="{TemplateBinding ActualWidth}" MaxHeight="220">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <StackPanel IsItemsHost="True"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Foreground" Value="#E2E8F0"/>
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="Padding" Value="10,6"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ComboBoxItem">
+                                    <Border x:Name="ItemBorder" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsHighlighted" Value="True">
+                                            <Setter TargetName="ItemBorder" Property="Background" Value="#253252"/>
+                                            <Setter Property="Foreground" Value="#00D2FF"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="ItemBorder" Property="Background" Value="#1B2A47"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="#0F111A" CornerRadius="12" BorderBrush="#353B5B" BorderThickness="1.5">
+        <StackPanel>
+            <!-- Title Bar -->
+            <Border Background="#141724" CornerRadius="12,12,0,0" Padding="18,13" MouseLeftButtonDown="TitleBar_MouseDown" BorderBrush="#23273E" BorderThickness="0,0,0,1">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="⏰" Foreground="#00D2FF" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtTitle" Text="Otomatik Sessiz Bakım" Foreground="White" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <Button Click="BtnClose_Click" HorizontalAlignment="Right" Width="28" Height="24" Background="Transparent" BorderThickness="0" Foreground="#FF5252" FontSize="15" FontWeight="Bold" Content="✕" Cursor="Hand"/>
+                </Grid>
+            </Border>
+
+            <!-- Body -->
+            <StackPanel Margin="20,16,20,16">
+                <!-- Live Task Status Card -->
+                <Border x:Name="StatusCardBorder" Background="#161A29" CornerRadius="8" BorderBrush="#2A314F" BorderThickness="1" Padding="13,11" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock x:Name="TxtTaskStatusTitle" Text="Görev Zamanlayıcı Durumu" Foreground="#9AA4BF" FontSize="11" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="TxtTaskStatusDetail" Text="Kontrol ediliyor..." Foreground="White" FontSize="12.5" FontWeight="SemiBold" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Border x:Name="StatusPill" Grid.Column="1" VerticalAlignment="Center" CornerRadius="6" Padding="9,3" Background="#22283F" BorderBrush="#3C466B" BorderThickness="1">
+                            <TextBlock x:Name="TxtStatusPill" Text="Pasif" Foreground="#CBD5E1" FontSize="11" FontWeight="Bold"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Schedule Pickers -->
+                <Border Background="#151825" CornerRadius="8" BorderBrush="#252A40" BorderThickness="1" Padding="14,12" Margin="0,0,0,12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="LblFrequency" Grid.Column="0" Text="Bakım Sıklığı:" Foreground="#CBD5E1" FontSize="12.5" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CmbFrequency" Grid.Column="1" Style="{StaticResource DarkComboBox}" SelectionChanged="CmbFrequency_SelectionChanged"/>
+                        </Grid>
+
+                        <Grid x:Name="RowDayOfWeek" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="LblDayOfWeek" Grid.Column="0" Text="Haftanın Günü:" Foreground="#CBD5E1" FontSize="12.5" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CmbDayOfWeek" Grid.Column="1" Style="{StaticResource DarkComboBox}"/>
+                        </Grid>
+
+                        <Grid x:Name="RowDayOfMonth" Visibility="Collapsed" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="LblDayOfMonth" Grid.Column="0" Text="Ayın Günü:" Foreground="#CBD5E1" FontSize="12.5" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CmbDayOfMonth" Grid.Column="1" Style="{StaticResource DarkComboBox}"/>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="LblTime" Grid.Column="0" Text="Çalışma Saati:" Foreground="#CBD5E1" FontSize="12.5" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <ComboBox x:Name="CmbHour" Width="82" Style="{StaticResource DarkComboBox}"/>
+                                <TextBlock Text=":" Foreground="#7DD3FC" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0"/>
+                                <ComboBox x:Name="CmbMinute" Width="82" Style="{StaticResource DarkComboBox}"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Info Note -->
+                <Border Background="#122130" CornerRadius="8" BorderBrush="#1F4A6B" BorderThickness="1" Padding="12,10">
+                    <StackPanel>
+                        <TextBlock x:Name="TxtInfoNote" Foreground="#A5D8F3" FontSize="11.3" TextWrapping="Wrap"
+                                   Text="• Windows Görev Zamanlayıcı'yı kullanır — arka planda sürekli çalışan servis yoktur (0 MB RAM).&#x0a;• Kayıtlı temizlik modül tercihlerinizle (--silent) çalışır ve masaüstünü etkilememek için Explorer simge yenilemesini atlar."/>
+                        <TextBlock x:Name="TxtExePathPreview" Foreground="#6C8AA8" FontSize="10.2" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Footer -->
+            <Border Background="#141724" CornerRadius="0,0,12,12" Padding="18,12" BorderBrush="#23273E" BorderThickness="0,1,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Button x:Name="BtnRemoveSchedule" Grid.Column="0" Click="BtnRemoveSchedule_Click" Style="{StaticResource ActionBtnStyle}" Background="#B91C1C" Content="🗑️ Görevi Kaldır"/>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <Button x:Name="BtnClose" Click="BtnClose_Click" Style="{StaticResource ToolBtnStyle}" Content="Kapat" Margin="0,0,8,0"/>
+                        <Button x:Name="BtnSaveSchedule" Click="BtnSaveSchedule_Click" Style="{StaticResource ActionBtnStyle}" Background="#00B4D8" Content="✓ Görevi Kaydet"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

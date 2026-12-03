@@ -16,16 +16,22 @@ namespace LuckyStrikeCleanUp
     public partial class DebloatWindow : Window
     {
         private readonly DebloatEngine _debloat;
+        private readonly StartupManager _startupManager;
         private readonly List<DebloatCategoryGroup> _allGroups;
         private readonly List<DebloatTweakItem> _allTweaks;
         private readonly List<DebloatAppItem> _allApps;
         private readonly ObservableCollection<DebloatAppItem> _filteredApps;
         private readonly ObservableCollection<DebloatAppItem> _removedApps;
         private readonly ObservableCollection<DebloatBackupRecord> _backups;
+        private List<StartupEntry> _allStartupEntries;
+        private readonly ObservableCollection<StartupEntry> _filteredStartupEntries;
 
         private string _activeTab = "Tweaks";
         private string _activeAppFilter = "ALL";
+        private string _activeStartupFilter = "ALL";
         private bool _isBusy = false;
+
+        public Task InitialScanTask { get; private set; }
 
         public DebloatWindow(CleanUpEngine coreEngine)
         {
@@ -33,15 +39,26 @@ namespace LuckyStrikeCleanUp
             MaxHeight = SystemParameters.WorkArea.Height + 12;
 
             _debloat = new DebloatEngine(coreEngine);
+            _startupManager = new StartupManager(coreEngine);
+
             _allGroups = _debloat.BuildCategorizedTweaks();
             _allTweaks = new List<DebloatTweakItem>();
             foreach (var g in _allGroups)
-                _allTweaks.AddRange(g.Items);
+            {
+                g.Title = AppLang.GetDebloatCategoryTitle(g.Category);
+                foreach (var t in g.Items)
+                {
+                    AppLang.LocalizeDebloatTweak(t);
+                    _allTweaks.Add(t);
+                }
+            }
 
             _allApps = _debloat.BuildDefaultApps();
             _filteredApps = new ObservableCollection<DebloatAppItem>();
             _removedApps = new ObservableCollection<DebloatAppItem>();
             _backups = new ObservableCollection<DebloatBackupRecord>();
+            _allStartupEntries = new List<StartupEntry>();
+            _filteredStartupEntries = new ObservableCollection<StartupEntry>();
 
             var leftGroups = new List<DebloatCategoryGroup>();
             var rightGroups = new List<DebloatCategoryGroup>();
@@ -62,38 +79,125 @@ namespace LuckyStrikeCleanUp
             LeftColumnGroups.ItemsSource = leftGroups;
             RightColumnGroups.ItemsSource = rightGroups;
             AppsListBox.ItemsSource = _filteredApps;
+            StartupListBox.ItemsSource = _filteredStartupEntries;
             RemovedAppsListBox.ItemsSource = _removedApps;
             BackupsListBox.ItemsSource = _backups;
 
             AdminWarningBadge.Visibility = CleanUpEngine.IsAdministrator() ? Visibility.Collapsed : Visibility.Visible;
 
+            ApplyLocalization();
             UpdateTabStyles();
             UpdateAppFilterStyles();
+            UpdateStartupFilterStyles();
             Loaded += DebloatWindow_Loaded;
+        }
+
+        public void SelectTab(string tabName)
+        {
+            if (string.IsNullOrEmpty(tabName)) return;
+            _activeTab = tabName;
+            UpdateTabStyles();
+            UpdateFooterState();
+        }
+
+        private void ApplyLocalization()
+        {
+            Title = AppLang.T("Windows Arındırma - CoreCare", "Windows Debloat & Startup - CoreCare");
+            TxtTitleDebloat.Text = AppLang.T("Windows Arındırma & Başlangıç", "Windows Debloat & Startup");
+            TxtAdminWarning.Text = AppLang.T("⚠ Yönetici Değil", "⚠ Not Administrator");
+
+            TxtTabTweaksLabel.Text = AppLang.T("⚙️ Sistem Ayarları", "⚙️ System Tweaks");
+            TxtTabAppsLabel.Text = AppLang.T("📦 Uygulamalar", "📦 Apps");
+            TxtTabStartupLabel.Text = AppLang.T("⚡ Başlangıç", "⚡ Startup");
+            TxtTabRestoreLabel.Text = AppLang.T("↺ Geri Yükleme", "↺ Restore");
+
+            TxtQuickSelectLabel.Text = AppLang.T("Hızlı Seç:", "Quick Select:");
+            BtnRiskRecommended.Content = AppLang.T("✓ Önerilir", "✓ Recommended");
+            BtnRiskOptional.Content = AppLang.T("◐ Tercihe Bağlı", "◐ Optional");
+            BtnRiskCaution.Content = AppLang.T("⚠ Dikkatli", "⚠ Caution");
+            BtnRiskNotRecommended.Content = AppLang.T("✕ Önerilmez", "✕ Not Recommended");
+
+            TxtLegendApplied.Text = AppLang.T("Uygulandı", "Applied");
+            TxtLegendPartial.Text = AppLang.T("Kısmen", "Partial");
+            TxtLegendNotApplied.Text = AppLang.T("Uygulanmadı", "Not Applied");
+            BtnClearTweaksSel.Content = AppLang.T("Seçimi Temizle", "Clear Selection");
+            BtnRefreshTweaksState.Content = AppLang.T("🔄 Durumu Yenile", "🔄 Refresh State");
+            TxtTweakSearchPlaceholder.Text = AppLang.T("🔍 Ayar ara (bing, copilot, telemetri...)", "🔍 Search tweaks (bing, copilot, telemetry...)");
+
+            TxtAppLegendInstalled.Text = AppLang.T("Kurulu", "Installed");
+            TxtAppLegendPartial.Text = AppLang.T("Kısmen", "Partial");
+            TxtAppLegendRemoved.Text = AppLang.T("Kaldırıldı", "Removed");
+            BtnAppFilterAll.Content = AppLang.T("Tümü", "All");
+            BtnAppFilterInstalled.Content = AppLang.T("Kurulu", "Installed");
+            BtnAppFilterRemoved.Content = AppLang.T("Kaldırıldı / Yükle", "Removed / Install");
+            BtnClearAppsSel.Content = AppLang.T("Seçimi Temizle", "Clear Selection");
+            BtnRefreshAppsList.Content = AppLang.T("🔄 Tara", "🔄 Scan");
+            TxtAppSearchPlaceholder.Text = AppLang.T("🔍 Uygulama ara...", "🔍 Search apps...");
+            TxtAppsEmptyState.Text = AppLang.T("Bu filtreye uygun uygulama bulunamadı.", "No apps match the current filter.");
+
+            TxtStartupLegendEnabled.Text = AppLang.T("Etkin", "Enabled");
+            TxtStartupLegendDisabled.Text = AppLang.T("Devre Dışı", "Disabled");
+            BtnStartupFilterAll.Content = AppLang.T("Tümü", "All");
+            BtnStartupFilterEnabled.Content = AppLang.T("Etkin", "Enabled");
+            BtnStartupFilterDisabled.Content = AppLang.T("Devre Dışı", "Disabled");
+            BtnRefreshStartup.Content = AppLang.T("🔄 Yenile", "🔄 Refresh");
+            TxtStartupSearchPlaceholder.Text = AppLang.T("🔍 Başlangıç uygulaması ara...", "🔍 Search startup apps...");
+            TxtStartupEmptyState.Text = AppLang.T("Bu filtreye uygun başlangıç öğesi bulunamadı.", "No startup items match the current filter.");
+
+            TxtRestoreCardATitle.Text = AppLang.T("🛡️ Windows Sistem Geri Yükleme Noktası", "🛡️ Windows System Restore Point");
+            TxtRestoreCardADesc.Text = AppLang.T(
+                "Değişikliklerden önce geri yükleme noktası oluşturabilir veya sorun halinde Windows Geri Yükleme sihirbazını doğrudan açabilirsiniz.",
+                "Create a restore point before changes or launch the Windows System Restore wizard directly.");
+            BtnCreateRestoreNow.Content = AppLang.T("🛡️ Geri Yükleme Noktası Oluştur", "🛡️ Create Restore Point");
+            BtnOpenRstrui.Content = AppLang.T("⏪ Sistem Geri Yüklemeyi Aç", "⏪ Open System Restore");
+            BtnManualRestartExplorer.Content = AppLang.T("🔄 Explorer'ı Yenile", "🔄 Restart Explorer");
+
+            TxtRestoreCardBTitle.Text = AppLang.T("🔄 Tüm Ayarları Varsayılana Döndür", "🔄 Reset All Tweaks to Defaults");
+            BtnRevertAllTweaks.Content = AppLang.T("↺ Tümünü Geri Al", "↺ Revert All");
+
+            TxtRestoreCardCTitle.Text = AppLang.T("📂 Otomatik Kayıt Defteri Yedekleri", "📂 Automatic Registry Backups");
+            TxtRestoreCardCDesc.Text = AppLang.T(
+                "Her değişiklik öncesinde alınan otomatik .reg ve servis yedekleri",
+                "Automatic .reg and service snapshots created before every change");
+            BtnOpenBackupFolder.Content = AppLang.T("📁 Klasör", "📁 Folder");
+            TxtNoBackups.Text = AppLang.T(
+                "Henüz otomatik yedek oluşturulmamış. İlk ayar uygulamanızda otomatik kaydedilir.",
+                "No automatic backups yet. A snapshot is saved automatically on your first apply.");
+
+            TxtRestoreRightTitle.Text = AppLang.T("📦 Kaldırılan Uygulamaları Yeniden Yükle", "📦 Reinstall Removed Apps");
+            TxtRestoreRightDesc.Text = AppLang.T(
+                "Sistemde bulunmayan veya kaldırdığınız Windows uygulamalarını tek tıkla geri kurun.",
+                "Reinstall missing or previously removed Windows apps with one click.");
+            TxtNoRemovedApps.Text = AppLang.T("Tüm temel Windows uygulamaları kurulu görünüyor.", "All core Windows apps appear to be installed.");
+
+            BtnClose.Content = AppLang.T("Kapat", "Close");
         }
 
         private async void DebloatWindow_Loaded(object sender, RoutedEventArgs e)
         {
             UpdateResponsiveColumns();
-            await RefreshAllStatesAsync();
+            InitialScanTask = RefreshAllStatesAsync();
+            await InitialScanTask;
         }
 
         private async Task RefreshAllStatesAsync()
         {
-            SetBusyState(true, "Mevcut sistem ayarları ve uygulamalar taranıyor...", true);
+            SetBusyState(true, AppLang.T("Mevcut sistem ayarları, uygulamalar ve başlangıç öğeleri taranıyor...", "Scanning system tweaks, apps, and startup items..."), true);
             try
             {
                 await _debloat.ScanTweaksStateAsync(_allTweaks);
                 await _debloat.ScanInstalledAppsAsync(_allApps);
+                _allStartupEntries = await _startupManager.ScanAllAsync();
                 RefreshBackupsList();
                 RefreshGroupCounters();
                 ApplyAppFilters();
+                ApplyStartupFilters();
                 RefreshRemovedAppsList();
                 UpdateFooterState();
             }
             catch (Exception ex)
             {
-                AppDialog.ShowWarning(this, "Tarama Uyarısı", "Sistem taraması sırasında bir uyarı oluştu.", ex.Message);
+                AppDialog.ShowWarning(this, AppLang.T("Tarama Uyarısı", "Scan Warning"), AppLang.T("Sistem taraması sırasında bir uyarı oluştu.", "A warning occurred during system scan."), ex.Message);
             }
             finally
             {
@@ -119,8 +223,12 @@ namespace LuckyStrikeCleanUp
             TxtTabTweaksCount.Text = string.Format("{0}/{1}", activeTotal, _allTweaks.Count);
             int revertable = activeTotal + partialTotal;
             TxtActiveTweaksRestoreInfo.Text = revertable > 0
-                ? string.Format("Sistemde {0} uygulanmış, {1} kısmi arındırma ayarı tespit edildi. Tek tıkla tümünü Windows varsayılanına döndürebilirsiniz.", activeTotal, partialTotal)
-                : "Sistemde uygulanmış arındırma ayarı bulunmuyor; tüm ayarlar Windows varsayılanında.";
+                ? string.Format(AppLang.T(
+                    "Sistemde {0} uygulanmış, {1} kısmi arındırma ayarı tespit edildi. Tek tıkla tümünü Windows varsayılanına döndürebilirsiniz.",
+                    "Detected {0} applied and {1} partial debloat tweaks. You can revert all of them to Windows defaults in one click."), activeTotal, partialTotal)
+                : AppLang.T(
+                    "Sistemde uygulanmış arındırma ayarı bulunmuyor; tüm ayarlar Windows varsayılanında.",
+                    "No active debloat tweaks detected; all settings are at Windows defaults.");
             BtnRevertAllTweaks.IsEnabled = !_isBusy && revertable > 0;
         }
 
@@ -203,7 +311,7 @@ namespace LuckyStrikeCleanUp
 
         private void UpdateRiskPillVisuals()
         {
-            bool showPills = _activeTab != "Restore";
+            bool showPills = _activeTab == "Tweaks" || _activeTab == "Apps";
             RiskTogglePanel.Visibility = showPills ? Visibility.Visible : Visibility.Collapsed;
             if (!showPills) return;
 
@@ -283,6 +391,7 @@ namespace LuckyStrikeCleanUp
         {
             PanelTweaks.Visibility = _activeTab == "Tweaks" ? Visibility.Visible : Visibility.Collapsed;
             PanelApps.Visibility = _activeTab == "Apps" ? Visibility.Visible : Visibility.Collapsed;
+            PanelStartup.Visibility = _activeTab == "Startup" ? Visibility.Visible : Visibility.Collapsed;
             PanelRestore.Visibility = _activeTab == "Restore" ? Visibility.Visible : Visibility.Collapsed;
 
             BtnApplySelectedTweaks.Visibility = _activeTab == "Tweaks" ? Visibility.Visible : Visibility.Collapsed;
@@ -295,7 +404,7 @@ namespace LuckyStrikeCleanUp
             var defaultBorder = new SolidColorBrush(Color.FromRgb(40, 46, 71));
             var defaultBg = new SolidColorBrush(Color.FromRgb(25, 29, 46));
 
-            Button[] tabs = new Button[] { BtnTabTweaks, BtnTabApps, BtnTabRestore };
+            Button[] tabs = new Button[] { BtnTabTweaks, BtnTabApps, BtnTabStartup, BtnTabRestore };
             foreach (var b in tabs)
             {
                 bool active = (b.Tag as string) == _activeTab;
@@ -449,7 +558,7 @@ namespace LuckyStrikeCleanUp
                 _filteredApps.Add(app);
             }
 
-            TxtTabAppsCount.Text = string.Format("{0} kurulu", installedCount);
+            TxtTabAppsCount.Text = string.Format(AppLang.T("{0} kurulu", "{0} installed"), installedCount);
             TxtAppsEmptyState.Visibility = _filteredApps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             UpdateFooterState();
         }
@@ -951,6 +1060,143 @@ namespace LuckyStrikeCleanUp
             UpdateFooterState();
         }
 
+        // =========================================================================
+        // STARTUP MANAGER TAB
+        // =========================================================================
+
+        private void BtnStartupFilter_Click(object sender, RoutedEventArgs e)
+        {
+            var btn = sender as Button;
+            if (btn == null) return;
+            _activeStartupFilter = btn.Tag as string ?? "ALL";
+            UpdateStartupFilterStyles();
+            ApplyStartupFilters();
+        }
+
+        private void UpdateStartupFilterStyles()
+        {
+            Button[] buttons = new Button[] { BtnStartupFilterAll, BtnStartupFilterEnabled, BtnStartupFilterDisabled };
+            var activeBrush = new SolidColorBrush(Color.FromRgb(0, 210, 255));
+            var defaultBrush = new SolidColorBrush(Color.FromRgb(49, 55, 84));
+            foreach (var btn in buttons)
+            {
+                if (btn == null) continue;
+                btn.BorderBrush = (btn.Tag as string) == _activeStartupFilter ? activeBrush : defaultBrush;
+            }
+        }
+
+        private void TxtStartupSearch_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            bool empty = string.IsNullOrEmpty(TxtStartupSearch.Text);
+            TxtStartupSearchPlaceholder.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+            BtnClearStartupSearch.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+            ApplyStartupFilters();
+        }
+
+        private void BtnClearStartupSearch_Click(object sender, RoutedEventArgs e)
+        {
+            TxtStartupSearch.Clear();
+            TxtStartupSearch.Focus();
+        }
+
+        private void ApplyStartupFilters()
+        {
+            string query = TxtStartupSearch != null ? (TxtStartupSearch.Text ?? "").Trim() : "";
+            _filteredStartupEntries.Clear();
+
+            int enabledCount = 0;
+            foreach (var entry in _allStartupEntries)
+            {
+                if (entry.IsEnabled) enabledCount++;
+                if (_activeStartupFilter == "ENABLED" && !entry.IsEnabled) continue;
+                if (_activeStartupFilter == "DISABLED" && entry.IsEnabled) continue;
+
+                if (!string.IsNullOrEmpty(query))
+                {
+                    bool match = ContainsIgnoreCase(entry.Name, query) ||
+                                 ContainsIgnoreCase(entry.Publisher, query) ||
+                                 ContainsIgnoreCase(entry.Command, query) ||
+                                 ContainsIgnoreCase(entry.LocationBadgeText, query);
+                    if (!match) continue;
+                }
+
+                _filteredStartupEntries.Add(entry);
+            }
+
+            if (TxtTabStartupCount != null)
+                TxtTabStartupCount.Text = string.Format("{0}/{1}", enabledCount, _allStartupEntries.Count);
+            if (TxtStartupEmptyState != null)
+                TxtStartupEmptyState.Visibility = _filteredStartupEntries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            UpdateFooterState();
+        }
+
+        private async void BtnRefreshStartup_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            SetBusyState(true, AppLang.T("Başlangıç uygulamaları taranıyor...", "Scanning startup items..."), true);
+            try
+            {
+                _allStartupEntries = await _startupManager.ScanAllAsync();
+                ApplyStartupFilters();
+            }
+            finally
+            {
+                SetBusyState(false, "", false);
+                UpdateFooterState();
+            }
+        }
+
+        private async void BtnToggleStartup_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            var btn = sender as Button;
+            var entry = btn != null ? btn.Tag as StartupEntry : null;
+            if (entry == null) return;
+
+            bool targetState = !entry.IsEnabled;
+            entry.IsBusy = true;
+            try
+            {
+                var outcome = await _startupManager.SetEnabledAsync(entry, targetState);
+                if (outcome.Item1)
+                {
+                    entry.IsEnabled = targetState;
+                    ApplyStartupFilters();
+                    AppSound.Play(AppSoundKind.Info);
+                }
+                else
+                {
+                    AppDialog.ShowWarning(this,
+                        AppLang.T("Başlangıç Değiştirilemedi", "Startup Toggle Failed"),
+                        outcome.Item2);
+                }
+            }
+            finally
+            {
+                entry.IsBusy = false;
+            }
+        }
+
+        private void BtnOpenStartupFolder_Click(object sender, RoutedEventArgs e)
+        {
+            var btn = sender as Button;
+            var entry = btn != null ? btn.Tag as StartupEntry : null;
+            if (entry == null || string.IsNullOrWhiteSpace(entry.ExecutablePath)) return;
+
+            try
+            {
+                if (File.Exists(entry.ExecutablePath))
+                    Process.Start("explorer.exe", string.Format("/select,\"{0}\"", entry.ExecutablePath));
+                else
+                {
+                    string dir = Path.GetDirectoryName(entry.ExecutablePath);
+                    if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+                        Process.Start("explorer.exe", string.Format("\"{0}\"", dir));
+                }
+            }
+            catch { }
+        }
+
         private void UpdateFooterState()
         {
             if (_activeTab == "Tweaks")
@@ -961,17 +1207,18 @@ namespace LuckyStrikeCleanUp
                 int appliedCount = _allTweaks.Count(t => t.ApplyState == DebloatApplyState.Applied);
                 int partialCount = _allTweaks.Count(t => t.ApplyState == DebloatApplyState.Partial);
 
-                string partialPart = partialCount > 0 ? string.Format(" • {0} kısmi", partialCount) : "";
-                TxtFooterSummary.Text = string.Format("Seçili: {0}  |  Uygulanan: {1}/{2}{3}", selectedCount, appliedCount, _allTweaks.Count, partialPart);
+                string partialPart = partialCount > 0 ? string.Format(AppLang.T(" • {0} kısmi", " • {0} partial"), partialCount) : "";
+                TxtFooterSummary.Text = string.Format(AppLang.T("Seçili: {0}  |  Uygulanan: {1}/{2}{3}", "Selected: {0}  |  Applied: {1}/{2}{3}"),
+                    selectedCount, appliedCount, _allTweaks.Count, partialPart);
 
                 BtnApplySelectedTweaks.Content = selectedToApply > 0
-                    ? string.Format("🛡️ Eksikleri Uygula ({0})", selectedToApply)
-                    : "🛡️ Eksikleri Uygula";
+                    ? string.Format(AppLang.T("🛡️ Eksikleri Uygula ({0})", "🛡️ Apply Missing ({0})"), selectedToApply)
+                    : AppLang.T("🛡️ Eksikleri Uygula", "🛡️ Apply Missing");
                 BtnApplySelectedTweaks.IsEnabled = !_isBusy && selectedToApply > 0;
 
                 BtnRevertSelectedTweaks.Content = selectedRevertable > 0
-                    ? string.Format("↺ Varsayılana Döndür ({0})", selectedRevertable)
-                    : "↺ Varsayılana Döndür";
+                    ? string.Format(AppLang.T("↺ Varsayılana Döndür ({0})", "↺ Revert to Default ({0})"), selectedRevertable)
+                    : AppLang.T("↺ Varsayılana Döndür", "↺ Revert to Default");
                 BtnRevertSelectedTweaks.IsEnabled = !_isBusy && selectedRevertable > 0;
             }
             else if (_activeTab == "Apps")
@@ -980,22 +1227,33 @@ namespace LuckyStrikeCleanUp
                 int selectedToReinstall = _allApps.Count(a => a.IsSelected && a.CanReinstall);
                 int installedApps = _allApps.Count(a => a.IsInstalled);
 
-                TxtFooterSummary.Text = string.Format("Kaldırılacak: {0}  •  Yüklenecek: {1}  |  Kurulu: {2}",
+                TxtFooterSummary.Text = string.Format(AppLang.T("Kaldırılacak: {0}  •  Yüklenecek: {1}  |  Kurulu: {2}", "Remove: {0}  •  Install: {1}  |  Installed: {2}"),
                     selectedToRemove, selectedToReinstall, installedApps);
 
                 BtnRemoveSelectedApps.Content = selectedToRemove > 0
-                    ? string.Format("🗑️ Seçilenleri Kaldır ({0})", selectedToRemove)
-                    : "🗑️ Seçilenleri Kaldır";
+                    ? string.Format(AppLang.T("🗑️ Seçilenleri Kaldır ({0})", "🗑️ Remove Selected ({0})"), selectedToRemove)
+                    : AppLang.T("🗑️ Seçilenleri Kaldır", "🗑️ Remove Selected");
                 BtnRemoveSelectedApps.IsEnabled = !_isBusy && selectedToRemove > 0;
 
                 BtnReinstallSelectedApps.Content = selectedToReinstall > 0
-                    ? string.Format("⬇️ Seçilenleri Yeniden Yükle ({0})", selectedToReinstall)
-                    : "⬇️ Seçilenleri Yeniden Yükle";
+                    ? string.Format(AppLang.T("⬇️ Seçilenleri Yeniden Yükle ({0})", "⬇️ Reinstall Selected ({0})"), selectedToReinstall)
+                    : AppLang.T("⬇️ Seçilenleri Yeniden Yükle", "⬇️ Reinstall Selected");
                 BtnReinstallSelectedApps.IsEnabled = !_isBusy && selectedToReinstall > 0;
+            }
+            else if (_activeTab == "Startup")
+            {
+                int total = _allStartupEntries.Count;
+                int enabled = _allStartupEntries.Count(x => x.IsEnabled);
+                int disabled = total - enabled;
+                TxtFooterSummary.Text = string.Format(
+                    AppLang.T("Başlangıç Öğesi: {0}  •  Etkin: {1}  •  Devre Dışı: {2}  (Görev Yöneticisi ile senkronize)",
+                              "Startup Items: {0}  •  Enabled: {1}  •  Disabled: {2}  (Synced with Task Manager)"),
+                    total, enabled, disabled);
             }
             else
             {
-                TxtFooterSummary.Text = string.Format("Otomatik yedek: {0}  |  Yeniden yüklenebilir uygulama: {1}", _backups.Count, _removedApps.Count);
+                TxtFooterSummary.Text = string.Format(AppLang.T("Otomatik yedek: {0}  |  Yeniden yüklenebilir uygulama: {1}", "Auto backups: {0}  |  Reinstallable apps: {1}"),
+                    _backups.Count, _removedApps.Count);
             }
 
             UpdateRiskPillVisuals();

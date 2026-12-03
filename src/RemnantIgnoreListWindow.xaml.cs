@@ -27,8 +27,28 @@ namespace LuckyStrikeCleanUp
             _filteredEntries = new ObservableCollection<RemnantIgnoreEntry>();
             IgnoreListBox.ItemsSource = _filteredEntries;
 
+            ApplyLocalization();
             ApplyFilter();
             UpdateSummary();
+        }
+
+        private void ApplyLocalization()
+        {
+            Title = AppLang.T("Hariç Tutulanlar - Kalıntı Tarama İstisnaları", "Ignore List - Remnant Scan Exclusions");
+            TxtTitleMain.Text = AppLang.T("Hariç Tutulanlar", "Ignore List");
+            TxtTitleSub.Text = AppLang.T("Tarama Dışı Bırakılan Öğeler", "Excluded from Remnant Scans");
+            BtnSelectAll.Content = AppLang.T("Tümü", "All");
+            BtnDeselectAll.Content = AppLang.T("Seçimi Kaldır", "Clear Selection");
+            TxtSearchPlaceholder.Text = AppLang.T("🔍 İsim veya yol ara...", "🔍 Search name or path...");
+            TxtEmptyState.Text = AppLang.T(
+                "Hariç tutulanlar listesi şu an boş.\nKalıntı taraması ekranından istediğiniz öğeleri 🚫 butonuyla buraya ekleyebilirsiniz.",
+                "Ignore list is currently empty.\nClick 🚫 on any item in Remnant Cleaner to exclude it from future scans.");
+            TxtFooterHint.Text = AppLang.T(
+                "Listeden kaldırılan öğeler bir sonraki kalıntı taramasında tekrar görünür.",
+                "Items removed here will appear again in the next remnant scan.");
+            BtnRemoveSelected.Content = AppLang.T("✕ Seçilenleri Kaldır", "✕ Remove Selected");
+            BtnClearAll.Content = AppLang.T("🧹 Listeyi Boşalt", "🧹 Clear List");
+            BtnCloseDlg.Content = AppLang.T("Kapat", "Close");
         }
 
         private void ApplyFilter()
@@ -48,14 +68,14 @@ namespace LuckyStrikeCleanUp
                 _filteredEntries.Add(entry);
             }
 
-            TxtTotalCount.Text = string.Format("{0} öğe tarama dışı", _allEntries.Count);
+            TxtTotalCount.Text = string.Format(AppLang.T("{0} öğe tarama dışı", "{0} items excluded"), _allEntries.Count);
             TxtEmptyState.Visibility = _filteredEntries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void UpdateSummary()
         {
             int selectedCount = _allEntries.Count(e => e.IsSelected);
-            TxtSelectedSummary.Text = string.Format("Seçili: {0} öğe", selectedCount);
+            TxtSelectedSummary.Text = string.Format(AppLang.T("Seçili: {0} öğe", "Selected: {0} items"), selectedCount);
             BtnRemoveSelected.IsEnabled = selectedCount > 0;
             BtnClearAll.IsEnabled = _allEntries.Count > 0;
         }

@@ -4,19 +4,31 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 
 namespace LuckyStrikeCleanUp
 {
     public partial class MainWindow : Window
     {
+        private const int WM_QUERYENDSESSION = 0x0011;
+        private const int WM_ENDSESSION = 0x0016;
+        private const uint MSGFLT_ALLOW = 1;
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool ChangeWindowMessageFilterEx(IntPtr hWnd, uint message, uint action, IntPtr pChangeFilterStruct);
+
         private readonly CleanUpEngine _engine;
         private CancellationTokenSource _cts;
         private bool _isBusy = false;
+        private bool _isForceShuttingDown = false;
+        private HwndSource _hwndSource;
+        private UpdateCheckResult _availableUpdate;
         public ObservableCollection<CleanStepItem> Steps { get; set; }
 
         public MainWindow()
@@ -26,200 +38,218 @@ namespace LuckyStrikeCleanUp
 
             _engine = new CleanUpEngine();
 
-            InitializeSteps();
+            Steps = new ObservableCollection<CleanStepItem>(CleanUpEngine.CreateDefaultSteps());
             bool loadedSavedPrefs = _engine.LoadStepPreferences(Steps);
+            CleanUpEngine.SortSteps(Steps);
             StepsListControl.ItemsSource = Steps;
 
-            CheckAdminPrivileges();
-            WireEngineCallbacks();
-            UpdateSelectedStepsCount();
+            AppLang.LanguageChanged += OnLanguageChanged;
 
-            AppendConsoleLine("CoreCare hazır.");
+            WireEngineCallbacks();
+            ApplyLocalization();
+
+            AppendConsoleLine(AppLang.T("CoreCare hazır.", "CoreCare ready."));
             if (loadedSavedPrefs)
             {
-                AppendConsoleLine(string.Format("{0} temizlik modülü yüklendi (son kayıtlı tercihleriniz geri yüklendi: {1}/{0} seçili).\n",
+                AppendConsoleLine(string.Format(AppLang.T(
+                    "{0} temizlik modülü yüklendi (son kayıtlı tercihleriniz geri yüklendi: {1}/{0} seçili).\n",
+                    "Loaded {0} cleanup modules (restored saved preferences: {1}/{0} selected).\n"),
                     Steps.Count, Steps.Count(s => s.IsSelected)));
             }
             else
             {
-                AppendConsoleLine(string.Format("{0} temizlik modülü yüklendi ({1} varsayılan önerilen seçili). İşlem başlatabilir veya araçları açabilirsiniz.\n",
+                AppendConsoleLine(string.Format(AppLang.T(
+                    "{0} temizlik modülü yüklendi ({1} varsayılan önerilen seçili). İşlem başlatabilir veya araçları açabilirsiniz.\n",
+                    "Loaded {0} cleanup modules ({1} recommended defaults selected). Ready to clean or open tools.\n"),
                     Steps.Count, Steps.Count(s => s.IsDefaultSelected)));
+            }
+
+            CheckForUpdatesSilentlyAsync();
+        }
+
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            try
+            {
+                var helper = new WindowInteropHelper(this);
+                IntPtr hwnd = helper.Handle;
+                if (hwnd != IntPtr.Zero)
+                {
+                    // UIPI bypass so non-elevated MSI / Restart Manager can send shutdown messages cleanly
+                    ChangeWindowMessageFilterEx(hwnd, WM_QUERYENDSESSION, MSGFLT_ALLOW, IntPtr.Zero);
+                    ChangeWindowMessageFilterEx(hwnd, WM_ENDSESSION, MSGFLT_ALLOW, IntPtr.Zero);
+                    _hwndSource = HwndSource.FromHwnd(hwnd);
+                    if (_hwndSource != null)
+                        _hwndSource.AddHook(WndProc);
+                }
+            }
+            catch { }
+        }
+
+        private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == WM_QUERYENDSESSION)
+            {
+                handled = true;
+                return new IntPtr(1);
+            }
+            if (msg == WM_ENDSESSION)
+            {
+                if (wParam != IntPtr.Zero)
+                {
+                    handled = true;
+                    ForceShutdownForInstaller();
+                }
+                return IntPtr.Zero;
+            }
+            return IntPtr.Zero;
+        }
+
+        public void ForceShutdownForInstaller()
+        {
+            _isForceShuttingDown = true;
+            try
+            {
+                if (_cts != null && !_cts.IsCancellationRequested)
+                    _cts.Cancel();
+            }
+            catch { }
+
+            try
+            {
+                if (Application.Current != null)
+                    Application.Current.Shutdown();
+            }
+            catch { }
+        }
+
+        private void OnLanguageChanged()
+        {
+            Dispatcher.BeginInvoke(new Action(delegate
+            {
+                ApplyLocalization();
+            }));
+        }
+
+        private void ApplyLocalization()
+        {
+            TxtTitleTagline.Text = AppLang.T(
+                "Windows sisteminizi arındırır ve hızlandırır",
+                "Keeps your Windows system clean and fast");
+            BtnLangToggle.Content = AppLang.IsEnglish ? "🌐 EN" : "🌐 TR";
+            BtnLangToggle.ToolTip = AppLang.T("Dili değiştir (TR / EN)", "Switch language (TR / EN)");
+
+            if (_availableUpdate != null && !string.IsNullOrEmpty(_availableUpdate.LatestVersion))
+            {
+                TxtUpdateBadge.Text = string.Format(
+                    AppLang.T("✨ v{0} Mevcut", "✨ v{0} Available"),
+                    _availableUpdate.LatestVersion);
+                BtnUpdateAvailable.ToolTip = AppLang.T(
+                    "GitHub'da yeni sürüm sayfasını aç",
+                    "Open new release page on GitHub");
+            }
+
+            TxtSectionTitle.Text = AppLang.T("Sistem Bakımı", "System Maintenance");
+            TxtScheduleLabel.Text = AppLang.T("Otomatik Bakım", "Auto Maintenance");
+            BtnSchedule.ToolTip = AppLang.T(
+                "Windows Görev Zamanlayıcı ile periyodik sessiz bakım ayarlayın",
+                "Configure periodic silent maintenance with Windows Task Scheduler");
+
+            TxtRestorePointLabel.Text = AppLang.T("Geri Yükleme", "Restore Point");
+            BtnRestorePoint.ToolTip = AppLang.T(
+                "Windows Sistem Geri Yükleme Noktası oluşturur",
+                "Create a Windows System Restore Point");
+
+            BtnRestartPC.Content = AppLang.T("🔄 Yeniden Başlat", "🔄 Restart PC");
+            BtnRestartPC.ToolTip = AppLang.T("Bilgisayarı yeniden başlat", "Restart computer");
+            BtnShutdownPC.Content = AppLang.T("⚡ Kapat", "⚡ Shut Down");
+            BtnShutdownPC.ToolTip = AppLang.T("Bilgisayarı kapat", "Shut down computer");
+            BtnRelaunchAdmin.Content = AppLang.T("Yönetici Başlat", "Run as Admin");
+
+            TxtStartCleanup.Text = AppLang.T("Temizliği Başlat", "Start Cleanup");
+            BtnStartCleanup.ToolTip = AppLang.T("Seçili temizlik modüllerini çalıştırır", "Run selected cleanup modules");
+            TxtStopCleanup.Text = AppLang.T("Durdur", "Stop");
+            BtnStopCleanup.ToolTip = AppLang.T("Devam eden işlemi durdurur", "Stop the current operation");
+            TxtAnalyze.Text = AppLang.T("Analiz Et", "Analyze");
+            BtnAnalyze.ToolTip = AppLang.T(
+                "Dosyaları silmeden önce tahmini kazanılacak alanı analiz eder (Salt Okunur)",
+                "Scan estimated reclaimable space without deleting files (Read-Only)");
+            TxtPurgeRam.Text = AppLang.T("RAM Boşalt", "Purge RAM");
+            BtnPurgeRam.ToolTip = AppLang.T(
+                "Yalnızca Windows Standby (önbelleğe alınmış) RAM belleğini tek tıkla boşaltır",
+                "Flush only Windows Standby cached RAM with one click");
+            TxtWindowsDebloat.Text = AppLang.T("Windows Arındır", "Debloat & Startup");
+            BtnWindowsDebloat.ToolTip = AppLang.T(
+                "Windows Arındırma: Telemetri, Bing, Copilot, Başlangıç uygulamaları ve gereksiz özellikleri yönetin",
+                "Windows Debloat: Manage Telemetry, Bing, Copilot, Startup items, and preinstalled apps");
+            TxtRemnantCleaner.Text = AppLang.T("Kalıntı Temizleyici", "Remnant Cleaner");
+            BtnRemnantCleaner.ToolTip = AppLang.T(
+                "Kaldırılmış program ve oyunların klasör, cache ve Registry kalıntılarını tarar",
+                "Scan folders, caches, and Registry remnants left behind by uninstalled apps/games");
+            TxtWinget.Text = AppLang.T("Programları Güncelle", "Update Apps");
+            BtnWinget.ToolTip = AppLang.T(
+                "Kurulu programları Microsoft Winget ile günceller",
+                "Upgrade installed software using Microsoft Winget");
+
+            TxtModulesHeader.Text = AppLang.T("Temizlik Modülleri", "Cleanup Modules");
+            BtnSelectAll.Content = AppLang.T("Tümü", "All");
+            BtnDeselectAll.Content = AppLang.T("Kaldır", "None");
+            BtnSelectDefault.Content = AppLang.T("Varsayılan", "Defaults");
+            BtnSelectDefault.ToolTip = AppLang.T("Önerilen varsayılan seçimleri geri yükler", "Restore recommended default selections");
+
+            TxtProgressHeader.Text = AppLang.T("İlerleme", "Progress");
+            TxtConsoleHeader.Text = AppLang.T("İşlem Konsolu", "Console Output");
+            BtnOpenLog.Content = AppLang.T("📁 Log", "📁 Logs");
+            BtnCopyLogs.ToolTip = AppLang.T("Konsolu kopyala", "Copy console output");
+            BtnClearConsole.ToolTip = AppLang.T("Konsolu temizle", "Clear console output");
+
+            if (!_isBusy)
+            {
+                TxtCurrentStep.Text = AppLang.T("Başlatılmaya hazır.", "Ready to start.");
+                TxtStatusSummary.Text = AppLang.T("Hazır.", "Ready.");
+            }
+
+            CheckAdminPrivileges();
+
+            if (Steps != null)
+            {
+                foreach (var s in Steps)
+                    s.RefreshLocalizedTexts();
+                CleanUpEngine.SortSteps(Steps);
+            }
+            UpdateSelectedStepsCount();
+        }
+
+        private async void CheckForUpdatesSilentlyAsync()
+        {
+            try
+            {
+                var result = await UpdateChecker.CheckForUpdateAsync();
+                if (result != null && result.HasUpdate)
+                {
+                    _availableUpdate = result;
+                    TxtUpdateBadge.Text = string.Format(
+                        AppLang.T("✨ v{0} Mevcut", "✨ v{0} Available"),
+                        result.LatestVersion);
+                    BtnUpdateAvailable.Visibility = Visibility.Visible;
+                }
+            }
+            catch { }
+        }
+
+        private void BtnUpdateAvailable_Click(object sender, RoutedEventArgs e)
+        {
+            if (_availableUpdate != null && !string.IsNullOrEmpty(_availableUpdate.ReleaseUrl))
+            {
+                try { Process.Start(_availableUpdate.ReleaseUrl); }
+                catch { }
             }
         }
 
-        private void InitializeSteps()
+        private void BtnLangToggle_Click(object sender, RoutedEventArgs e)
         {
-            Steps = new ObservableCollection<CleanStepItem>
-            {
-                // --- ÖNERİLEN RUTİN BAKIM (Varsayılan Seçili: 1 - 14) ---
-                new CleanStepItem
-                {
-                    Id = 1, Key = "StandbyRam",
-                    Title = "RAM Standby Önbelleğini Boşalt",
-                    Description = @"Yalnızca beklemedeki (Standby) RAM önbelleğini temizler; aktif uygulamalara dokunmaz",
-                    DetailedTooltip = "Yalnızca Windows Standby (önbelleğe alınmış, işi bitmiş) RAM listesini serbest bırakır.\nÇalışan oyun/uygulamaların aktif çalışma kümelerine (Working Set) ve pagefile'a kesinlikle dokunmaz; anlık takılma veya gereksiz disk yazımı oluşturmaz.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-                new CleanStepItem
-                {
-                    Id = 2, Key = "TempFolders",
-                    Title = "Windows ve Kullanıcı Temp Klasörleri",
-                    Description = @"C:\Windows\Temp ve %temp% geçici kurulum/çalışma dosyaları",
-                    DetailedTooltip = "Programların ve Windows'un geride bıraktığı geçici kurulum ve çalışma dosyalarını temizler.\nAktif kullanılan kilitli dosyalar güvenle atlanır.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-                new CleanStepItem
-                {
-                    Id = 3, Key = "WindowsUpdate",
-                    Title = "Windows Update Ön Bellek Dosyaları",
-                    Description = @"SoftwareDistribution\Download (aktif servisler kontrollü yenilenir)",
-                    DetailedTooltip = "Kurulmuş eski Windows güncellemelerinin indirme önbelleğini temizler.\nYalnızca aktif olan güncelleme servisleri geçici durdurulup işlem sonunda tekrar açılır.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-                new CleanStepItem
-                {
-                    Id = 4, Key = "DeliveryOpt",
-                    Title = "Teslim İyileştirme (Delivery Opt.)",
-                    Description = @"Windows Update P2P indirme önbelleği",
-                    DetailedTooltip = "Windows Update ve Microsoft Store'un P2P teslim önbelleğinde biriken büyük paketleri temizler.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-                new CleanStepItem
-                {
-                    Id = 5, Key = "RecycleBin",
-                    Title = "Tüm Disklerdeki Geri Dönüşüm Kutuları",
-                    Description = @"Tüm bağlı sürücülerdeki silinmiş çöp kutusu verileri",
-                    DetailedTooltip = "Sistemdeki tüm sabit ve çıkarılabilir sürücülerin Geri Dönüşüm Kutularını kalıcı olarak boşaltır.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-                new CleanStepItem
-                {
-                    Id = 6, Key = "ErrorReports",
-                    Title = "Hata Raporları & Bellek Dökümleri",
-                    Description = @"MEMORY.DMP, Minidump, CrashDumps ve WER hata günlükleri",
-                    DetailedTooltip = "Eski uygulama çökmeleri ve mavi ekranlardan kalan büyük bellek dökümlerini (CrashDumps, Minidump, WER) temizler.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-                new CleanStepItem
-                {
-                    Id = 7, Key = "GpuShaderCache",
-                    Title = "DirectX ve GPU Shader Ön Belleği",
-                    Description = @"NVIDIA (DXCache/ota-artifacts), AMD, Intel ve DirectX önbellekleri",
-                    DetailedTooltip = "Eski GPU sürücü indirme paketleri (NVIDIA ota-artifacts) ve DirectX/Shader önbelleklerini temizler.\nNVIDIA UpdateFramework çekirdek yapılandırmasına dokunulmaz.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-                new CleanStepItem
-                {
-                    Id = 8, Key = "BrowserCaches",
-                    Title = "Web Tarayıcı Önbellekleri",
-                    Description = @"Chrome, Edge, Brave, Firefox, Opera, WebView2 (Şifreler korunur)",
-                    DetailedTooltip = "Tarayıcıların yalnızca geçici web ve medya önbelleklerini siler.\nKayıtlı şifreler, yer imleri, eklentiler ve oturumlar kesinlikle korunur.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-                new CleanStepItem
-                {
-                    Id = 9, Key = "ThumbIconCache",
-                    Title = "Küçük Resim ve Simge Ön Belleği",
-                    Description = @"IconCache ve thumbcache dosyalarını yeniler (Explorer kısa süre tazelenir)",
-                    DetailedTooltip = "Bozuk veya şişmiş küçük resim ve uygulama simgesi önbelleklerini sıfırlar.\nDosya kilitlerini açmak için Windows Gezgini birkaç saniyeliğine yenilenir.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-                new CleanStepItem
-                {
-                    Id = 10, Key = "ExplorerMru",
-                    Title = "Dosya Gezgini Geçmişi & Çalıştır MRU",
-                    Description = @"Hızlı Erişim son kullanılan kısayolları ve Win+R geçmişini temizler",
-                    DetailedTooltip = "Son açılan dosya kısayollarını (Recent) ve Çalıştır (Win+R) komut geçmişini temizler.\nGerçek dosyalarınıza kesinlikle dokunulmaz.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-                new CleanStepItem
-                {
-                    Id = 11, Key = "SearchHistory",
-                    Title = "Windows Arama Geçmişi (Başlat & Gezgin)",
-                    Description = @"Cihaz arama geçmişini, Başlat arama önbelleğini ve Gezgin arama kayıtlarını siler",
-                    DetailedTooltip = "Dosya Gezgini arama/adres geçmişi (WordWheelQuery, TypedPaths) ile Başlat/Görev Çubuğu cihaz arama geçmişi kayıtlarını temizler.\nUygulama ve Ayarlar arama dizinlerine (AppsIndex/settings.db) dokunmaz.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-                new CleanStepItem
-                {
-                    Id = 12, Key = "EventLogs",
-                    Title = "Windows Olay Günlükleri (Hızlı Motor)",
-                    Description = @"Sistem, uygulama ve güvenlik olay günlükleri (.NET API)",
-                    DetailedTooltip = "Windows Olay Görüntüleyicisi (Event Viewer) altında biriken eski kayıtları hızlı yerel .NET motoruyla temizler.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-                new CleanStepItem
-                {
-                    Id = 13, Key = "DefenderHistory",
-                    Title = "Windows Defender Tarama Geçmişi",
-                    Description = @"Eski algılama ve tarama geçmişi kayıtlarını temizler",
-                    DetailedTooltip = "Windows Güvenliği altında biriken eski tarama sonuçlarını ve tehdit geçmişi kayıtlarını temizler.\nGerçek zamanlı korumayı etkilemez.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-                new CleanStepItem
-                {
-                    Id = 14, Key = "DnsCache",
-                    Title = "DNS Ön Belleği (DNS Cache)",
-                    Description = @"Eski alan adı çözümleme kayıtları temizlenir",
-                    DetailedTooltip = "Windows DNS çözümleyici önbelleğini sıfırlayarak güncel alan adı çözümlemesi sağlar.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-                new CleanStepItem
-                {
-                    Id = 15, Key = "ArpNetCache",
-                    Title = "ARP Tablosu ve Ağ Ön Belleği",
-                    Description = @"Adres çözümleme tablosu ve NetBIOS ön belleğini tazeler",
-                    DetailedTooltip = "Yerel ağ ARP ve NetBIOS ad önbelleğini tazeleyerek eski ağ eşleşmelerini temizler.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
-                },
-
-                // --- TERCİHE BAĞLI & DİKKAT (Varsayılan Kapalı: 16 - 18) ---
-                new CleanStepItem
-                {
-                    Id = 16, Key = "Prefetch",
-                    Title = "Windows Prefetch Ön Belleği",
-                    Description = @"C:\Windows\Prefetch uygulama başlatma önbelleğini temizler",
-                    WarningNote = "Silinince sık kullanılan uygulamaların ilk açılışı geçici olarak yavaşlayabilir.",
-                    DetailedTooltip = "TERCİHE BAĞLI: Windows, uygulamaları daha hızlı başlatmak için Prefetch önbelleği tutar.\nTemizlendiğinde Windows önbelleği yeniden oluştururken birkaç açılışta geçici yavaşlama olabilir.",
-                    Recommendation = StepRecommendation.Optional,
-                    IsSelected = false, IsDefaultSelected = false
-                },
-                new CleanStepItem
-                {
-                    Id = 17, Key = "DismWinSxS",
-                    Title = "DISM Bileşen Deposu Temizliği (WinSxS)",
-                    Description = @"Eski Windows güncelleme ve bileşen kopyalarını sıkıştırıp temizler",
-                    WarningNote = "⚠ 2–5 dk sürebilir; eski Windows güncellemelerini kaldırma dosyalarını kalıcı siler (ayda bir önerilir).",
-                    DetailedTooltip = "DİKKAT (DERİN BAKIM): DISM /StartComponentCleanup çalıştırır.\nSistem hızına göre 2–5 dakika sürebilir ve eski Windows güncellemelerini geri alma paketlerini kalıcı olarak kaldırır. Ayda bir kez önerilir.",
-                    Recommendation = StepRecommendation.Caution,
-                    IsSelected = false, IsDefaultSelected = false
-                },
-                new CleanStepItem
-                {
-                    Id = 18, Key = "WindowsOld",
-                    Title = "Eski Windows Sürüm Kalıntıları",
-                    Description = @"C:\Windows.old, $Windows.~BT, $Windows.~WS ve $GetCurrent klasörleri",
-                    WarningNote = "⚠ Silinirse önceki Windows sürümüne geri dönme (Rollback) seçeneği kalıcı olarak kaldırılır.",
-                    DetailedTooltip = "DİKKAT: Büyük Windows yükseltmesi sonrası kalan Windows.old klasörünü temizleyerek 15–25 GB alan kazandırır.\nAncak silindikten sonra önceki Windows sürümüne geri dönemezsiniz; güncel sisteminiz sorunsuzsa seçin.",
-                    Recommendation = StepRecommendation.Caution,
-                    IsSelected = false, IsDefaultSelected = false
-                }
-            };
+            AppLang.ToggleLanguage();
         }
 
         private void CheckAdminPrivileges()
@@ -227,7 +257,7 @@ namespace LuckyStrikeCleanUp
             bool isAdmin = CleanUpEngine.IsAdministrator();
             if (isAdmin)
             {
-                TxtAdminStatus.Text = "Yönetici";
+                TxtAdminStatus.Text = AppLang.T("Yönetici", "Administrator");
                 TxtAdminStatus.Foreground = new SolidColorBrush(Color.FromRgb(0, 230, 118));
                 TxtAdminIcon.Foreground = new SolidColorBrush(Color.FromRgb(0, 230, 118));
                 AdminBadgeBorder.Background = new SolidColorBrush(Color.FromArgb(40, 0, 230, 118));
@@ -236,7 +266,7 @@ namespace LuckyStrikeCleanUp
             }
             else
             {
-                TxtAdminStatus.Text = "Normal Yetki";
+                TxtAdminStatus.Text = AppLang.T("Normal Yetki", "Standard User");
                 TxtAdminStatus.Foreground = new SolidColorBrush(Color.FromRgb(255, 171, 0));
                 TxtAdminIcon.Foreground = new SolidColorBrush(Color.FromRgb(255, 171, 0));
                 AdminBadgeBorder.Background = new SolidColorBrush(Color.FromArgb(40, 255, 171, 0));
@@ -278,7 +308,9 @@ namespace LuckyStrikeCleanUp
         {
             if (!Steps.Any(s => s.IsSelected))
             {
-                AppDialog.ShowInfo(this, "Modül Seçilmedi", "Temizliği başlatmak için en az bir temizlik modülü seçin.");
+                AppDialog.ShowInfo(this,
+                    AppLang.T("Modül Seçilmedi", "No Modules Selected"),
+                    AppLang.T("Temizliği başlatmak için en az bir temizlik modülü seçin.", "Please select at least one cleanup module to start."));
                 return;
             }
 
@@ -289,7 +321,7 @@ namespace LuckyStrikeCleanUp
             SetStepsSelectionEnabled(false);
             FreedDiskBadge.Visibility = Visibility.Collapsed;
 
-            TxtStatusSummary.Text = "Temizlik işlemleri devam ediyor...";
+            TxtStatusSummary.Text = AppLang.T("Temizlik işlemleri devam ediyor...", "Cleanup in progress...");
             MainProgressBar.Value = 0;
             TxtProgressPercent.Text = "0%";
 
@@ -309,30 +341,33 @@ namespace LuckyStrikeCleanUp
                 if (_cts.IsCancellationRequested)
                 {
                     TxtStatusSummary.Text = string.IsNullOrEmpty(freedSpace)
-                        ? "Temizlik kullanıcı tarafından durduruldu."
-                        : string.Format("Temizlik durduruldu — şu ana kadar: {0}", freedSpace);
+                        ? AppLang.T("Temizlik kullanıcı tarafından durduruldu.", "Cleanup stopped by user.")
+                        : string.Format(AppLang.T("Temizlik durduruldu — şu ana kadar: {0}", "Cleanup stopped — so far: {0}"), freedSpace);
                     AppSound.Play(AppSoundKind.Warning);
                 }
                 else
                 {
                     if (!string.IsNullOrEmpty(freedSpace))
                     {
-                        TxtFreedDisk.Text = string.Format("Kazanılan: {0}", freedSpace);
+                        TxtFreedDisk.Text = string.Format(AppLang.T("Kazanılan: {0}", "Freed: {0}"), freedSpace);
                         FreedDiskBadge.Visibility = Visibility.Visible;
-                        TxtStatusSummary.Text = string.Format("Temizlik tamamlandı — {0}", freedSpace);
+                        TxtStatusSummary.Text = string.Format(AppLang.T("Temizlik tamamlandı — {0}", "Cleanup completed — {0}"), freedSpace);
                     }
                     else
                     {
-                        TxtStatusSummary.Text = "Temizlik tamamlandı.";
+                        TxtStatusSummary.Text = AppLang.T("Temizlik tamamlandı.", "Cleanup completed.");
                     }
                     AppSound.Play(AppSoundKind.Success);
                 }
             }
             catch (Exception ex)
             {
-                AppendConsoleLine(string.Format("[HATA] Beklenmeyen hata: {0}", ex.Message));
-                TxtStatusSummary.Text = "İşlem sırasında hata meydana geldi.";
-                AppDialog.ShowError(this, "Temizlik Hatası", "Temizlik sırasında beklenmeyen bir hata oluştu.", ex.Message);
+                AppendConsoleLine(string.Format("[ERROR] {0}", ex.Message));
+                TxtStatusSummary.Text = AppLang.T("İşlem sırasında hata meydana geldi.", "An error occurred during cleanup.");
+                AppDialog.ShowError(this,
+                    AppLang.T("Temizlik Hatası", "Cleanup Error"),
+                    AppLang.T("Temizlik sırasında beklenmeyen bir hata oluştu.", "An unexpected error occurred during cleanup."),
+                    ex.Message);
             }
             finally
             {
@@ -349,13 +384,109 @@ namespace LuckyStrikeCleanUp
             }
         }
 
+        private async void BtnAnalyze_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            await RunDryRunAnalysisAsync();
+        }
+
+        public async Task RunDryRunAnalysisAsync()
+        {
+            if (_isBusy) return;
+
+            _isBusy = true;
+            BtnStartCleanup.Visibility = Visibility.Collapsed;
+            BtnStopCleanup.Visibility = Visibility.Visible;
+            SetToolsEnabled(false);
+            SetStepsSelectionEnabled(false);
+
+            TxtStatusSummary.Text = AppLang.T(
+                "Ön analiz (Dry-Run) çalıştırılıyor — hiçbir dosya silinmeyecek...",
+                "Running Dry-Run analysis — read-only scan, nothing will be deleted...");
+            MainProgressBar.Value = 0;
+            TxtProgressPercent.Text = "0%";
+
+            foreach (var step in Steps)
+            {
+                step.ClearAnalysis();
+            }
+
+            _cts = new CancellationTokenSource();
+
+            try
+            {
+                var stepsList = new List<CleanStepItem>(Steps);
+                AnalysisSummary summary = await _engine.AnalyzeStepsAsync(stepsList, _cts.Token);
+
+                if (summary.WasCancelled || _cts.IsCancellationRequested)
+                {
+                    TxtStatusSummary.Text = AppLang.T("Ön analiz kullanıcı tarafından durduruldu.", "Dry-run analysis cancelled by user.");
+                    AppSound.Play(AppSoundKind.Warning);
+                }
+                else
+                {
+                    string diskStr = CleanUpEngine.FormatBytes(summary.TotalDiskBytes);
+                    string ramStr = CleanUpEngine.FormatBytes(summary.StandbyRamBytes);
+
+                    TxtFreedDisk.Text = summary.StandbyRamBytes > 0
+                        ? string.Format(AppLang.T("Tahmini: ~{0} | RAM: ~{1}", "Est: ~{0} | RAM: ~{1}"), diskStr, ramStr)
+                        : string.Format(AppLang.T("Tahmini: ~{0} ({1:N0} dosya)", "Est: ~{0} ({1:N0} files)"), diskStr, summary.TotalFileCount);
+                    FreedDiskBadge.Visibility = Visibility.Visible;
+
+                    TxtStatusSummary.Text = string.Format(AppLang.T(
+                        "Analiz tamamlandı (salt okunur) — Seçili modüllerde ~{0} ({1:N0} dosya) + ~{2} Standby RAM",
+                        "Analysis completed (read-only) — Selected modules: ~{0} ({1:N0} files) + ~{2} Standby RAM"),
+                        diskStr, summary.TotalFileCount, ramStr);
+                    AppSound.Play(AppSoundKind.Info);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppendConsoleLine("[ERROR] Dry-run error: " + ex.Message);
+                TxtStatusSummary.Text = AppLang.T("Ön analiz sırasında hata oluştu.", "Error during dry-run analysis.");
+            }
+            finally
+            {
+                _isBusy = false;
+                BtnStartCleanup.Visibility = Visibility.Visible;
+                BtnStopCleanup.Visibility = Visibility.Collapsed;
+                SetToolsEnabled(true);
+                SetStepsSelectionEnabled(true);
+                if (_cts != null)
+                {
+                    _cts.Dispose();
+                    _cts = null;
+                }
+            }
+        }
+
+        private void BtnSchedule_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            try
+            {
+                var dlg = new ScheduleWindow(_engine);
+                dlg.Owner = this;
+                dlg.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                AppDialog.ShowError(this,
+                    AppLang.T("Pencere Hatası", "Window Error"),
+                    AppLang.T("Otomatik Bakım penceresi açılırken hata oluştu.", "Could not open Scheduled Maintenance window."),
+                    ex.Message);
+            }
+        }
+
         private void SetToolsEnabled(bool enabled)
         {
+            BtnAnalyze.IsEnabled = enabled;
             BtnPurgeRam.IsEnabled = enabled;
             BtnWindowsDebloat.IsEnabled = enabled;
             BtnRemnantCleaner.IsEnabled = enabled;
             BtnWinget.IsEnabled = enabled;
             BtnRestorePoint.IsEnabled = enabled;
+            BtnSchedule.IsEnabled = enabled;
         }
 
         private async void BtnPurgeRam_Click(object sender, RoutedEventArgs e)
@@ -364,7 +495,7 @@ namespace LuckyStrikeCleanUp
             _isBusy = true;
             BtnStartCleanup.IsEnabled = false;
             SetToolsEnabled(false);
-            TxtStatusSummary.Text = "RAM Standby önbelleği boşaltılıyor...";
+            TxtStatusSummary.Text = AppLang.T("RAM Standby önbelleği boşaltılıyor...", "Purging Standby RAM cache...");
 
             try
             {
@@ -373,21 +504,21 @@ namespace LuckyStrikeCleanUp
                 {
                     TxtStatusSummary.Text = res.Message;
                     TxtFreedDisk.Text = res.FreedBytes > 0
-                        ? string.Format("RAM: {0} boşaltıldı", CleanUpEngine.FormatBytes(res.FreedBytes))
-                        : "RAM: Standby temizlendi";
+                        ? string.Format(AppLang.T("RAM: {0} boşaltıldı", "RAM: {0} purged"), CleanUpEngine.FormatBytes(res.FreedBytes))
+                        : AppLang.T("RAM: Standby temizlendi", "RAM: Standby cleared");
                     FreedDiskBadge.Visibility = Visibility.Visible;
                     AppSound.Play(AppSoundKind.Success);
                 }
                 else
                 {
                     TxtStatusSummary.Text = res.Message;
-                    AppDialog.ShowWarning(this, "RAM Boşaltılamadı", res.Message);
+                    AppDialog.ShowWarning(this, AppLang.T("RAM Boşaltılamadı", "RAM Purge Failed"), res.Message);
                 }
             }
             catch (Exception ex)
             {
-                AppendConsoleLine("[HATA] RAM boşaltma hatası: " + ex.Message);
-                AppDialog.ShowError(this, "RAM Boşaltma Hatası", "Standby RAM boşaltılırken hata oluştu.", ex.Message);
+                AppendConsoleLine("[ERROR] RAM purge error: " + ex.Message);
+                AppDialog.ShowError(this, AppLang.T("RAM Boşaltma Hatası", "RAM Purge Error"), AppLang.T("Standby RAM boşaltılırken hata oluştu.", "Error while purging Standby RAM."), ex.Message);
             }
             finally
             {
@@ -409,7 +540,7 @@ namespace LuckyStrikeCleanUp
         {
             if (Steps == null || TxtSelectedStepsCount == null) return;
             int selected = Steps.Count(s => s.IsSelected);
-            TxtSelectedStepsCount.Text = string.Format("{0}/{1} seçili", selected, Steps.Count);
+            TxtSelectedStepsCount.Text = string.Format(AppLang.T("{0}/{1} seçili", "{0}/{1} selected"), selected, Steps.Count);
         }
 
         private void StepCheckBox_Click(object sender, RoutedEventArgs e)
@@ -630,12 +761,14 @@ namespace LuckyStrikeCleanUp
         private void BtnSelectAll_Click(object sender, RoutedEventArgs e)
         {
             foreach (var s in Steps) s.IsSelected = true;
+            CleanUpEngine.SortSteps(Steps);
             UpdateSelectedStepsCount();
             _engine.SaveStepPreferences(Steps);
         }
         private void BtnDeselectAll_Click(object sender, RoutedEventArgs e)
         {
             foreach (var s in Steps) s.IsSelected = false;
+            CleanUpEngine.SortSteps(Steps);
             UpdateSelectedStepsCount();
             _engine.SaveStepPreferences(Steps);
         }
@@ -643,9 +776,10 @@ namespace LuckyStrikeCleanUp
         {
             foreach (var s in Steps)
                 s.IsSelected = s.IsDefaultSelected;
+            CleanUpEngine.SortSteps(Steps);
             UpdateSelectedStepsCount();
             _engine.ResetStepPreferences();
-            TxtStatusSummary.Text = "Varsayılan önerilen modül seçimleri geri yüklendi.";
+            TxtStatusSummary.Text = AppLang.T("Varsayılan önerilen modül seçimleri geri yüklendi.", "Recommended default selections restored.");
         }
 
         private void BtnOpenLogFolder_Click(object sender, RoutedEventArgs e)
@@ -709,15 +843,27 @@ namespace LuckyStrikeCleanUp
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
-            if (_isBusy)
+            if (_isBusy && !_isForceShuttingDown)
             {
                 e.Cancel = true;
-                AppDialog.ShowWarning(this, "İşlem Devam Ediyor",
-                    "Arka planda sistem işlemi devam ederken uygulama kapatılamaz.",
-                    "Lütfen işlemin bitmesini bekleyin veya önce 'Durdur' butonuna basın.");
+                AppDialog.ShowWarning(this,
+                    AppLang.T("İşlem Devam Ediyor", "Operation In Progress"),
+                    AppLang.T("Arka planda sistem işlemi devam ederken uygulama kapatılamaz.", "Application cannot close while a background task is running."),
+                    AppLang.T("Lütfen işlemin bitmesini bekleyin veya önce 'Durdur' butonuna basın.", "Please wait for completion or press 'Stop' first."));
                 return;
             }
             base.OnClosing(e);
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            AppLang.LanguageChanged -= OnLanguageChanged;
+            if (_hwndSource != null)
+            {
+                try { _hwndSource.RemoveHook(WndProc); } catch { }
+                _hwndSource = null;
+            }
+            base.OnClosed(e);
         }
 
         private void BtnMinimize_Click(object sender, RoutedEventArgs e) { WindowState = WindowState.Minimized; }

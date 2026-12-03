@@ -245,12 +245,12 @@
 
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="✨" Foreground="#00D2FF" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Windows Arındırma" Foreground="White" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtTitleDebloat" Text="Windows Arındırma" Foreground="White" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Border x:Name="AdminWarningBadge" Visibility="Collapsed" Background="#3B2710" BorderBrush="#FFAB00" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,10,0">
-                            <TextBlock Text="⚠ Yönetici Değil" Foreground="#FFAB00" FontSize="10.5" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="TxtAdminWarning" Text="⚠ Yönetici Değil" Foreground="#FFAB00" FontSize="10.5" FontWeight="SemiBold"/>
                         </Border>
                         <Button x:Name="BtnMaximize" Click="BtnMaximize_Click" Width="34" Height="28" Background="Transparent" BorderThickness="0" Foreground="#9AA0B4" FontSize="13" Content="🗖" Cursor="Hand"/>
                         <Button x:Name="BtnTitleClose" Click="BtnClose_Click" Width="34" Height="28" Background="Transparent" BorderThickness="0" Foreground="#FF5252" FontSize="15" FontWeight="Bold" Content="✕" Cursor="Hand"/>
@@ -270,7 +270,7 @@
                     <WrapPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
                         <Button x:Name="BtnTabTweaks" Click="BtnTab_Click" Tag="Tweaks" Style="{StaticResource TabBtnStyle}" Margin="0,0,6,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="⚙️ Sistem Ayarları" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtTabTweaksLabel" Text="⚙️ Sistem Ayarları" VerticalAlignment="Center"/>
                                 <Border Background="#101320" CornerRadius="8" Padding="6,1" Margin="7,0,0,0">
                                     <TextBlock x:Name="TxtTabTweaksCount" Text="0/0" Foreground="#00D2FF" FontSize="10.5" FontWeight="Bold"/>
                                 </Border>
@@ -279,16 +279,25 @@
 
                         <Button x:Name="BtnTabApps" Click="BtnTab_Click" Tag="Apps" Style="{StaticResource TabBtnStyle}" Margin="0,0,6,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="📦 Uygulamalar" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtTabAppsLabel" Text="📦 Uygulamalar" VerticalAlignment="Center"/>
                                 <Border Background="#101320" CornerRadius="8" Padding="6,1" Margin="7,0,0,0">
                                     <TextBlock x:Name="TxtTabAppsCount" Text="..." Foreground="#00D2FF" FontSize="10.5" FontWeight="Bold"/>
                                 </Border>
                             </StackPanel>
                         </Button>
 
+                        <Button x:Name="BtnTabStartup" Click="BtnTab_Click" Tag="Startup" Style="{StaticResource TabBtnStyle}" Margin="0,0,6,2">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="TxtTabStartupLabel" Text="⚡ Başlangıç" VerticalAlignment="Center"/>
+                                <Border Background="#101320" CornerRadius="8" Padding="6,1" Margin="7,0,0,0">
+                                    <TextBlock x:Name="TxtTabStartupCount" Text="..." Foreground="#FFAB00" FontSize="10.5" FontWeight="Bold"/>
+                                </Border>
+                            </StackPanel>
+                        </Button>
+
                         <Button x:Name="BtnTabRestore" Click="BtnTab_Click" Tag="Restore" Style="{StaticResource TabBtnStyle}" Margin="0,0,0,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="↺ Geri Yükleme" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtTabRestoreLabel" Text="↺ Geri Yükleme" VerticalAlignment="Center"/>
                                 <Border Background="#101320" CornerRadius="8" Padding="6,1" Margin="7,0,0,0">
                                     <TextBlock x:Name="TxtTabBackupsCount" Text="0" Foreground="#00E676" FontSize="10.5" FontWeight="Bold"/>
                                 </Border>
@@ -298,7 +307,7 @@
 
                     <!-- Right: Clickable Risk Selector Pills (Click = Select unapplied of level, Click again = Deselect) -->
                     <WrapPanel x:Name="RiskTogglePanel" Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="Hızlı Seç:" Foreground="#7A839E" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,2"/>
+                        <TextBlock x:Name="TxtQuickSelectLabel" Text="Hızlı Seç:" Foreground="#7A839E" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,2"/>
                         <Button x:Name="BtnRiskRecommended" Click="BtnRiskToggle_Click" Tag="Recommended" Style="{StaticResource RiskPillBtnStyle}"
                                 Background="#133124" BorderBrush="#00E676" Foreground="#00E676" Content="✓ Önerilir" Margin="0,0,5,2"
                                 ToolTip="Tıklayın: Eksik 'Önerilir' ayarları seç / tekrar tıklayınca seçimi kaldır"/>
@@ -338,15 +347,15 @@
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,2"
                                             ToolTip="🟢 Yeşil: Bu arındırma ayarı zaten uygulanmış (kapatılmış) • 🟡 Sarı: Kısmen uygulanmış • 🔴 Kırmızı: Henüz uygulanmamış (Windows varsayılanı)">
                                     <Ellipse Width="8" Height="8" Fill="#00E676" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                    <TextBlock Text="Uygulandı" Foreground="#A5B0C9" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <TextBlock x:Name="TxtLegendApplied" Text="Uygulandı" Foreground="#A5B0C9" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                     <Ellipse Width="8" Height="8" Fill="#FFC107" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                    <TextBlock Text="Kısmen" Foreground="#A5B0C9" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <TextBlock x:Name="TxtLegendPartial" Text="Kısmen" Foreground="#A5B0C9" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                     <Ellipse Width="8" Height="8" Fill="#EF5350" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                    <TextBlock Text="Uygulanmadı" Foreground="#A5B0C9" FontSize="11" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtLegendNotApplied" Text="Uygulanmadı" Foreground="#A5B0C9" FontSize="11" VerticalAlignment="Center"/>
                                 </StackPanel>
 
-                                <Button Click="BtnClearTweaksSelection_Click" Style="{StaticResource ToolBtnStyle}" Content="Seçimi Temizle" Margin="0,0,6,2"/>
-                                <Button Click="BtnRefreshState_Click" Style="{StaticResource ToolBtnStyle}" Content="🔄 Durumu Yenile" Margin="0,0,0,2"/>
+                                <Button x:Name="BtnClearTweaksSel" Click="BtnClearTweaksSelection_Click" Style="{StaticResource ToolBtnStyle}" Content="Seçimi Temizle" Margin="0,0,6,2"/>
+                                <Button x:Name="BtnRefreshTweaksState" Click="BtnRefreshState_Click" Style="{StaticResource ToolBtnStyle}" Content="🔄 Durumu Yenile" Margin="0,0,0,2"/>
                             </WrapPanel>
 
                             <Border Grid.Column="1" Background="#0F111A" BorderBrush="#333954" BorderThickness="1" CornerRadius="6" Padding="8,4" Width="250" VerticalAlignment="Center">
@@ -400,18 +409,18 @@
                             <WrapPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,2">
                                     <Ellipse Width="8" Height="8" Fill="#00E676" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                    <TextBlock Text="Kurulu" Foreground="#A5B0C9" FontSize="11" Margin="0,0,9,0"/>
+                                    <TextBlock x:Name="TxtAppLegendInstalled" Text="Kurulu" Foreground="#A5B0C9" FontSize="11" Margin="0,0,9,0"/>
                                     <Ellipse Width="8" Height="8" Fill="#FFC107" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                    <TextBlock Text="Kısmen" Foreground="#A5B0C9" FontSize="11" Margin="0,0,9,0"/>
+                                    <TextBlock x:Name="TxtAppLegendPartial" Text="Kısmen" Foreground="#A5B0C9" FontSize="11" Margin="0,0,9,0"/>
                                     <Ellipse Width="8" Height="8" Fill="#EF5350" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                    <TextBlock Text="Kaldırıldı" Foreground="#A5B0C9" FontSize="11"/>
+                                    <TextBlock x:Name="TxtAppLegendRemoved" Text="Kaldırıldı" Foreground="#A5B0C9" FontSize="11"/>
                                 </StackPanel>
 
                                 <Button x:Name="BtnAppFilterAll" Click="BtnAppFilter_Click" Tag="ALL" Style="{StaticResource ToolBtnStyle}" Content="Tümü" Margin="0,0,5,2"/>
                                 <Button x:Name="BtnAppFilterInstalled" Click="BtnAppFilter_Click" Tag="INSTALLED" Style="{StaticResource ToolBtnStyle}" Content="Kurulu" Margin="0,0,5,2"/>
                                 <Button x:Name="BtnAppFilterRemoved" Click="BtnAppFilter_Click" Tag="REMOVED" Style="{StaticResource ToolBtnStyle}" Content="Kaldırıldı / Yükle" Margin="0,0,8,2"/>
-                                <Button Click="BtnClearAppsSelection_Click" Style="{StaticResource ToolBtnStyle}" Content="Seçimi Temizle" Margin="0,0,5,2"/>
-                                <Button Click="BtnRefreshApps_Click" Style="{StaticResource ToolBtnStyle}" Content="🔄 Tara" Margin="0,0,0,2"/>
+                                <Button x:Name="BtnClearAppsSel" Click="BtnClearAppsSelection_Click" Style="{StaticResource ToolBtnStyle}" Content="Seçimi Temizle" Margin="0,0,5,2"/>
+                                <Button x:Name="BtnRefreshAppsList" Click="BtnRefreshApps_Click" Style="{StaticResource ToolBtnStyle}" Content="🔄 Tara" Margin="0,0,0,2"/>
                             </WrapPanel>
 
                             <Border Grid.Column="1" Background="#0F111A" BorderBrush="#333954" BorderThickness="1" CornerRadius="6" Padding="8,4" Width="230" VerticalAlignment="Center">
@@ -533,7 +542,144 @@
                     </Border>
                 </Grid>
 
-                <!-- ==================== TAB 3: RESTORE & BACKUPS ==================== -->
+                <!-- ==================== TAB 3: STARTUP MANAGER ==================== -->
+                <Grid x:Name="PanelStartup" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Startup Toolbar -->
+                    <Border Grid.Row="0" Background="#151825" CornerRadius="8" BorderBrush="#252A40" BorderThickness="1" Padding="11,8" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <WrapPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,2">
+                                    <Ellipse Width="8" Height="8" Fill="#00E676" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBlock x:Name="TxtStartupLegendEnabled" Text="Etkin" Foreground="#A5B0C9" FontSize="11" Margin="0,0,10,0"/>
+                                    <Ellipse Width="8" Height="8" Fill="#EF5350" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBlock x:Name="TxtStartupLegendDisabled" Text="Devre Dışı" Foreground="#A5B0C9" FontSize="11"/>
+                                </StackPanel>
+
+                                <Button x:Name="BtnStartupFilterAll" Click="BtnStartupFilter_Click" Tag="ALL" Style="{StaticResource ToolBtnStyle}" Content="Tümü" Margin="0,0,5,2"/>
+                                <Button x:Name="BtnStartupFilterEnabled" Click="BtnStartupFilter_Click" Tag="ENABLED" Style="{StaticResource ToolBtnStyle}" Content="Etkin" Margin="0,0,5,2"/>
+                                <Button x:Name="BtnStartupFilterDisabled" Click="BtnStartupFilter_Click" Tag="DISABLED" Style="{StaticResource ToolBtnStyle}" Content="Devre Dışı" Margin="0,0,8,2"/>
+                                <Button x:Name="BtnRefreshStartup" Click="BtnRefreshStartup_Click" Style="{StaticResource ToolBtnStyle}" Content="🔄 Yenile" Margin="0,0,0,2"/>
+                            </WrapPanel>
+
+                            <Border Grid.Column="1" Background="#0F111A" BorderBrush="#333954" BorderThickness="1" CornerRadius="6" Padding="8,4" Width="240" VerticalAlignment="Center">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" x:Name="TxtStartupSearchPlaceholder" Text="🔍 Başlangıç uygulaması ara..." Foreground="#5E657B" FontSize="11.5" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                    <TextBox Grid.Column="0" x:Name="TxtStartupSearch" TextChanged="TxtStartupSearch_TextChanged" Background="Transparent" Foreground="White" BorderThickness="0" CaretBrush="#00D2FF" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" x:Name="BtnClearStartupSearch" Click="BtnClearStartupSearch_Click" Visibility="Collapsed" Content="✕" Width="18" Height="18" Background="Transparent" BorderThickness="0" Foreground="#8A92A6" FontSize="11" Cursor="Hand" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Startup Items List -->
+                    <Border Grid.Row="1" Background="#151825" CornerRadius="10" BorderBrush="#252A40" BorderThickness="1" Padding="9">
+                        <Grid>
+                            <TextBlock x:Name="TxtStartupEmptyState" Visibility="Collapsed"
+                                       Text="Bu filtreye uygun başlangıç öğesi bulunamadı."
+                                       Foreground="#8A92A6" FontSize="13.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                            <ListBox x:Name="StartupListBox"
+                                     Background="Transparent" BorderThickness="0"
+                                     HorizontalContentAlignment="Stretch"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     VirtualizingPanel.IsVirtualizing="True"
+                                     VirtualizingPanel.VirtualizationMode="Recycling">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Padding" Value="0"/>
+                                        <Setter Property="Margin" Value="0,0,0,5"/>
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <ContentPresenter/>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="7" Padding="11,8" BorderThickness="1" ToolTip="{Binding Command}">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="#1B1F31"/>
+                                                    <Setter Property="BorderBrush" Value="#262C44"/>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="#21263C"/>
+                                                            <Setter Property="BorderBrush" Value="#3A446A"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/> <!-- Dot -->
+                                                    <ColumnDefinition Width="*"/>    <!-- Name + Publisher + Path -->
+                                                    <ColumnDefinition Width="Auto"/> <!-- Actions -->
+                                                </Grid.ColumnDefinitions>
+
+                                                <Border Grid.Column="0" Width="18" Height="18" Background="Transparent"
+                                                        VerticalAlignment="Center" Margin="0,0,9,0" ToolTip="{Binding StatusText}">
+                                                    <Ellipse Width="9" Height="9" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                             Fill="{Binding ApplyDotState, Converter={StaticResource ApplyDotConv}}"/>
+                                                </Border>
+
+                                                <Grid Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+                                                    <Grid Grid.Row="0" VerticalAlignment="Center">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{Binding Name}" Foreground="White" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="520"/>
+                                                        <Border Grid.Column="1" Background="#242942" BorderBrush="#333B5E" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding LocationBadgeText}" Foreground="#98A8CC" FontSize="10" FontWeight="SemiBold"/>
+                                                        </Border>
+                                                    </Grid>
+                                                    <TextBlock Grid.Row="1" Text="{Binding DisplaySubtitle}" Foreground="#8A93AA" FontSize="11" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                                </Grid>
+
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Visibility="{Binding CanOpenFolder, Converter={StaticResource BoolVisConv}}"
+                                                            Click="BtnOpenStartupFolder_Click" Tag="{Binding}"
+                                                            Style="{StaticResource ToolBtnStyle}" Padding="7,4" Margin="0,0,6,0"
+                                                            Content="📁" ToolTip="Dosya konumunu aç"/>
+
+                                                    <Button Click="BtnToggleStartup_Click" Tag="{Binding}"
+                                                            IsEnabled="{Binding CanToggle}"
+                                                            Style="{StaticResource ToolBtnStyle}"
+                                                            Padding="10,4" MinWidth="122"
+                                                            Content="{Binding ToggleButtonText}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- ==================== TAB 4: RESTORE & BACKUPS ==================== -->
                 <ScrollViewer x:Name="PanelRestore" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <Grid x:Name="RestoreGrid">
                         <Grid.ColumnDefinitions>
@@ -551,12 +697,12 @@
                             <!-- Card A: Restore Point -->
                             <Border Background="#151825" CornerRadius="10" BorderBrush="#252A40" BorderThickness="1" Padding="14" Margin="0,0,0,12">
                                 <StackPanel>
-                                    <TextBlock Text="🛡️ Windows Sistem Geri Yükleme Noktası" Foreground="White" FontWeight="Bold" FontSize="13.5"/>
-                                    <TextBlock Text="Değişikliklerden önce geri yükleme noktası oluşturabilir veya sorun halinde Windows Geri Yükleme sihirbazını doğrudan açabilirsiniz."
+                                    <TextBlock x:Name="TxtRestoreCardATitle" Text="🛡️ Windows Sistem Geri Yükleme Noktası" Foreground="White" FontWeight="Bold" FontSize="13.5"/>
+                                    <TextBlock x:Name="TxtRestoreCardADesc" Text="Değişikliklerden önce geri yükleme noktası oluşturabilir veya sorun halinde Windows Geri Yükleme sihirbazını doğrudan açabilirsiniz."
                                                Foreground="#8A93AA" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,10"/>
                                     <WrapPanel>
                                         <Button x:Name="BtnCreateRestoreNow" Click="BtnCreateRestoreNow_Click" Style="{StaticResource ActionBtnStyle}" Background="#00897B" Margin="0,0,8,4" Content="🛡️ Geri Yükleme Noktası Oluştur"/>
-                                        <Button Click="BtnOpenRstrui_Click" Style="{StaticResource ToolBtnStyle}" Padding="11,7" Margin="0,0,8,4" Content="⏪ Sistem Geri Yüklemeyi Aç"/>
+                                        <Button x:Name="BtnOpenRstrui" Click="BtnOpenRstrui_Click" Style="{StaticResource ToolBtnStyle}" Padding="11,7" Margin="0,0,8,4" Content="⏪ Sistem Geri Yüklemeyi Aç"/>
                                         <Button x:Name="BtnManualRestartExplorer" Click="BtnManualRestartExplorer_Click" Style="{StaticResource ToolBtnStyle}" Padding="11,7" Margin="0,0,0,4" Content="🔄 Explorer'ı Yenile"
                                                 ToolTip="Yalnızca klasik sağ tık menüsü veya görev çubuğu değişikliği hemen görünmezse manuel kullanın. Arındırma sırasında otomatik kapatılmaz."/>
                                     </WrapPanel>
@@ -571,7 +717,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
-                                        <TextBlock Text="🔄 Tüm Ayarları Varsayılana Döndür" Foreground="White" FontWeight="Bold" FontSize="13.5"/>
+                                        <TextBlock x:Name="TxtRestoreCardBTitle" Text="🔄 Tüm Ayarları Varsayılana Döndür" Foreground="White" FontWeight="Bold" FontSize="13.5"/>
                                         <TextBlock x:Name="TxtActiveTweaksRestoreInfo" Text="Taranıyor..." Foreground="#8A93AA" FontSize="11.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                     </StackPanel>
                                     <Button Grid.Column="1" x:Name="BtnRevertAllTweaks" Click="BtnRevertAllTweaks_Click" VerticalAlignment="Center"
@@ -588,10 +734,10 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                                            <TextBlock Text="📂 Otomatik Kayıt Defteri Yedekleri" Foreground="White" FontWeight="Bold" FontSize="13.5"/>
-                                            <TextBlock Text="Her değişiklik öncesinde alınan otomatik .reg ve servis yedekleri" Foreground="#8A93AA" FontSize="11" TextWrapping="Wrap"/>
+                                            <TextBlock x:Name="TxtRestoreCardCTitle" Text="📂 Otomatik Kayıt Defteri Yedekleri" Foreground="White" FontWeight="Bold" FontSize="13.5"/>
+                                            <TextBlock x:Name="TxtRestoreCardCDesc" Text="Her değişiklik öncesinde alınan otomatik .reg ve servis yedekleri" Foreground="#8A93AA" FontSize="11" TextWrapping="Wrap"/>
                                         </StackPanel>
-                                        <Button Grid.Column="1" Click="BtnOpenBackupFolder_Click" VerticalAlignment="Center" Style="{StaticResource ToolBtnStyle}" Content="📁 Klasör"/>
+                                        <Button x:Name="BtnOpenBackupFolder" Grid.Column="1" Click="BtnOpenBackupFolder_Click" VerticalAlignment="Center" Style="{StaticResource ToolBtnStyle}" Content="📁 Klasör"/>
                                     </Grid>
 
                                     <TextBlock x:Name="TxtNoBackups" Visibility="Collapsed"
@@ -626,8 +772,8 @@
                         <!-- Right Stack: Removed Apps Reinstall -->
                         <Border x:Name="RestoreRightCard" Grid.Column="2" Grid.Row="0" Background="#151825" CornerRadius="10" BorderBrush="#252A40" BorderThickness="1" Padding="14" Margin="0,0,0,12" VerticalAlignment="Top">
                             <StackPanel>
-                                <TextBlock Text="📦 Kaldırılan Uygulamaları Yeniden Yükle" Foreground="White" FontWeight="Bold" FontSize="13.5"/>
-                                <TextBlock Text="Sistemde bulunmayan veya kaldırdığınız Windows uygulamalarını tek tıkla geri kurun."
+                                <TextBlock x:Name="TxtRestoreRightTitle" Text="📦 Kaldırılan Uygulamaları Yeniden Yükle" Foreground="White" FontWeight="Bold" FontSize="13.5"/>
+                                <TextBlock x:Name="TxtRestoreRightDesc" Text="Sistemde bulunmayan veya kaldırdığınız Windows uygulamalarını tek tıkla geri kurun."
                                            Foreground="#8A93AA" FontSize="11.5" TextWrapping="Wrap" Margin="0,3,0,10"/>
 
                                 <TextBlock x:Name="TxtNoRemovedApps" Visibility="Collapsed"

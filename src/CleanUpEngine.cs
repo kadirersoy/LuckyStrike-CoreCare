@@ -33,14 +33,62 @@ namespace LuckyStrikeCleanUp
         Caution
     }
 
+    public class AnalysisSummary
+    {
+        public long TotalDiskBytes { get; set; }
+        public int TotalFileCount { get; set; }
+        public long StandbyRamBytes { get; set; }
+        public int AnalyzedStepCount { get; set; }
+        public bool WasCancelled { get; set; }
+    }
+
     public class CleanStepItem : INotifyPropertyChanged
     {
-        public int Id { get; set; }
+        private int _id;
+        public int Id
+        {
+            get { return _id; }
+            set
+            {
+                if (_id != value)
+                {
+                    _id = value;
+                    OnPropertyChanged("Id");
+                }
+            }
+        }
+
         public string Key { get; set; }
-        public string Title { get; set; }
-        public string Description { get; set; }
-        public string WarningNote { get; set; }
-        public string DetailedTooltip { get; set; }
+
+        public string TitleTr { get; set; }
+        public string TitleEn { get; set; }
+        public string DescriptionTr { get; set; }
+        public string DescriptionEn { get; set; }
+        public string WarningNoteTr { get; set; }
+        public string WarningNoteEn { get; set; }
+        public string DetailedTooltipTr { get; set; }
+        public string DetailedTooltipEn { get; set; }
+
+        public string Title
+        {
+            get { return AppLang.T(TitleTr ?? "", TitleEn ?? TitleTr ?? ""); }
+        }
+
+        public string Description
+        {
+            get { return AppLang.T(DescriptionTr ?? "", DescriptionEn ?? DescriptionTr ?? ""); }
+        }
+
+        public string WarningNote
+        {
+            get { return AppLang.T(WarningNoteTr ?? "", WarningNoteEn ?? WarningNoteTr ?? ""); }
+        }
+
+        public string DetailedTooltip
+        {
+            get { return AppLang.T(DetailedTooltipTr ?? "", DetailedTooltipEn ?? DetailedTooltipTr ?? ""); }
+        }
+
         public StepRecommendation Recommendation { get; set; }
         public bool IsDefaultSelected { get; set; }
 
@@ -55,9 +103,9 @@ namespace LuckyStrikeCleanUp
             {
                 switch (Recommendation)
                 {
-                    case StepRecommendation.Recommended: return "✓ Önerilir";
-                    case StepRecommendation.Caution: return "⚠ Dikkat";
-                    default: return "◐ Tercihe Bağlı";
+                    case StepRecommendation.Recommended: return AppLang.T("✓ Önerilir", "✓ Recommended");
+                    case StepRecommendation.Caution: return AppLang.T("⚠ Dikkat", "⚠ Caution");
+                    default: return AppLang.T("◐ Tercihe Bağlı", "◐ Optional");
                 }
             }
         }
@@ -80,7 +128,105 @@ namespace LuckyStrikeCleanUp
         public string Duration
         {
             get { return _duration; }
-            set { _duration = value; OnPropertyChanged("Duration"); }
+            set { _duration = value; OnPropertyChanged("Duration"); OnPropertyChanged("StatusText"); }
+        }
+
+        private long _analyzedBytes = 0;
+        public long AnalyzedBytes
+        {
+            get { return _analyzedBytes; }
+        }
+
+        private int _analyzedFileCount = 0;
+        public int AnalyzedFileCount
+        {
+            get { return _analyzedFileCount; }
+        }
+
+        private bool _hasAnalysis = false;
+        public bool HasAnalysis
+        {
+            get { return _hasAnalysis; }
+        }
+
+        private bool _analysisIsRam = false;
+        private string _analysisNoteTr = "";
+        private string _analysisNoteEn = "";
+
+        public string AnalysisText
+        {
+            get
+            {
+                if (!_hasAnalysis) return "";
+                if (!string.IsNullOrEmpty(_analysisNoteTr) || !string.IsNullOrEmpty(_analysisNoteEn))
+                    return AppLang.T(_analysisNoteTr, _analysisNoteEn);
+                if (_analysisIsRam)
+                {
+                    return _analyzedBytes > 0
+                        ? string.Format("~{0} RAM", CleanUpEngine.FormatBytes(_analyzedBytes))
+                        : AppLang.T("RAM hazır", "RAM ready");
+                }
+                if (_analyzedBytes <= 0 && _analyzedFileCount <= 0)
+                    return AppLang.T("Temiz", "Clean");
+                if (_analyzedFileCount > 0)
+                    return string.Format("~{0} ({1:N0})", CleanUpEngine.FormatBytes(_analyzedBytes), _analyzedFileCount);
+                return string.Format("~{0}", CleanUpEngine.FormatBytes(_analyzedBytes));
+            }
+        }
+
+        public void SetAnalysis(long bytes, int fileCount, bool isRam = false)
+        {
+            _analyzedBytes = bytes;
+            _analyzedFileCount = fileCount;
+            _analysisIsRam = isRam;
+            _analysisNoteTr = "";
+            _analysisNoteEn = "";
+            _hasAnalysis = true;
+            OnPropertyChanged("AnalyzedBytes");
+            OnPropertyChanged("AnalyzedFileCount");
+            OnPropertyChanged("HasAnalysis");
+            OnPropertyChanged("AnalysisText");
+        }
+
+        public void SetAnalysisNote(string tr, string en)
+        {
+            _analyzedBytes = 0;
+            _analyzedFileCount = 0;
+            _analysisIsRam = false;
+            _analysisNoteTr = tr ?? "";
+            _analysisNoteEn = en ?? "";
+            _hasAnalysis = true;
+            OnPropertyChanged("AnalyzedBytes");
+            OnPropertyChanged("AnalyzedFileCount");
+            OnPropertyChanged("HasAnalysis");
+            OnPropertyChanged("AnalysisText");
+        }
+
+        public void ClearAnalysis()
+        {
+            _analyzedBytes = 0;
+            _analyzedFileCount = 0;
+            _analysisIsRam = false;
+            _analysisNoteTr = "";
+            _analysisNoteEn = "";
+            _hasAnalysis = false;
+            OnPropertyChanged("AnalyzedBytes");
+            OnPropertyChanged("AnalyzedFileCount");
+            OnPropertyChanged("HasAnalysis");
+            OnPropertyChanged("AnalysisText");
+        }
+
+        public void RefreshLocalizedTexts()
+        {
+            OnPropertyChanged("Id");
+            OnPropertyChanged("Title");
+            OnPropertyChanged("Description");
+            OnPropertyChanged("WarningNote");
+            OnPropertyChanged("DetailedTooltip");
+            OnPropertyChanged("HasWarningNote");
+            OnPropertyChanged("RecommendationBadgeText");
+            OnPropertyChanged("StatusText");
+            OnPropertyChanged("AnalysisText");
         }
 
         public string StatusText
@@ -89,13 +235,22 @@ namespace LuckyStrikeCleanUp
             {
                 switch (Status)
                 {
-                    case StepStatus.Pending: return "Sırada";
-                    case StepStatus.Running: return "İşleniyor...";
-                    case StepStatus.Completed: return string.IsNullOrEmpty(Duration) ? "Tamamlandı" : string.Format("Tamamlandı ({0})", Duration);
-                    case StepStatus.Warning: return string.IsNullOrEmpty(Duration) ? "Uyarı" : string.Format("Uyarı ({0})", Duration);
-                    case StepStatus.Error: return string.IsNullOrEmpty(Duration) ? "Hata" : string.Format("Hata ({0})", Duration);
-                    case StepStatus.Skipped: return "Atlandı";
-                    default: return "Bekliyor";
+                    case StepStatus.Pending: return AppLang.T("Sırada", "Queued");
+                    case StepStatus.Running: return AppLang.T("İşleniyor...", "Running...");
+                    case StepStatus.Completed:
+                        return string.IsNullOrEmpty(Duration)
+                            ? AppLang.T("Tamamlandı", "Done")
+                            : string.Format(AppLang.T("Tamamlandı ({0})", "Done ({0})"), Duration);
+                    case StepStatus.Warning:
+                        return string.IsNullOrEmpty(Duration)
+                            ? AppLang.T("Uyarı", "Warning")
+                            : string.Format(AppLang.T("Uyarı ({0})", "Warning ({0})"), Duration);
+                    case StepStatus.Error:
+                        return string.IsNullOrEmpty(Duration)
+                            ? AppLang.T("Hata", "Error")
+                            : string.Format(AppLang.T("Hata ({0})", "Error ({0})"), Duration);
+                    case StepStatus.Skipped: return AppLang.T("Atlandı", "Skipped");
+                    default: return AppLang.T("Bekliyor", "Ready");
                 }
             }
         }
@@ -114,6 +269,17 @@ namespace LuckyStrikeCleanUp
     {
         [DllImport("Shell32.dll", CharSet = CharSet.Unicode)]
         static extern uint SHEmptyRecycleBin(IntPtr hwnd, string pszRootPath, uint dwFlags);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SHQUERYRBINFO
+        {
+            public int cbSize;
+            public long i64Size;
+            public long i64NumItems;
+        }
+
+        [DllImport("Shell32.dll", CharSet = CharSet.Unicode)]
+        static extern int SHQueryRecycleBin(string pszRootPath, ref SHQUERYRBINFO pSHQueryRBInfo);
 
         const uint SHERB_NOCONFIRMATION = 0x00000001;
         const uint SHERB_NOPROGRESSUI = 0x00000002;
@@ -341,34 +507,607 @@ namespace LuckyStrikeCleanUp
             return string.Format("{0:n2} {1}", number, suffixes[counter]);
         }
 
+        public static List<CleanStepItem> BuildRawDefaultSteps()
+        {
+            return new List<CleanStepItem>
+            {
+                // --- ÖNERİLEN RUTİN BAKIM (Varsayılan Seçili: 1 - 15) ---
+                new CleanStepItem
+                {
+                    Id = 1, Key = "StandbyRam",
+                    TitleTr = "RAM Standby Önbelleğini Boşalt",
+                    TitleEn = "Purge Standby RAM Cache",
+                    DescriptionTr = @"Yalnızca beklemedeki (Standby) RAM önbelleğini temizler; aktif uygulamalara dokunmaz",
+                    DescriptionEn = "Frees only Windows Standby cached memory; never touches active app working sets or pagefile",
+                    DetailedTooltipTr = "Yalnızca Windows Standby (önbelleğe alınmış, işi bitmiş) RAM listesini serbest bırakır.\nÇalışan oyun/uygulamaların aktif çalışma kümelerine (Working Set) ve pagefile'a kesinlikle dokunmaz; anlık takılma veya gereksiz disk yazımı oluşturmaz.",
+                    DetailedTooltipEn = "Releases only the Windows Standby (cached, idle) RAM list.\nNever touches active Working Sets or forces pagefile writes, avoiding stutters in games and apps.",
+                    Recommendation = StepRecommendation.Recommended,
+                    IsSelected = true, IsDefaultSelected = true
+                },
+                new CleanStepItem
+                {
+                    Id = 2, Key = "TempFolders",
+                    TitleTr = "Windows ve Kullanıcı Temp Klasörleri",
+                    TitleEn = "Windows & User Temp Folders",
+                    DescriptionTr = @"C:\Windows\Temp ve %temp% geçici kurulum/çalışma dosyaları",
+                    DescriptionEn = @"C:\Windows\Temp and %temp% temporary installer & working files",
+                    DetailedTooltipTr = "Programların ve Windows'un geride bıraktığı geçici kurulum ve çalışma dosyalarını temizler.\nAktif kullanılan kilitli dosyalar güvenle atlanır.",
+                    DetailedTooltipEn = "Removes leftover temporary installer and runtime files from Windows and user temp folders.\nLocked files currently in use are safely skipped.",
+                    Recommendation = StepRecommendation.Recommended,
+                    IsSelected = true, IsDefaultSelected = true
+                },
+                new CleanStepItem
+                {
+                    Id = 3, Key = "WindowsUpdate",
+                    TitleTr = "Windows Update Ön Bellek Dosyaları",
+                    TitleEn = "Windows Update Download Cache",
+                    DescriptionTr = @"SoftwareDistribution\Download (aktif servisler kontrollü yenilenir)",
+                    DescriptionEn = @"SoftwareDistribution\Download (running services safely cycled)",
+                    DetailedTooltipTr = "Kurulmuş eski Windows güncellemelerinin indirme önbelleğini temizler.\nYalnızca aktif olan güncelleme servisleri geçici durdurulup işlem sonunda tekrar açılır.",
+                    DetailedTooltipEn = "Clears downloaded Windows Update installation packages.\nOnly currently running update services are paused temporarily and restored afterwards.",
+                    Recommendation = StepRecommendation.Recommended,
+                    IsSelected = true, IsDefaultSelected = true
+                },
+                new CleanStepItem
+                {
+                    Id = 4, Key = "DeliveryOpt",
+                    TitleTr = "Teslim İyileştirme (Delivery Opt.)",
+                    TitleEn = "Delivery Optimization Cache",
+                    DescriptionTr = @"Windows Update P2P indirme önbelleği",
+                    DescriptionEn = "Windows Update & Store P2P delivery cache files",
+                    DetailedTooltipTr = "Windows Update ve Microsoft Store'un P2P teslim önbelleğinde biriken büyük paketleri temizler.",
+                    DetailedTooltipEn = "Removes large cached packages stored by Windows Update and Microsoft Store Delivery Optimization.",
+                    Recommendation = StepRecommendation.Recommended,
+                    IsSelected = true, IsDefaultSelected = true
+                },
+                new CleanStepItem
+                {
+                    Id = 5, Key = "RecycleBin",
+                    TitleTr = "Tüm Disklerdeki Geri Dönüşüm Kutuları",
+                    TitleEn = "Recycle Bins (All Drives)",
+                    DescriptionTr = @"Tüm bağlı sürücülerdeki silinmiş çöp kutusu verileri",
+                    DescriptionEn = "Permanently empties Recycle Bins across all connected drives",
+                    DetailedTooltipTr = "Sistemdeki tüm sabit ve çıkarılabilir sürücülerin Geri Dönüşüm Kutularını kalıcı olarak boşaltır.",
+                    DetailedTooltipEn = "Empties the Recycle Bin on every fixed and removable drive connected to this PC.",
+                    Recommendation = StepRecommendation.Recommended,
+                    IsSelected = true, IsDefaultSelected = true
+                },
+                new CleanStepItem
+                {
+                    Id = 6, Key = "ErrorReports",
+                    TitleTr = "Hata Raporları & Bellek Dökümleri",
+                    TitleEn = "Error Reports & Crash Dumps",
+                    DescriptionTr = @"MEMORY.DMP, Minidump, CrashDumps ve WER hata günlükleri",
+                    DescriptionEn = "MEMORY.DMP, Minidump, CrashDumps, and Windows Error Reporting logs",
+                    DetailedTooltipTr = "Eski uygulama çökmeleri ve mavi ekranlardan kalan büyük bellek dökümlerini (CrashDumps, Minidump, WER) temizler.",
+                    DetailedTooltipEn = "Removes old BSOD memory dumps, app crash dumps, and Windows Error Reporting archives.",
+                    Recommendation = StepRecommendation.Recommended,
+                    IsSelected = true, IsDefaultSelected = true
+                },
+                new CleanStepItem
+                {
+                    Id = 7, Key = "GpuShaderCache",
+                    TitleTr = "DirectX ve GPU Shader Ön Belleği",
+                    TitleEn = "DirectX & GPU Shader Caches",
+                    DescriptionTr = @"NVIDIA (DXCache/ota-artifacts), AMD, Intel ve DirectX önbellekleri",
+                    DescriptionEn = "NVIDIA (DXCache/ota-artifacts), AMD, Intel, and DirectX shader caches",
+                    WarningNoteTr = "Silinince oyunların ilk açılışında shader önbelleği yeniden derlenirken kısa süreli takılma olabilir.",
+                    WarningNoteEn = "Games may briefly stutter on first launch while shader caches recompile.",
+                    DetailedTooltipTr = "TERCİHE BAĞLI: Eski GPU sürücü indirme paketleri (NVIDIA ota-artifacts) ve DirectX/Shader önbelleklerini temizler.\nNVIDIA UpdateFramework çekirdek yapılandırmasına dokunulmaz; temizlik sonrası oyunların ilk açılışında shader yeniden derlenebilir.",
+                    DetailedTooltipEn = "OPTIONAL: Clears DirectX, NVIDIA, AMD, Intel shader caches and NVIDIA OTA installer artifacts.\nNever touches NVIDIA UpdateFramework core settings or profiles; games may briefly recompile shaders on next launch.",
+                    Recommendation = StepRecommendation.Optional,
+                    IsSelected = false, IsDefaultSelected = false
+                },
+                new CleanStepItem
+                {
+                    Id = 8, Key = "BrowserCaches",
+                    TitleTr = "Web Tarayıcı Önbellekleri",
+                    TitleEn = "Web Browser Caches",
+                    DescriptionTr = @"Chrome, Edge, Brave, Firefox, Opera, WebView2 (Şifreler korunur)",
+                    DescriptionEn = "Chrome, Edge, Brave, Firefox, Opera, Vivaldi, WebView2 (Passwords kept)",
+                    DetailedTooltipTr = "Tarayıcıların yalnızca geçici web ve medya önbelleklerini siler.\nKayıtlı şifreler, yer imleri, eklentiler ve oturumlar kesinlikle korunur.",
+                    DetailedTooltipEn = "Clears only temporary web, code, and GPU caches across installed browsers.\nSaved passwords, bookmarks, cookies, extensions, and sessions are preserved.",
+                    Recommendation = StepRecommendation.Recommended,
+                    IsSelected = true, IsDefaultSelected = true
+                },
+                new CleanStepItem
+                {
+                    Id = 9, Key = "ThumbIconCache",
+                    TitleTr = "Küçük Resim ve Simge Ön Belleği",
+                    TitleEn = "Thumbnail & Icon Cache",
+                    DescriptionTr = @"IconCache ve thumbcache dosyalarını yeniler (Explorer kısa süre tazelenir)",
+                    DescriptionEn = "Rebuilds IconCache & thumbcache databases (Explorer briefly refreshes)",
+                    DetailedTooltipTr = "Bozuk veya şişmiş küçük resim ve uygulama simgesi önbelleklerini sıfırlar.\nDosya kilitlerini açmak için Windows Gezgini birkaç saniyeliğine yenilenir.",
+                    DetailedTooltipEn = "Resets corrupted or bloated thumbnail and icon cache databases.\nTemporarily refreshes Windows Explorer to release file locks.",
+                    Recommendation = StepRecommendation.Recommended,
+                    IsSelected = true, IsDefaultSelected = true
+                },
+                new CleanStepItem
+                {
+                    Id = 10, Key = "ExplorerMru",
+                    TitleTr = "Dosya Gezgini Geçmişi & Çalıştır MRU",
+                    TitleEn = "Explorer Recent & Run MRU History",
+                    DescriptionTr = @"Hızlı Erişim son kullanılan kısayolları ve Win+R geçmişini temizler",
+                    DescriptionEn = "Clears Quick Access recent shortcuts and Win+R command history",
+                    DetailedTooltipTr = "Son açılan dosya kısayollarını (Recent) ve Çalıştır (Win+R) komut geçmişini temizler.\nGerçek dosyalarınıza kesinlikle dokunulmaz.",
+                    DetailedTooltipEn = "Clears recent file shortcuts and Win+R run dialog history.\nNever touches any of your actual files.",
+                    Recommendation = StepRecommendation.Recommended,
+                    IsSelected = true, IsDefaultSelected = true
+                },
+                new CleanStepItem
+                {
+                    Id = 11, Key = "SearchHistory",
+                    TitleTr = "Windows Arama Geçmişi (Başlat & Gezgin)",
+                    TitleEn = "Windows Search History (Start & Explorer)",
+                    DescriptionTr = @"Cihaz arama geçmişini, Başlat arama önbelleğini ve Gezgin arama kayıtlarını siler",
+                    DescriptionEn = "Clears device search history, Start search cache, and Explorer queries",
+                    DetailedTooltipTr = "Dosya Gezgini arama/adres geçmişi (WordWheelQuery, TypedPaths) ile Başlat/Görev Çubuğu cihaz arama geçmişi kayıtlarını temizler.\nUygulama ve Ayarlar arama dizinlerine (AppsIndex/settings.db) dokunmaz.",
+                    DetailedTooltipEn = "Clears File Explorer search/path history and Start/Taskbar device search history.\nPreserves local AppsIndex and Settings search databases.",
+                    Recommendation = StepRecommendation.Recommended,
+                    IsSelected = true, IsDefaultSelected = true
+                },
+                new CleanStepItem
+                {
+                    Id = 12, Key = "EventLogs",
+                    TitleTr = "Windows Olay Günlükleri (Hızlı Motor)",
+                    TitleEn = "Windows Event Logs (Fast Native Engine)",
+                    DescriptionTr = @"Sistem, uygulama ve güvenlik olay günlükleri (.NET API)",
+                    DescriptionEn = "System, Application, and Security event logs via native .NET API",
+                    DetailedTooltipTr = "Windows Olay Görüntüleyicisi (Event Viewer) altında biriken eski kayıtları hızlı yerel .NET motoruyla temizler.",
+                    DetailedTooltipEn = "Clears accumulated Windows Event Viewer logs rapidly using the native .NET EventLogSession API.",
+                    Recommendation = StepRecommendation.Recommended,
+                    IsSelected = true, IsDefaultSelected = true
+                },
+                new CleanStepItem
+                {
+                    Id = 13, Key = "DefenderHistory",
+                    TitleTr = "Windows Defender Tarama Geçmişi",
+                    TitleEn = "Windows Defender Scan History",
+                    DescriptionTr = @"Eski algılama ve tarama geçmişi kayıtlarını temizler",
+                    DescriptionEn = "Clears old detection and scan result logs",
+                    DetailedTooltipTr = "Windows Güvenliği altında biriken eski tarama sonuçlarını ve tehdit geçmişi kayıtlarını temizler.\nGerçek zamanlı korumayı etkilemez.",
+                    DetailedTooltipEn = "Clears old Windows Security scan results and detection history.\nDoes not affect real-time antivirus protection.",
+                    Recommendation = StepRecommendation.Recommended,
+                    IsSelected = true, IsDefaultSelected = true
+                },
+                new CleanStepItem
+                {
+                    Id = 14, Key = "DnsCache",
+                    TitleTr = "DNS Ön Belleği (DNS Cache)",
+                    TitleEn = "DNS Resolver Cache",
+                    DescriptionTr = @"Eski alan adı çözümleme kayıtları temizlenir",
+                    DescriptionEn = "Flushes stale DNS hostname resolution records",
+                    DetailedTooltipTr = "Windows DNS çözümleyici önbelleğini sıfırlayarak güncel alan adı çözümlemesi sağlar.",
+                    DetailedTooltipEn = "Flushes the Windows DNS resolver cache to refresh domain lookups.",
+                    Recommendation = StepRecommendation.Recommended,
+                    IsSelected = true, IsDefaultSelected = true
+                },
+                new CleanStepItem
+                {
+                    Id = 15, Key = "ArpNetCache",
+                    TitleTr = "ARP Tablosu ve Ağ Ön Belleği",
+                    TitleEn = "ARP Table & NetBIOS Cache",
+                    DescriptionTr = @"Adres çözümleme tablosu ve NetBIOS ön belleğini tazeler",
+                    DescriptionEn = "Refreshes local ARP table and NetBIOS name cache",
+                    DetailedTooltipTr = "Yerel ağ ARP ve NetBIOS ad önbelleğini tazeleyerek eski ağ eşleşmelerini temizler.",
+                    DetailedTooltipEn = "Flushes local network ARP mappings and NetBIOS name cache.",
+                    Recommendation = StepRecommendation.Recommended,
+                    IsSelected = true, IsDefaultSelected = true
+                },
+
+                // --- TERCİHE BAĞLI & DİKKAT (Varsayılan Kapalı: 16 - 20) ---
+                new CleanStepItem
+                {
+                    Id = 16, Key = "AppCaches",
+                    TitleTr = "Uygulama Önbellekleri (Discord, Spotify, Steam...)",
+                    TitleEn = "App Caches (Discord, Spotify, Steam, Teams...)",
+                    DescriptionTr = @"Discord, Spotify, Telegram, Steam, Teams, Slack ve VS Code önbellekleri",
+                    DescriptionEn = "Safe media/web caches for Discord, Spotify, Telegram, Steam, Teams, Slack, VS Code",
+                    WarningNoteTr = "Oturumlar korunur; ilk açılışta görseller/medya yeniden önbelleğe alınır.",
+                    WarningNoteEn = "Logins stay safe; thumbnails and streamed media will re-cache on next launch.",
+                    DetailedTooltipTr = "TERCİHE BAĞLI: Discord, Spotify, Telegram Desktop, Steam (depotcache/htmlcache), Teams, Slack ve VS Code'un yalnızca güvenli geçici önbelleklerini temizler.\nOturumlarınıza, oyun dosyalarınıza veya ayarlarınıza dokunmaz.",
+                    DetailedTooltipEn = "OPTIONAL: Cleans only safe regenerable caches for Discord, Spotify, Telegram, Steam (depotcache/htmlcache), Teams, Slack, and VS Code.\nNever touches accounts, settings, or installed games.",
+                    Recommendation = StepRecommendation.Optional,
+                    IsSelected = false, IsDefaultSelected = false
+                },
+                new CleanStepItem
+                {
+                    Id = 17, Key = "DevCaches",
+                    TitleTr = "Geliştirici Araç Önbellekleri (npm, NuGet, pip...)",
+                    TitleEn = "Developer Tool Caches (npm, NuGet, pip, Yarn...)",
+                    DescriptionTr = @"npm-cache, NuGet HTTP/v3-cache, pip, Yarn, Gradle build-cache, go-build",
+                    DescriptionEn = "Safe download caches: npm-cache, NuGet v3-cache, pip, Yarn, Gradle, Go",
+                    WarningNoteTr = "Yalnızca indirme önbellekleri silinir (.nuget\\packages ve proje klasörlerine dokunulmaz).",
+                    WarningNoteEn = "Download caches only (.nuget\\packages and project folders are never touched).",
+                    DetailedTooltipTr = "TERCİHE BAĞLI: Yalnızca güvenle yeniden indirilebilen paket önbelleklerini (npm-cache, NuGet v3-cache/plugins-cache, pip/cache, Yarn/Cache, Gradle build-cache-1, go-build) temizler.\nKurulu projelerinize veya .nuget\\packages klasörüne kesinlikle dokunmaz.",
+                    DetailedTooltipEn = "OPTIONAL: Cleans only safe download/build caches (npm-cache, NuGet v3-cache/plugins-cache, pip/cache, Yarn/Cache, Gradle build-cache-1, go-build).\nNever touches .nuget\\packages or active project dependencies.",
+                    Recommendation = StepRecommendation.Optional,
+                    IsSelected = false, IsDefaultSelected = false
+                },
+                new CleanStepItem
+                {
+                    Id = 18, Key = "Prefetch",
+                    TitleTr = "Windows Prefetch Ön Belleği",
+                    TitleEn = "Windows Prefetch Cache",
+                    DescriptionTr = @"C:\Windows\Prefetch uygulama başlatma önbelleğini temizler",
+                    DescriptionEn = @"Clears C:\Windows\Prefetch application launch cache",
+                    WarningNoteTr = "Silinince sık kullanılan uygulamaların ilk açılışı geçici olarak yavaşlayabilir.",
+                    WarningNoteEn = "Frequent apps may open slightly slower once while Windows rebuilds Prefetch.",
+                    DetailedTooltipTr = "TERCİHE BAĞLI: Windows, uygulamaları daha hızlı başlatmak için Prefetch önbelleği tutar.\nTemizlendiğinde Windows önbelleği yeniden oluştururken birkaç açılışta geçici yavaşlama olabilir.",
+                    DetailedTooltipEn = "OPTIONAL: Windows uses Prefetch to speed up app launches.\nClearing it may briefly slow down the next few launches while Windows rebuilds it.",
+                    Recommendation = StepRecommendation.Optional,
+                    IsSelected = false, IsDefaultSelected = false
+                },
+                new CleanStepItem
+                {
+                    Id = 19, Key = "DismWinSxS",
+                    TitleTr = "DISM Bileşen Deposu Temizliği (WinSxS)",
+                    TitleEn = "DISM Component Store Cleanup (WinSxS)",
+                    DescriptionTr = @"Eski Windows güncelleme ve bileşen kopyalarını sıkıştırıp temizler",
+                    DescriptionEn = "Compresses and removes superseded Windows update components",
+                    WarningNoteTr = "⚠ 2–5 dk sürebilir; eski Windows güncellemelerini kaldırma dosyalarını kalıcı siler (ayda bir önerilir).",
+                    WarningNoteEn = "⚠ Takes 2–5 min; permanently removes old Windows Update uninstall files (monthly recommended).",
+                    DetailedTooltipTr = "DİKKAT (DERİN BAKIM): DISM /StartComponentCleanup çalıştırır.\nSistem hızına göre 2–5 dakika sürebilir ve eski Windows güncellemelerini geri alma paketlerini kalıcı olarak kaldırır. Ayda bir kez önerilir.",
+                    DetailedTooltipEn = "CAUTION (DEEP MAINTENANCE): Runs DISM /StartComponentCleanup.\nMay take 2–5 minutes and permanently removes rollback data for older Windows updates. Recommended once a month.",
+                    Recommendation = StepRecommendation.Caution,
+                    IsSelected = false, IsDefaultSelected = false
+                },
+                new CleanStepItem
+                {
+                    Id = 20, Key = "WindowsOld",
+                    TitleTr = "Eski Windows Sürüm Kalıntıları",
+                    TitleEn = "Previous Windows Installation Files",
+                    DescriptionTr = @"C:\Windows.old, $Windows.~BT, $Windows.~WS ve $GetCurrent klasörleri",
+                    DescriptionEn = @"C:\Windows.old, $Windows.~BT, $Windows.~WS, and $GetCurrent folders",
+                    WarningNoteTr = "⚠ Silinirse önceki Windows sürümüne geri dönme (Rollback) seçeneği kalıcı olarak kaldırılır.",
+                    WarningNoteEn = "⚠ Permanently removes the ability to roll back to your previous Windows version.",
+                    DetailedTooltipTr = "DİKKAT: Büyük Windows yükseltmesi sonrası kalan Windows.old klasörünü temizleyerek 15–25 GB alan kazandırır.\nAncak silindikten sonra önceki Windows sürümüne geri dönemezsiniz; güncel sisteminiz sorunsuzsa seçin.",
+                    DetailedTooltipEn = "CAUTION: Reclaims 15–25 GB left behind after major Windows upgrades.\nOnce deleted, rolling back to the previous Windows version is no longer possible.",
+                    Recommendation = StepRecommendation.Caution,
+                    IsSelected = false, IsDefaultSelected = false
+                }
+            };
+        }
+
+        public static List<CleanStepItem> CreateDefaultSteps()
+        {
+            var list = BuildRawDefaultSteps();
+            SortSteps(list);
+            return list;
+        }
+
+        public static void SortSteps(IList<CleanStepItem> steps)
+        {
+            if (steps == null || steps.Count == 0) return;
+            var culture = new System.Globalization.CultureInfo(AppLang.IsEnglish ? "en-US" : "tr-TR");
+            var comparer = StringComparer.Create(culture, true);
+
+            var sorted = steps
+                .OrderBy(s => s.IsSelected ? 0 : 1)
+                .ThenBy(s => s.Title ?? "", comparer)
+                .ToList();
+
+            steps.Clear();
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                sorted[i].Id = i + 1;
+                steps.Add(sorted[i]);
+            }
+        }
+
         public async Task<bool> CreateRestorePointAsync()
         {
             return await Task.Run(() =>
             {
-                WriteLog("INFO", "Sistem Geri Yükleme Noktası oluşturuluyor...");
+                WriteLog("INFO", AppLang.T("Sistem Geri Yükleme Noktası oluşturuluyor...", "Creating Windows System Restore Point..."));
                 try
                 {
-                    string psCmd = "-NoProfile -ExecutionPolicy Bypass -Command \"" +
+                    string psCmd = "-NoProfile -Command \"" +
                         "Enable-ComputerRestore -Drive ($env:SystemDrive + '\\') -ErrorAction SilentlyContinue; " +
                         "Checkpoint-Computer -Description 'CoreCare_Backup' -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop\"";
                     int res = RunCommandSync("powershell.exe", psCmd);
                     if (res == 0)
                     {
-                        WriteLog("SUCCESS", "Sistem Geri Yükleme Noktası başarıyla oluşturuldu.");
+                        WriteLog("SUCCESS", AppLang.T("Sistem Geri Yükleme Noktası başarıyla oluşturuldu.", "System Restore Point created successfully."));
                         return true;
                     }
                     else
                     {
-                        WriteLog("WARN", "Geri yükleme noktası oluşturulamadı (Sistem koruması kapalı olabilir veya 24 saatlik Windows sınırı dolmuş olabilir).");
+                        WriteLog("WARN", AppLang.T(
+                            "Geri yükleme noktası oluşturulamadı (Sistem koruması kapalı olabilir veya 24 saatlik Windows sınırı dolmuş olabilir).",
+                            "Could not create restore point (System Protection may be disabled or Windows 24-hour frequency limit reached)."));
                         return false;
                     }
                 }
                 catch (Exception ex)
                 {
-                    WriteLog("ERROR", "Geri yükleme noktası hatası: " + ex.Message);
+                    WriteLog("ERROR", AppLang.T("Geri yükleme noktası hatası: ", "Restore point error: ") + ex.Message);
                     return false;
                 }
             });
+        }
+
+        public async Task<AnalysisSummary> AnalyzeStepsAsync(List<CleanStepItem> steps, CancellationToken token)
+        {
+            var summary = new AnalysisSummary();
+            if (steps == null || steps.Count == 0) return summary;
+
+            WriteLog("INFO", AppLang.T(
+                "Ön Analiz (Dry-Run) başlatıldı — hiçbir dosya silinmeyecek...",
+                "Dry-Run Analysis started — read-only scan, no files will be deleted..."));
+
+            var sw = Stopwatch.StartNew();
+            int total = steps.Count;
+
+            for (int i = 0; i < total; i++)
+            {
+                if (token.IsCancellationRequested)
+                {
+                    summary.WasCancelled = true;
+                    break;
+                }
+
+                var step = steps[i];
+                int percent = (int)((double)(i + 1) / total * 100);
+                if (ProgressCallback != null)
+                {
+                    ProgressCallback(percent, string.Format(
+                        AppLang.T("Analiz [{0}/{1}]: {2}", "Analyzing [{0}/{1}]: {2}"),
+                        i + 1, total, step.Title));
+                }
+
+                long stepBytes = 0;
+                int stepFiles = 0;
+                bool isRam = false;
+                string noteTr = null;
+                string noteEn = null;
+
+                await Task.Run(() =>
+                {
+                    AnalyzeStepByKey(step.Key, out stepBytes, out stepFiles, out isRam, out noteTr, out noteEn, token);
+                });
+
+                if (token.IsCancellationRequested)
+                {
+                    summary.WasCancelled = true;
+                    break;
+                }
+
+                if (!string.IsNullOrEmpty(noteTr) || !string.IsNullOrEmpty(noteEn))
+                {
+                    step.SetAnalysisNote(noteTr, noteEn);
+                }
+                else
+                {
+                    step.SetAnalysis(stepBytes, stepFiles, isRam);
+                }
+
+                if (isRam)
+                {
+                    summary.StandbyRamBytes = stepBytes;
+                }
+                else if (step.IsSelected)
+                {
+                    summary.TotalDiskBytes += stepBytes;
+                    summary.TotalFileCount += stepFiles;
+                }
+
+                summary.AnalyzedStepCount++;
+            }
+
+            sw.Stop();
+            if (ProgressCallback != null)
+            {
+                ProgressCallback(summary.WasCancelled ? 0 : 100,
+                    summary.WasCancelled
+                        ? AppLang.T("Analiz durduruldu.", "Analysis cancelled.")
+                        : AppLang.T("Ön analiz tamamlandı (salt okunur).", "Dry-run analysis completed (read-only)."));
+            }
+
+            WriteLog("SUCCESS", string.Format(
+                AppLang.T(
+                    "Ön Analiz tamamlandı ({0:F2} sn): Seçili modüllerde tahmini ~{1} disk alanı ({2:N0} dosya) + ~{3} Standby RAM.",
+                    "Dry-Run Analysis completed ({0:F2} s): Selected modules ~{1} reclaimable ({2:N0} files) + ~{3} Standby RAM."),
+                sw.Elapsed.TotalSeconds,
+                FormatBytes(summary.TotalDiskBytes),
+                summary.TotalFileCount,
+                FormatBytes(summary.StandbyRamBytes)));
+
+            return summary;
+        }
+
+        private void AnalyzeStepByKey(string stepKey, out long bytes, out int files, out bool isRam, out string noteTr, out string noteEn, CancellationToken token)
+        {
+            bytes = 0;
+            files = 0;
+            isRam = false;
+            noteTr = null;
+            noteEn = null;
+
+            switch (stepKey)
+            {
+                case "StandbyRam":
+                    isRam = true;
+                    bytes = MemoryOptimizer.GetSystemCacheBytes();
+                    break;
+
+                case "TempFolders":
+                    MeasureDirectories(GetTempTargetDirs(), ref bytes, ref files, token);
+                    break;
+
+                case "WindowsUpdate":
+                    MeasureDirectorySafe(@"C:\Windows\SoftwareDistribution\Download", ref bytes, ref files, token);
+                    break;
+
+                case "DeliveryOpt":
+                    MeasureDirectorySafe(@"C:\Windows\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache", ref bytes, ref files, token);
+                    break;
+
+                case "RecycleBin":
+                    QueryRecycleBinStats(out bytes, out files);
+                    break;
+
+                case "ErrorReports":
+                    List<string> errDirs;
+                    List<string> errFiles;
+                    GetErrorReportTargets(out errDirs, out errFiles);
+                    MeasureFiles(errFiles, ref bytes, ref files);
+                    MeasureDirectories(errDirs, ref bytes, ref files, token);
+                    break;
+
+                case "GpuShaderCache":
+                    MeasureDirectories(GetGpuShaderCacheDirs(), ref bytes, ref files, token);
+                    break;
+
+                case "BrowserCaches":
+                    MeasureDirectories(GetBrowserCacheDirs(), ref bytes, ref files, token);
+                    break;
+
+                case "ThumbIconCache":
+                    MeasureFiles(GetThumbIconCacheFiles(), ref bytes, ref files);
+                    break;
+
+                case "ExplorerMru":
+                    string recent = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\Recent");
+                    MeasureDirectorySafe(recent, ref bytes, ref files, token);
+                    break;
+
+                case "SearchHistory":
+                    List<string> searchDirs;
+                    List<string> searchFiles;
+                    GetSearchHistoryTargets(out searchDirs, out searchFiles);
+                    MeasureFiles(searchFiles, ref bytes, ref files);
+                    MeasureDirectories(searchDirs, ref bytes, ref files, token);
+                    break;
+
+                case "EventLogs":
+                    noteTr = "Olay günlükleri";
+                    noteEn = "Event logs";
+                    break;
+
+                case "DefenderHistory":
+                    MeasureDirectories(GetDefenderHistoryDirs(), ref bytes, ref files, token);
+                    break;
+
+                case "DnsCache":
+                    noteTr = "DNS önbelleği";
+                    noteEn = "DNS cache";
+                    break;
+
+                case "ArpNetCache":
+                    noteTr = "Ağ tablosu";
+                    noteEn = "Network cache";
+                    break;
+
+                case "AppCaches":
+                    MeasureDirectories(GetAppCacheDirs(), ref bytes, ref files, token);
+                    break;
+
+                case "DevCaches":
+                    MeasureDirectories(GetDevCacheDirs(), ref bytes, ref files, token);
+                    break;
+
+                case "Prefetch":
+                    MeasureDirectorySafe(@"C:\Windows\Prefetch", ref bytes, ref files, token);
+                    break;
+
+                case "DismWinSxS":
+                    noteTr = "Derin WinSxS";
+                    noteEn = "Deep WinSxS";
+                    break;
+
+                case "WindowsOld":
+                    MeasureDirectories(GetWindowsOldDirs(), ref bytes, ref files, token, 60000);
+                    break;
+            }
+        }
+
+        private void QueryRecycleBinStats(out long bytes, out int items)
+        {
+            bytes = 0;
+            items = 0;
+            try
+            {
+                var info = new SHQUERYRBINFO();
+                info.cbSize = Marshal.SizeOf(typeof(SHQUERYRBINFO));
+                int hr = SHQueryRecycleBin(null, ref info);
+                if (hr == 0)
+                {
+                    bytes = Math.Max(0L, info.i64Size);
+                    items = (int)Math.Min(int.MaxValue, Math.Max(0L, info.i64NumItems));
+                }
+            }
+            catch { }
+        }
+
+        private void MeasureFiles(IEnumerable<string> paths, ref long bytes, ref int files)
+        {
+            if (paths == null) return;
+            foreach (var path in paths)
+            {
+                if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) continue;
+                try
+                {
+                    var fi = new FileInfo(path);
+                    bytes += fi.Length;
+                    files++;
+                }
+                catch { }
+            }
+        }
+
+        private void MeasureDirectories(IEnumerable<string> paths, ref long bytes, ref int files, CancellationToken token, int maxFilesCap = 120000)
+        {
+            if (paths == null) return;
+            foreach (var path in paths)
+            {
+                if (token.IsCancellationRequested || files >= maxFilesCap) break;
+                MeasureDirectorySafe(path, ref bytes, ref files, token, maxFilesCap);
+            }
+        }
+
+        private void MeasureDirectorySafe(string path, ref long bytes, ref int files, CancellationToken token, int maxFilesCap = 120000)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path)) return;
+            var stack = new Stack<DirectoryInfo>();
+            try { stack.Push(new DirectoryInfo(path)); }
+            catch { return; }
+
+            while (stack.Count > 0)
+            {
+                if (token.IsCancellationRequested || files >= maxFilesCap) break;
+                var dir = stack.Pop();
+                try
+                {
+                    if ((dir.Attributes & FileAttributes.ReparsePoint) == FileAttributes.ReparsePoint)
+                        continue;
+
+                    FileInfo[] dirFiles = null;
+                    try { dirFiles = dir.GetFiles(); } catch { }
+                    if (dirFiles != null)
+                    {
+                        for (int i = 0; i < dirFiles.Length; i++)
+                        {
+                            if (token.IsCancellationRequested || files >= maxFilesCap) break;
+                            try
+                            {
+                                bytes += dirFiles[i].Length;
+                                files++;
+                            }
+                            catch { }
+                        }
+                    }
+
+                    DirectoryInfo[] subDirs = null;
+                    try { subDirs = dir.GetDirectories(); } catch { }
+                    if (subDirs != null)
+                    {
+                        for (int i = 0; i < subDirs.Length; i++)
+                            stack.Push(subDirs[i]);
+                    }
+                }
+                catch { }
+            }
         }
 
         public async Task<string> ExecuteStepsAsync(List<CleanStepItem> steps, CancellationToken token)
@@ -444,20 +1183,20 @@ namespace LuckyStrikeCleanUp
                 }
 
                 stepStopwatch.Stop();
-                step.Duration = string.Format("{0:F2} sn", stepStopwatch.Elapsed.TotalSeconds);
+                step.Duration = string.Format(AppLang.T("{0:F2} sn", "{0:F2} s"), stepStopwatch.Elapsed.TotalSeconds);
 
                 if (token.IsCancellationRequested)
                 {
                     wasCancelled = true;
                     step.Status = StepStatus.Skipped;
-                    WriteLog("WARN", string.Format("Adım {0}/{1} yarıda durduruldu: {2}", step.Id, steps.Count, step.Title));
+                    WriteLog("WARN", string.Format(AppLang.T("Adım {0}/{1} yarıda durduruldu: {2}", "Step {0}/{1} interrupted: {2}"), step.Id, steps.Count, step.Title));
                     break;
                 }
 
                 step.Status = resultStatus;
 
                 WriteLog(resultStatus == StepStatus.Completed ? "SUCCESS" : (resultStatus == StepStatus.Warning ? "WARN" : "ERROR"),
-                    string.Format("Adım {0}/{1} Bitti ({2}): {3} [{4}]", step.Id, steps.Count, step.Duration, step.Title, step.StatusText));
+                    string.Format(AppLang.T("Adım {0}/{1} Bitti ({2}): {3} [{4}]", "Step {0}/{1} Finished ({2}): {3} [{4}]"), step.Id, steps.Count, step.Duration, step.Title, step.StatusText));
             }
 
             stopwatchTotal.Stop();
@@ -467,34 +1206,34 @@ namespace LuckyStrikeCleanUp
             int deletedFiles = TotalFilesDeleted;
 
             string totalTimeStr = stopwatchTotal.Elapsed.TotalMinutes >= 1
-                ? string.Format("{0} dk {1} sn", (int)stopwatchTotal.Elapsed.TotalMinutes, stopwatchTotal.Elapsed.Seconds)
-                : string.Format("{0:F2} sn", stopwatchTotal.Elapsed.TotalSeconds);
+                ? string.Format(AppLang.T("{0} dk {1} sn", "{0}m {1}s"), (int)stopwatchTotal.Elapsed.TotalMinutes, stopwatchTotal.Elapsed.Seconds)
+                : string.Format(AppLang.T("{0:F2} sn", "{0:F2} s"), stopwatchTotal.Elapsed.TotalSeconds);
 
             if (ProgressCallback != null)
             {
                 if (wasCancelled)
-                    ProgressCallback((int)((double)currentStepIndex / selectedCount * 100), "Temizlik kullanıcı tarafından durduruldu.");
+                    ProgressCallback((int)((double)currentStepIndex / selectedCount * 100), AppLang.T("Temizlik kullanıcı tarafından durduruldu.", "Cleanup stopped by user."));
                 else
-                    ProgressCallback(100, "Tüm işlemler tamamlandı!");
+                    ProgressCallback(100, AppLang.T("Tüm işlemler tamamlandı!", "All tasks completed!"));
             }
 
             string resultSummary = "";
             long freedRam = FreedRamBytes;
             if (freedBytes > 0)
             {
-                resultSummary = string.Format("{0} boş alan (Silinen: {1}, {2:N0} dosya)", FormatBytes(freedBytes), FormatBytes(deletedBytes), deletedFiles);
+                resultSummary = string.Format(AppLang.T("{0} boş alan (Silinen: {1}, {2:N0} dosya)", "{0} freed (Deleted: {1}, {2:N0} files)"), FormatBytes(freedBytes), FormatBytes(deletedBytes), deletedFiles);
             }
             else if (deletedBytes > 0)
             {
-                resultSummary = string.Format("{0} önbellek temizlendi ({1:N0} dosya)", FormatBytes(deletedBytes), deletedFiles);
+                resultSummary = string.Format(AppLang.T("{0} önbellek temizlendi ({1:N0} dosya)", "{0} cache cleaned ({1:N0} files)"), FormatBytes(deletedBytes), deletedFiles);
             }
             else if (freedRam > 0)
             {
-                resultSummary = string.Format("RAM: {0} boşaltıldı", FormatBytes(freedRam));
+                resultSummary = string.Format(AppLang.T("RAM: {0} boşaltıldı", "RAM: {0} purged"), FormatBytes(freedRam));
             }
             else
             {
-                resultSummary = wasCancelled ? "" : "Önbellekler temizlendi";
+                resultSummary = wasCancelled ? "" : AppLang.T("Önbellekler temizlendi", "Caches cleaned");
             }
 
             if (freedRam > 0 && (freedBytes > 0 || deletedBytes > 0))
@@ -504,12 +1243,12 @@ namespace LuckyStrikeCleanUp
 
             WriteLog("INFO", "================================================================================");
             if (wasCancelled)
-                WriteLog("WARN", string.Format("Temizlik durduruldu! Geçen Süre: {0}", totalTimeStr));
+                WriteLog("WARN", string.Format(AppLang.T("Temizlik durduruldu! Geçen Süre: {0}", "Cleanup stopped! Elapsed: {0}"), totalTimeStr));
             else
-                WriteLog("SUCCESS", string.Format("Tüm işlemler tamamlandı! Toplam Süre: {0}", totalTimeStr));
+                WriteLog("SUCCESS", string.Format(AppLang.T("Tüm işlemler tamamlandı! Toplam Süre: {0}", "All operations completed! Total time: {0}"), totalTimeStr));
             if (!string.IsNullOrEmpty(resultSummary))
-                WriteLog("SUCCESS", string.Format("Temizlik Özeti: {0} (Silinen dosya sayısı: {1:N0})", resultSummary, deletedFiles));
-            WriteLog("INFO", string.Format("Log Dosyası: {0}", MasterLogFile));
+                WriteLog("SUCCESS", string.Format(AppLang.T("Temizlik Özeti: {0} (Silinen dosya sayısı: {1:N0})", "Cleanup Summary: {0} (Files deleted: {1:N0})"), resultSummary, deletedFiles));
+            WriteLog("INFO", string.Format(AppLang.T("Log Dosyası: {0}", "Log File: {0}"), MasterLogFile));
             WriteLog("INFO", "================================================================================");
 
             return resultSummary;
@@ -519,7 +1258,9 @@ namespace LuckyStrikeCleanUp
         {
             return await Task.Run(() =>
             {
-                WriteLog("INFO", "Yalnızca RAM Standby önbelleği boşaltılıyor (aktif uygulamalara dokunulmaz)...");
+                WriteLog("INFO", AppLang.T(
+                    "Yalnızca RAM Standby önbelleği boşaltılıyor (aktif uygulamalara dokunulmaz)...",
+                    "Purging Standby RAM cache only (active apps untouched)..."));
                 var res = MemoryOptimizer.PurgeStandbyMemory();
                 if (res.Success)
                     WriteLog("SUCCESS", res.Message);
@@ -779,17 +1520,35 @@ namespace LuckyStrikeCleanUp
                     RunCommandSync("nbtstat", "-RR", token);
                     break;
 
-                // ======================== TERCİHE BAĞLI & DİKKAT (15 - 17) ========================
+                // ======================== TERCİHE BAĞLI & DİKKAT (16 - 20) ========================
+                case "AppCaches": // Uygulama Önbellekleri (Discord, Spotify, Telegram, Steam, Teams, Slack, VS Code)
+                    foreach (var dir in GetAppCacheDirs())
+                    {
+                        if (token.IsCancellationRequested) break;
+                        SmartDeleteDirectory(dir, ref hasWarning, token);
+                    }
+                    break;
+
+                case "DevCaches": // Geliştirici Araç Önbellekleri (npm, NuGet v3-cache, pip, Yarn, Gradle, Go)
+                    foreach (var dir in GetDevCacheDirs())
+                    {
+                        if (token.IsCancellationRequested) break;
+                        SmartDeleteDirectory(dir, ref hasWarning, token);
+                    }
+                    break;
+
                 case "Prefetch": // Windows Prefetch
                     SmartDeleteDirectory(@"C:\Windows\Prefetch", ref hasWarning, token);
                     break;
 
                 case "DismWinSxS": // DISM Bileşen Temizliği
-                    WriteLog("INFO", "DISM WinSxS bileşen deposu temizleniyor (sistem hızına bağlı olarak 2-5 dakika sürebilir)...");
+                    WriteLog("INFO", AppLang.T(
+                        "DISM WinSxS bileşen deposu temizleniyor (sistem hızına bağlı olarak 2-5 dakika sürebilir)...",
+                        "Cleaning DISM WinSxS component store (may take 2-5 minutes depending on system speed)..."));
                     int dismExit = RunCommandSync("dism.exe", "/online /cleanup-image /startcomponentcleanup /quiet", token);
                     if (dismExit != 0 && dismExit != -1)
                     {
-                        WriteLog("WARN", string.Format("DISM çıkış kodu: {0}", dismExit));
+                        WriteLog("WARN", string.Format(AppLang.T("DISM çıkış kodu: {0}", "DISM exit code: {0}"), dismExit));
                         hasWarning = true;
                     }
                     break;
@@ -801,6 +1560,268 @@ namespace LuckyStrikeCleanUp
 
             if (hasWarning)
                 status = StepStatus.Warning;
+        }
+
+        private List<string> GetTempTargetDirs()
+        {
+            return new List<string>
+            {
+                @"C:\Windows\Temp",
+                Path.GetTempPath()
+            };
+        }
+
+        private void GetErrorReportTargets(out List<string> dirs, out List<string> files)
+        {
+            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            files = new List<string> { @"C:\Windows\MEMORY.DMP" };
+            dirs = new List<string>
+            {
+                @"C:\Windows\Minidump",
+                @"C:\Windows\LiveKernelReports",
+                Path.Combine(localApp, "CrashDumps"),
+                Path.Combine(localApp, @"Microsoft\Windows\WER"),
+                @"C:\ProgramData\Microsoft\Windows\WER"
+            };
+        }
+
+        private List<string> GetGpuShaderCacheDirs()
+        {
+            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            return new List<string>
+            {
+                Path.Combine(localApp, "D3DSCache"),
+                Path.Combine(localApp, @"NVIDIA\GLCache"),
+                Path.Combine(localApp, @"NVIDIA\DXCache"),
+                Path.Combine(localApp, @"NVIDIA Corporation\NV_Cache"),
+                Path.Combine(userProfile, @"AppData\LocalLow\NVIDIA\PerDriverVersion\DXCache"),
+                @"C:\ProgramData\NVIDIA Corporation\NVIDIA App\UpdateFramework\ota-artifacts",
+                Path.Combine(localApp, @"AMD\DXCache"),
+                Path.Combine(localApp, @"AMD\GLCache"),
+                Path.Combine(localApp, @"Intel\ShaderCache"),
+                Path.Combine(localApp, @"Microsoft\DirectX Shader Cache")
+            };
+        }
+
+        private List<string> GetThumbIconCacheFiles()
+        {
+            var result = new List<string>();
+            string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string iconDb = Path.Combine(localData, "IconCache.db");
+            if (File.Exists(iconDb)) result.Add(iconDb);
+
+            string explorerCache = Path.Combine(localData, @"Microsoft\Windows\Explorer");
+            if (Directory.Exists(explorerCache))
+            {
+                try
+                {
+                    result.AddRange(Directory.GetFiles(explorerCache, "thumbcache_*.db"));
+                    result.AddRange(Directory.GetFiles(explorerCache, "iconcache_*.db"));
+                }
+                catch { }
+            }
+            return result;
+        }
+
+        private void GetSearchHistoryTargets(out List<string> dirs, out List<string> files)
+        {
+            string searchLocalApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string win10SearchCache = Path.Combine(searchLocalApp, @"Packages\Microsoft.Windows.Search_cw5n1h2txyewy\LocalState\DeviceSearchCache");
+            string win11SearchWebView = Path.Combine(searchLocalApp, @"Packages\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\LocalState\EBWebView\Default");
+
+            dirs = new List<string> { win10SearchCache };
+            files = new List<string>();
+
+            if (Directory.Exists(win11SearchWebView))
+            {
+                files.Add(Path.Combine(win11SearchWebView, "History"));
+                files.Add(Path.Combine(win11SearchWebView, "History-journal"));
+                dirs.Add(Path.Combine(win11SearchWebView, @"Local Storage\leveldb"));
+                dirs.Add(Path.Combine(win11SearchWebView, @"IndexedDB\https_searchapp.bundleassets.example_0.indexeddb.leveldb"));
+                dirs.Add(Path.Combine(win11SearchWebView, "Session Storage"));
+            }
+        }
+
+        private List<string> GetDefenderHistoryDirs()
+        {
+            return new List<string>
+            {
+                @"C:\ProgramData\Microsoft\Windows Defender\Scans\History\Service\DetectionHistory",
+                @"C:\ProgramData\Microsoft\Windows Defender\Scans\History\Results\Quick",
+                @"C:\ProgramData\Microsoft\Windows Defender\Scans\History\Results\Resource"
+            };
+        }
+
+        private List<string> GetBrowserCacheDirs()
+        {
+            var result = new List<string>();
+            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+
+            AddChromiumCacheDirs(Path.Combine(localApp, @"Google\Chrome\User Data"), result);
+            AddChromiumCacheDirs(Path.Combine(localApp, @"Microsoft\Edge\User Data"), result);
+            AddChromiumCacheDirs(Path.Combine(localApp, @"BraveSoftware\Brave-Browser\User Data"), result);
+            AddChromiumCacheDirs(Path.Combine(localApp, @"Vivaldi\User Data"), result);
+
+            result.Add(Path.Combine(localApp, @"Opera Software\Opera Stable\Cache"));
+            result.Add(Path.Combine(appData, @"Opera Software\Opera Stable\Cache"));
+            result.Add(Path.Combine(localApp, @"Opera Software\Opera GX Stable\Cache"));
+            result.Add(Path.Combine(appData, @"Opera Software\Opera GX Stable\Cache"));
+
+            string ffProfiles = Path.Combine(localApp, @"Mozilla\Firefox\Profiles");
+            if (Directory.Exists(ffProfiles))
+            {
+                try
+                {
+                    foreach (var pDir in Directory.GetDirectories(ffProfiles))
+                    {
+                        result.Add(Path.Combine(pDir, "cache2"));
+                        result.Add(Path.Combine(pDir, "jumpListCache"));
+                        result.Add(Path.Combine(pDir, "startupCache"));
+                    }
+                }
+                catch { }
+            }
+
+            AddChromiumCacheDirs(Path.Combine(localApp, @"Microsoft\EdgeWebView\User Data"), result);
+            return result;
+        }
+
+        private void AddChromiumCacheDirs(string userDataPath, List<string> target)
+        {
+            if (!Directory.Exists(userDataPath)) return;
+            try
+            {
+                target.Add(Path.Combine(userDataPath, "ShaderCache"));
+                target.Add(Path.Combine(userDataPath, "GrShaderCache"));
+
+                var profileDirs = Directory.GetDirectories(userDataPath, "*Profile*")
+                    .Concat(Directory.GetDirectories(userDataPath, "Default"))
+                    .Distinct();
+
+                foreach (var profile in profileDirs)
+                {
+                    target.Add(Path.Combine(profile, "Cache"));
+                    target.Add(Path.Combine(profile, "Code Cache"));
+                    target.Add(Path.Combine(profile, "GPUCache"));
+                    target.Add(Path.Combine(profile, @"Service Worker\CacheStorage"));
+                    target.Add(Path.Combine(profile, @"Service Worker\ScriptCache"));
+                }
+            }
+            catch { }
+        }
+
+        private List<string> GetAppCacheDirs()
+        {
+            var result = new List<string>();
+            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+
+            // 1. Discord (Stable / PTB / Canary)
+            string[] discordVariants = { "discord", "discordptb", "discordcanary" };
+            foreach (var variant in discordVariants)
+            {
+                string dRoot = Path.Combine(appData, variant);
+                if (Directory.Exists(dRoot))
+                {
+                    result.Add(Path.Combine(dRoot, "Cache"));
+                    result.Add(Path.Combine(dRoot, "Code Cache"));
+                    result.Add(Path.Combine(dRoot, "GPUCache"));
+                }
+            }
+
+            // 2. Spotify (Media & Web UI cache only; user settings & accounts untouched)
+            result.Add(Path.Combine(localApp, @"Spotify\Storage"));
+            result.Add(Path.Combine(localApp, @"Spotify\Browser\Cache"));
+            result.Add(Path.Combine(localApp, @"Spotify\Browser\Code Cache"));
+            result.Add(Path.Combine(localApp, @"Spotify\Browser\GPUCache"));
+
+            // 3. Telegram Desktop (Media cache only; session keys in tdata root untouched)
+            result.Add(Path.Combine(appData, @"Telegram Desktop\tdata\user_data\cache"));
+            result.Add(Path.Combine(appData, @"Telegram Desktop\tdata\user_data\media_cache"));
+            result.Add(Path.Combine(localApp, @"Telegram Desktop\tdata\user_data\cache"));
+
+            // 4. Steam (Depot/HTTP/HTML caches only; steamapps & userdata untouched)
+            var steamRoots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            steamRoots.Add(@"C:\Program Files (x86)\Steam");
+            try
+            {
+                using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam", false))
+                {
+                    if (key != null)
+                    {
+                        var val = key.GetValue("SteamPath") as string;
+                        if (!string.IsNullOrWhiteSpace(val))
+                            steamRoots.Add(val.Replace('/', '\\'));
+                    }
+                }
+            }
+            catch { }
+
+            foreach (var sRoot in steamRoots)
+            {
+                if (Directory.Exists(sRoot))
+                {
+                    result.Add(Path.Combine(sRoot, "depotcache"));
+                    result.Add(Path.Combine(sRoot, @"appcache\httpcache"));
+                }
+            }
+            result.Add(Path.Combine(localApp, @"Steam\htmlcache\Cache"));
+            result.Add(Path.Combine(localApp, @"Steam\htmlcache\Code Cache"));
+            result.Add(Path.Combine(localApp, @"Steam\htmlcache\GPUCache"));
+
+            // 5. Microsoft Teams (Classic & New Teams WebView)
+            result.Add(Path.Combine(appData, @"Microsoft\Teams\Cache"));
+            result.Add(Path.Combine(appData, @"Microsoft\Teams\Code Cache"));
+            result.Add(Path.Combine(appData, @"Microsoft\Teams\GPUCache"));
+            result.Add(Path.Combine(localApp, @"Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\Default\Cache"));
+            result.Add(Path.Combine(localApp, @"Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\Default\Code Cache"));
+            result.Add(Path.Combine(localApp, @"Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\Default\GPUCache"));
+
+            // 6. Slack
+            result.Add(Path.Combine(appData, @"Slack\Cache"));
+            result.Add(Path.Combine(appData, @"Slack\Code Cache"));
+            result.Add(Path.Combine(appData, @"Slack\GPUCache"));
+
+            // 7. VS Code (Safe UI/V8 caches only; settings & extensions untouched)
+            result.Add(Path.Combine(appData, @"Code\Cache"));
+            result.Add(Path.Combine(appData, @"Code\CachedData"));
+            result.Add(Path.Combine(appData, @"Code\Code Cache"));
+            result.Add(Path.Combine(appData, @"Code\GPUCache"));
+
+            return result;
+        }
+
+        private List<string> GetDevCacheDirs()
+        {
+            var result = new List<string>();
+            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+            // Pure regenerable download/build caches ONLY (NEVER touches .nuget\packages or node_modules)
+            result.Add(Path.Combine(localApp, "npm-cache"));
+            result.Add(Path.Combine(appData, "npm-cache"));
+            result.Add(Path.Combine(localApp, @"NuGet\v3-cache"));
+            result.Add(Path.Combine(localApp, @"NuGet\plugins-cache"));
+            result.Add(Path.Combine(localApp, @"pip\cache"));
+            result.Add(Path.Combine(localApp, @"Yarn\Cache"));
+            result.Add(Path.Combine(userProfile, @".gradle\caches\build-cache-1"));
+            result.Add(Path.Combine(localApp, "go-build"));
+
+            return result;
+        }
+
+        private List<string> GetWindowsOldDirs()
+        {
+            return new List<string>
+            {
+                @"C:\Windows.old",
+                @"C:\$Windows.~BT",
+                @"C:\$Windows.~WS",
+                @"C:\$GetCurrent"
+            };
         }
 
         private void ClearRegistryValues(RegistryKey root, string subKeyPath, ref bool hasWarning)
@@ -845,115 +1866,25 @@ namespace LuckyStrikeCleanUp
 
         private void CleanBrowserCaches(ref bool hasWarning, CancellationToken token)
         {
-            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-
-            // 1. Google Chrome (Tüm Profiller)
-            string chromeUser = Path.Combine(localApp, @"Google\Chrome\User Data");
-            CleanChromiumBase(chromeUser, ref hasWarning, token);
-
-            // 2. Microsoft Edge (Tüm Profiller)
-            string edgeUser = Path.Combine(localApp, @"Microsoft\Edge\User Data");
-            CleanChromiumBase(edgeUser, ref hasWarning, token);
-
-            // 3. Brave Browser (Tüm Profiller)
-            string braveUser = Path.Combine(localApp, @"BraveSoftware\Brave-Browser\User Data");
-            CleanChromiumBase(braveUser, ref hasWarning, token);
-
-            // 4. Vivaldi Browser
-            string vivaldiUser = Path.Combine(localApp, @"Vivaldi\User Data");
-            CleanChromiumBase(vivaldiUser, ref hasWarning, token);
-
-            // 5. Opera & Opera GX
-            SmartDeleteDirectory(Path.Combine(localApp, @"Opera Software\Opera Stable\Cache"), ref hasWarning, token);
-            SmartDeleteDirectory(Path.Combine(appData, @"Opera Software\Opera Stable\Cache"), ref hasWarning, token);
-            SmartDeleteDirectory(Path.Combine(localApp, @"Opera Software\Opera GX Stable\Cache"), ref hasWarning, token);
-            SmartDeleteDirectory(Path.Combine(appData, @"Opera Software\Opera GX Stable\Cache"), ref hasWarning, token);
-
-            // 6. Mozilla Firefox (Tüm Profiller)
-            string ffProfiles = Path.Combine(localApp, @"Mozilla\Firefox\Profiles");
-            if (Directory.Exists(ffProfiles))
+            foreach (var dir in GetBrowserCacheDirs())
             {
-                try
-                {
-                    foreach (var pDir in Directory.GetDirectories(ffProfiles))
-                    {
-                        if (token.IsCancellationRequested) break;
-                        SmartDeleteDirectory(Path.Combine(pDir, "cache2"), ref hasWarning, token);
-                        SmartDeleteDirectory(Path.Combine(pDir, "jumpListCache"), ref hasWarning, token);
-                        SmartDeleteDirectory(Path.Combine(pDir, "startupCache"), ref hasWarning, token);
-                    }
-                }
-                catch { }
+                if (token.IsCancellationRequested) break;
+                SmartDeleteDirectory(dir, ref hasWarning, token);
             }
-
-            // 7. Microsoft Edge WebView2 (Uygulamaların gömülü web motoru önbellekleri)
-            string webView2User = Path.Combine(localApp, @"Microsoft\EdgeWebView\User Data");
-            CleanChromiumBase(webView2User, ref hasWarning, token);
-        }
-
-        private void CleanChromiumBase(string userDataPath, ref bool hasWarning, CancellationToken token)
-        {
-            if (!Directory.Exists(userDataPath)) return;
-
-            try
-            {
-                // Root caches
-                SmartDeleteDirectory(Path.Combine(userDataPath, "ShaderCache"), ref hasWarning, token);
-                SmartDeleteDirectory(Path.Combine(userDataPath, "GrShaderCache"), ref hasWarning, token);
-
-                // Default & Profile dirs
-                var profileDirs = Directory.GetDirectories(userDataPath, "*Profile*")
-                    .Concat(Directory.GetDirectories(userDataPath, "Default"))
-                    .Distinct();
-
-                foreach (var profile in profileDirs)
-                {
-                    if (token.IsCancellationRequested) break;
-                    SmartDeleteDirectory(Path.Combine(profile, "Cache"), ref hasWarning, token);
-                    SmartDeleteDirectory(Path.Combine(profile, "Code Cache"), ref hasWarning, token);
-                    SmartDeleteDirectory(Path.Combine(profile, "GPUCache"), ref hasWarning, token);
-                    SmartDeleteDirectory(Path.Combine(profile, @"Service Worker\CacheStorage"), ref hasWarning, token);
-                    SmartDeleteDirectory(Path.Combine(profile, @"Service Worker\ScriptCache"), ref hasWarning, token);
-                }
-            }
-            catch { }
         }
 
         private void CleanWindowsOld(ref bool hasWarning, CancellationToken token)
         {
-            string winOld = @"C:\Windows.old";
-            string winBt = @"C:\$Windows.~BT";
-            string winWs = @"C:\$Windows.~WS";
-            string winCurrent = @"C:\$GetCurrent";
-
-            if (Directory.Exists(winOld))
+            foreach (var path in GetWindowsOldDirs())
             {
-                WriteLog("INFO", "C:\\Windows.old tespit edildi, izinler alınıp temizleniyor...");
-                RunCommandSync("takeown", "/F \"C:\\Windows.old\" /A /R /D Y", token);
-                RunCommandSync("icacls", "\"C:\\Windows.old\" /grant *S-1-5-32-544:F /T /C /Q", token);
-                SmartDeleteDirectory(winOld, ref hasWarning, token);
-            }
-            if (Directory.Exists(winBt))
-            {
-                WriteLog("INFO", "C:\\$Windows.~BT tespit edildi, temizleniyor...");
-                RunCommandSync("takeown", "/F \"C:\\$Windows.~BT\" /A /R /D Y", token);
-                RunCommandSync("icacls", "\"C:\\$Windows.~BT\" /grant *S-1-5-32-544:F /T /C /Q", token);
-                SmartDeleteDirectory(winBt, ref hasWarning, token);
-            }
-            if (Directory.Exists(winWs))
-            {
-                WriteLog("INFO", "C:\\$Windows.~WS tespit edildi, temizleniyor...");
-                RunCommandSync("takeown", "/F \"C:\\$Windows.~WS\" /A /R /D Y", token);
-                RunCommandSync("icacls", "\"C:\\$Windows.~WS\" /grant *S-1-5-32-544:F /T /C /Q", token);
-                SmartDeleteDirectory(winWs, ref hasWarning, token);
-            }
-            if (Directory.Exists(winCurrent))
-            {
-                WriteLog("INFO", "C:\\$GetCurrent tespit edildi, temizleniyor...");
-                RunCommandSync("takeown", "/F \"C:\\$GetCurrent\" /A /R /D Y", token);
-                RunCommandSync("icacls", "\"C:\\$GetCurrent\" /grant *S-1-5-32-544:F /T /C /Q", token);
-                SmartDeleteDirectory(winCurrent, ref hasWarning, token);
+                if (token.IsCancellationRequested) break;
+                if (Directory.Exists(path))
+                {
+                    WriteLog("INFO", string.Format(AppLang.T("{0} tespit edildi, izinler alınıp temizleniyor...", "{0} detected, taking ownership and cleaning..."), path));
+                    RunCommandSync("takeown", string.Format("/F \"{0}\" /A /R /D Y", path), token);
+                    RunCommandSync("icacls", string.Format("\"{0}\" /grant *S-1-5-32-544:F /T /C /Q", path), token);
+                    SmartDeleteDirectory(path, ref hasWarning, token);
+                }
             }
         }
 

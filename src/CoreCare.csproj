@@ -14,7 +14,7 @@
     <Deterministic>true</Deterministic>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x64' ">
     <PlatformTarget>x64</PlatformTarget>
@@ -78,6 +78,10 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="ScheduleWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Compile Include="App.xaml.cs">
       <DependentUpon>App.xaml</DependentUpon>
       <SubType>Code</SubType>
@@ -87,9 +91,13 @@
     <Compile Include="Converters.cs" />
     <Compile Include="DebloatModels.cs" />
     <Compile Include="DebloatEngine.cs" />
+    <Compile Include="Localization.cs" />
     <Compile Include="MemoryOptimizer.cs" />
     <Compile Include="RemnantModels.cs" />
     <Compile Include="RemnantScanner.cs" />
+    <Compile Include="ShortcutSyncService.cs" />
+    <Compile Include="StartupManager.cs" />
+    <Compile Include="UpdateChecker.cs" />
     <Compile Include="AppDialog.xaml.cs">
       <DependentUpon>AppDialog.xaml</DependentUpon>
       <SubType>Code</SubType>
@@ -112,6 +120,10 @@
     </Compile>
     <Compile Include="DebloatWindow.xaml.cs">
       <DependentUpon>DebloatWindow.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="ScheduleWindow.xaml.cs">
+      <DependentUpon>ScheduleWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
   </ItemGroup>

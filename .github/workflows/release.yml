@@ -39,7 +39,9 @@ jobs:
         uses: microsoft/setup-msbuild@v2
 
       - name: Install WiX CLI
-        run: dotnet tool install --global wix --version 5.0.2
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.Util.wixext/5.0.2
 
       - name: Build WPF Application (Release x64)
         run: |
@@ -48,7 +50,7 @@ jobs:
       - name: Package MSI Installer and Portable EXE
         shell: powershell
         run: |
-          $rawVer = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { "1.0.0" }
+          $rawVer = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { "1.1.0" }
           $wixVer = if ($rawVer -match '^\d+\.\d+\.\d+$') { "$rawVer.0" } else { $rawVer }
 
           $portableName = "CoreCare_v${rawVer}_Portable.exe"
@@ -59,7 +61,7 @@ jobs:
           Write-Output "Created $portableName"
 
           # 2. Native x64 MSI installer
-          wix build -arch x64 -pdbtype none -d Version="$wixVer" wix\Package.wxs -o $msiName
+          wix build -arch x64 -pdbtype none -ext WixToolset.Util.wixext -d Version="$wixVer" wix\Package.wxs -o $msiName
           Write-Output "Created $msiName"
 
       - name: Publish GitHub Release

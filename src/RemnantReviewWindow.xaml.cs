@@ -39,19 +39,24 @@ namespace LuckyStrikeCleanUp
             _sessionIgnoredItems = new Dictionary<string, RemnantItem>(StringComparer.OrdinalIgnoreCase);
             RemnantsListBox.ItemsSource = _filteredItems;
 
+            ApplyLocalization();
+
             if (scanResult != null && scanResult.Inventory != null)
             {
                 var inv = scanResult.Inventory;
                 int totalProtected = inv.InstalledProgramCount + inv.SteamGameCount + inv.EpicGameCount + inv.PortableAndShortcutCount;
-                TxtInventorySummary.Text = string.Format("🛡️ {0} aktif öğe koruma altında", totalProtected);
+                TxtInventorySummary.Text = string.Format(AppLang.T("🛡️ {0} aktif öğe koruma altında", "🛡️ {0} active items protected"), totalProtected);
                 TxtInventorySummary.ToolTip = string.Format(
-                    "Kurulu program: {0} • Steam: {1} • Epic: {2} • Portable & Kısayol: {3}",
+                    AppLang.T("Kurulu program: {0} • Steam: {1} • Epic: {2} • Portable & Kısayol: {3}",
+                              "Installed apps: {0} • Steam: {1} • Epic: {2} • Portable & Shortcuts: {3}"),
                     inv.InstalledProgramCount, inv.SteamGameCount, inv.EpicGameCount, inv.PortableAndShortcutCount);
             }
 
             if (scanResult != null && scanResult.IgnoredSkippedCount > 0)
             {
-                TxtActionHint.Text = string.Format("🛡️ Silinen Registry anahtarları otomatik yedeklenir • {0} öğe Hariç Tutulanlar nedeniyle gizlendi.",
+                TxtActionHint.Text = string.Format(
+                    AppLang.T("🛡️ Silinen Registry anahtarları otomatik yedeklenir • {0} öğe Hariç Tutulanlar nedeniyle gizlendi.",
+                              "🛡️ Deleted Registry keys are backed up automatically • {0} items hidden via Ignore List."),
                     scanResult.IgnoredSkippedCount);
             }
 
@@ -61,12 +66,39 @@ namespace LuckyStrikeCleanUp
             UpdateSelectionSummary();
         }
 
+        private void ApplyLocalization()
+        {
+            Title = AppLang.T("Kalıntı Temizleyici - Önizleme ve Onay", "Remnant Cleaner - Preview & Confirm");
+            TxtTitleMain.Text = AppLang.T("Kalıntı Temizleyici", "Remnant Cleaner");
+            TxtTitleSub.Text = AppLang.T("Önizleme & Onay", "Preview & Confirm");
+            BtnSelectSafe.Content = AppLang.T("✓ Güvenli Seç", "✓ Select Safe");
+            BtnSelectAllVisible.Content = AppLang.T("Tümü", "All");
+            BtnDeselectAll.Content = AppLang.T("Temizle", "Clear");
+
+            BtnFilterAll.Content = AppLang.T("Tümü", "All");
+            BtnFilterFolder.Content = AppLang.T("Klasör", "Folder");
+            BtnFilterCache.Content = "Cache";
+            BtnFilterDocument.Content = AppLang.T("⚠ Belge", "⚠ Document");
+            BtnFilterRegistry.Content = "Registry";
+
+            TxtSearchPlaceholder.Text = AppLang.T("🔍 İsim veya yol ara...", "🔍 Search name or path...");
+            TxtEmptyState.Text = AppLang.T("Bu kategoride herhangi bir kalıntı bulunamadı.", "No remnants found in this category.");
+
+            ChkUseRecycleBin.Content = AppLang.T("♻️ Klasörleri Geri Dönüşüm Kutusuna taşı", "♻️ Move folders to Recycle Bin");
+            TxtActionHint.Text = AppLang.T("🛡️ Silinen Registry anahtarları otomatik yedeklenir.", "🛡️ Deleted Registry keys are backed up automatically.");
+
+            BtnRescan.Content = AppLang.T("🔄 Yeniden Tara", "🔄 Rescan");
+            BtnIgnoreSelected.Content = AppLang.T("🚫 Seçilenleri Hariç Tut", "🚫 Ignore Selected");
+            BtnCleanSelected.Content = AppLang.T("🗑️ Seçilenleri Temizle", "🗑️ Clean Selected");
+            BtnCancel.Content = AppLang.T("Kapat", "Close");
+        }
+
         private void UpdateIgnoreListButton()
         {
             int ignoreCount = RemnantScanner.LoadIgnoreList().Count;
             BtnIgnoreList.Content = ignoreCount > 0
-                ? string.Format("🚫 Hariç Tutulanlar ({0})", ignoreCount)
-                : "🚫 Hariç Tutulanlar";
+                ? string.Format(AppLang.T("🚫 Hariç Tutulanlar ({0})", "🚫 Ignore List ({0})"), ignoreCount)
+                : AppLang.T("🚫 Hariç Tutulanlar", "🚫 Ignore List");
         }
 
         private void ApplyFilters()
@@ -96,7 +128,7 @@ namespace LuckyStrikeCleanUp
             }
 
             long visibleSize = _filteredItems.Sum(i => i.SizeBytes);
-            TxtScanSummary.Text = string.Format("{0}/{1} öğe ({2})",
+            TxtScanSummary.Text = string.Format(AppLang.T("{0}/{1} öğe ({2})", "{0}/{1} items ({2})"),
                 _filteredItems.Count, _allItems.Count, CleanUpEngine.FormatBytes(visibleSize));
 
             TxtEmptyState.Visibility = _filteredItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -122,14 +154,15 @@ namespace LuckyStrikeCleanUp
 
             string extra = "";
             if (selectedRegCount > 0) extra += string.Format(" | {0} Registry", selectedRegCount);
-            if (selectedDocCount > 0) extra += string.Format(" | ⚠ {0} Belge", selectedDocCount);
+            if (selectedDocCount > 0) extra += string.Format(AppLang.T(" | ⚠ {0} Belge", " | ⚠ {0} Document"), selectedDocCount);
 
-            TxtSelectedSummary.Text = string.Format("Seçili: {0} öğe ({1}){2}",
+            TxtSelectedSummary.Text = string.Format(AppLang.T("Seçili: {0} öğe ({1}){2}", "Selected: {0} items ({1}){2}"),
                 selectedCount, CleanUpEngine.FormatBytes(selectedBytes), extra);
 
             BtnCleanSelected.IsEnabled = !IsBusy && selectedCount > 0;
             BtnIgnoreSelected.IsEnabled = !IsBusy && selectedCount > 0;
             BtnRescan.IsEnabled = !IsBusy;
+            ChkUseRecycleBin.IsEnabled = !IsBusy;
         }
 
         private void UpdateFilterButtonStyles()
@@ -393,19 +426,35 @@ namespace LuckyStrikeCleanUp
 
             int docCount = selected.Count(i => i.HasSaveWarning);
             int regCount = selected.Count(i => i.Category == RemnantCategory.Registry);
+            int folderCount = selected.Count - regCount;
             long totalBytes = selected.Sum(i => i.SizeBytes);
+            bool useRecycleBin = ChkUseRecycleBin.IsChecked == true;
 
-            string confirmMsg = string.Format("Seçilen {0} kalıntı öğesi ({1}) kalıcı olarak temizlenecektir.",
-                selected.Count, CleanUpEngine.FormatBytes(totalBytes));
+            string confirmMsg = (useRecycleBin && folderCount > 0)
+                ? string.Format(AppLang.T(
+                    "Seçilen {0} kalıntı öğesi ({1}) temizlenecektir. Klasörler Geri Dönüşüm Kutusuna taşınacaktır.",
+                    "{0} selected remnant items ({1}) will be cleaned. Folders will be moved to the Recycle Bin."),
+                    selected.Count, CleanUpEngine.FormatBytes(totalBytes))
+                : string.Format(AppLang.T(
+                    "Seçilen {0} kalıntı öğesi ({1}) kalıcı olarak temizlenecektir.",
+                    "{0} selected remnant items ({1}) will be permanently deleted."),
+                    selected.Count, CleanUpEngine.FormatBytes(totalBytes));
 
             string detail = "";
             if (docCount > 0)
-                detail += string.Format("⚠ Seçiminizde {0} adet Belge/Save klasörü bulunuyor (oyun kayıtları içerebilir).\n", docCount);
+                detail += string.Format(AppLang.T(
+                    "⚠ Seçiminizde {0} adet Belge/Save klasörü bulunuyor (oyun kayıtları içerebilir).\n",
+                    "⚠ Selection includes {0} Document/Save folders (may contain game saves).\n"), docCount);
             if (regCount > 0)
-                detail += string.Format("🛡️ {0} Registry kaydı silinmeden önce otomatik .reg dosyasına yedeklenecektir.", regCount);
+                detail += string.Format(AppLang.T(
+                    "🛡️ {0} Registry kaydı silinmeden önce otomatik .reg dosyasına yedeklenecektir.",
+                    "🛡️ {0} Registry keys will be backed up to .reg files before deletion."), regCount);
 
-            if (!AppDialog.Confirm(this, "Kalıntı Temizliği Onayı", confirmMsg,
-                "🗑️ Temizle", "İptal",
+            if (!AppDialog.Confirm(this,
+                AppLang.T("Kalıntı Temizliği Onayı", "Confirm Remnant Cleanup"),
+                confirmMsg,
+                useRecycleBin && folderCount > 0 ? AppLang.T("♻️ Temizle", "♻️ Clean") : AppLang.T("🗑️ Kalıcı Sil", "🗑️ Delete Permanently"),
+                AppLang.T("İptal", "Cancel"),
                 docCount > 0 ? AppDialogTone.Warning : AppDialogTone.Question,
                 string.IsNullOrWhiteSpace(detail) ? null : detail.Trim()))
             {
@@ -419,11 +468,12 @@ namespace LuckyStrikeCleanUp
             BtnIgnoreList.IsEnabled = false;
             BtnCancel.IsEnabled = false;
             BtnTitleClose.IsEnabled = false;
+            ChkUseRecycleBin.IsEnabled = false;
 
             bool shouldClose = false;
             try
             {
-                CleanResult = await _scanner.CleanSelectedAsync(selected, delegate(string status)
+                CleanResult = await _scanner.CleanSelectedAsync(selected, useRecycleBin, delegate(string status)
                 {
                     Dispatcher.BeginInvoke(new Action(delegate { TxtActionHint.Text = status; }));
                 }, CancellationToken.None);
@@ -439,22 +489,29 @@ namespace LuckyStrikeCleanUp
                 ApplyFilters();
                 UpdateSelectionSummary();
 
-                string summary = string.Format("Silinen Klasör/Cache: {0} ({1})\nSilinen Registry Kaydı: {2}\nAtlanan / Kilitli: {3}",
+                string folderLabel = CleanResult.UsedRecycleBin
+                    ? AppLang.T("Geri Dönüşüm Kutusuna Taşınan Klasör", "Folders Moved to Recycle Bin")
+                    : AppLang.T("Silinen Klasör/Cache", "Deleted Folders/Caches");
+
+                string summary = string.Format(
+                    AppLang.T("{0}: {1} ({2})\nSilinen Registry Kaydı: {3}\nAtlanan / Kilitli: {4}",
+                              "{0}: {1} ({2})\nDeleted Registry Keys: {3}\nSkipped / Locked: {4}"),
+                    folderLabel,
                     CleanResult.DeletedFolderCount,
                     CleanUpEngine.FormatBytes(CleanResult.FreedBytes),
                     CleanResult.DeletedRegistryCount,
                     CleanResult.SkippedOrFailedCount);
 
                 string backupDetail = !string.IsNullOrEmpty(CleanResult.RegistryBackupFolder)
-                    ? ("🛡️ Registry Yedek Konumu:\n" + CleanResult.RegistryBackupFolder)
+                    ? (AppLang.T("🛡️ Registry Yedek Konumu:\n", "🛡️ Registry Backup Location:\n") + CleanResult.RegistryBackupFolder)
                     : null;
 
-                AppDialog.ShowSuccess(this, "Kalıntı Temizliği Tamamlandı", summary, backupDetail);
+                AppDialog.ShowSuccess(this, AppLang.T("Kalıntı Temizliği Tamamlandı", "Remnant Cleanup Completed"), summary, backupDetail);
                 shouldClose = true;
             }
             catch (Exception ex)
             {
-                AppDialog.ShowError(this, "Temizlik Hatası", "Kalıntı temizliği sırasında bir hata oluştu.", ex.Message);
+                AppDialog.ShowError(this, AppLang.T("Temizlik Hatası", "Cleanup Error"), AppLang.T("Kalıntı temizliği sırasında bir hata oluştu.", "An error occurred during remnant cleanup."), ex.Message);
             }
             finally
             {

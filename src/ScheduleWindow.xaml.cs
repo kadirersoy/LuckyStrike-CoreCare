@@ -1,0 +1,315 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Xml;
+
+namespace LuckyStrikeCleanUp
+{
+    public partial class ScheduleWindow : Window
+    {
+        public const string TaskName = "CoreCare_AutoMaintenance";
+        private readonly CleanUpEngine _engine;
+        private bool _taskExists = false;
+        private bool _isBusy = false;
+
+        private static readonly string[] DayCodes = { "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN" };
+
+        public ScheduleWindow(CleanUpEngine engine)
+        {
+            InitializeComponent();
+            _engine = engine;
+
+            PopulatePickers();
+            ApplyLocalization();
+            TxtExePathPreview.Text = string.Format("CLI: \"{0}\" --silent", GetCurrentExecutablePath());
+
+            Loaded += ScheduleWindow_Loaded;
+        }
+
+        private void PopulatePickers()
+        {
+            CmbFrequency.Items.Clear();
+            CmbFrequency.Items.Add(AppLang.T("Haftalık (Önerilir)", "Weekly (Recommended)"));
+            CmbFrequency.Items.Add(AppLang.T("Aylık", "Monthly"));
+            CmbFrequency.Items.Add(AppLang.T("Günlük", "Daily"));
+            CmbFrequency.SelectedIndex = 0;
+
+            CmbDayOfWeek.Items.Clear();
+            string[] daysTr = { "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar" };
+            string[] daysEn = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
+            for (int i = 0; i < 7; i++)
+                CmbDayOfWeek.Items.Add(AppLang.T(daysTr[i], daysEn[i]));
+            CmbDayOfWeek.SelectedIndex = 6; // Pazar / Sunday
+
+            CmbDayOfMonth.Items.Clear();
+            for (int d = 1; d <= 28; d++)
+                CmbDayOfMonth.Items.Add(d.ToString());
+            CmbDayOfMonth.SelectedIndex = 0;
+
+            CmbHour.Items.Clear();
+            for (int h = 0; h < 24; h++)
+                CmbHour.Items.Add(h.ToString("00"));
+            CmbHour.SelectedIndex = 21; // 21:00
+
+            CmbMinute.Items.Clear();
+            CmbMinute.Items.Add("00");
+            CmbMinute.Items.Add("15");
+            CmbMinute.Items.Add("30");
+            CmbMinute.Items.Add("45");
+            CmbMinute.SelectedIndex = 0;
+        }
+
+        private void ApplyLocalization()
+        {
+            Title = AppLang.T("Otomatik Sessiz Bakım - CoreCare", "Scheduled Silent Maintenance - CoreCare");
+            TxtTitle.Text = AppLang.T("Otomatik Sessiz Bakım", "Scheduled Silent Maintenance");
+            TxtTaskStatusTitle.Text = AppLang.T("Windows Görev Zamanlayıcı Durumu", "Windows Task Scheduler Status");
+            LblFrequency.Text = AppLang.T("Bakım Sıklığı:", "Frequency:");
+            LblDayOfWeek.Text = AppLang.T("Haftanın Günü:", "Day of Week:");
+            LblDayOfMonth.Text = AppLang.T("Ayın Günü:", "Day of Month:");
+            LblTime.Text = AppLang.T("Çalışma Saati:", "Run Time:");
+            TxtInfoNote.Text = AppLang.T(
+                "• Windows Görev Zamanlayıcı'yı kullanır — arka planda çalışan servis yoktur (0 MB RAM).\n• Kayıtlı modül tercihlerinizle (--silent) sessiz çalışır ve masaüstünü kesmemek için Explorer simge yenilemesini atlar.",
+                "• Uses native Windows Task Scheduler — zero background service (0 MB RAM).\n• Runs silently (--silent) with your saved module preferences and skips Explorer icon refresh to avoid desktop interruption.");
+            BtnRemoveSchedule.Content = AppLang.T("🗑️ Görevi Kaldır", "🗑️ Remove Task");
+            BtnClose.Content = AppLang.T("Kapat", "Close");
+            BtnSaveSchedule.Content = AppLang.T("✓ Görevi Kaydet", "✓ Save Schedule");
+        }
+
+        private async void ScheduleWindow_Loaded(object sender, RoutedEventArgs e)
+        {
+            await RefreshTaskStatusAsync();
+        }
+
+        private void CmbFrequency_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (RowDayOfWeek == null || RowDayOfMonth == null) return;
+            int idx = CmbFrequency.SelectedIndex;
+            RowDayOfWeek.Visibility = idx == 0 ? Visibility.Visible : Visibility.Collapsed;
+            RowDayOfMonth.Visibility = idx == 1 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private async Task RefreshTaskStatusAsync()
+        {
+            var info = await Task.Run(() => InspectExistingTask());
+            _taskExists = info.Item1;
+            string detail = info.Item2;
+
+            if (_taskExists)
+            {
+                TxtStatusPill.Text = AppLang.T("✓ Aktif", "✓ Active");
+                TxtStatusPill.Foreground = new SolidColorBrush(Color.FromRgb(0, 230, 118));
+                StatusPill.Background = new SolidColorBrush(Color.FromRgb(23, 52, 40));
+                StatusPill.BorderBrush = new SolidColorBrush(Color.FromRgb(0, 230, 118));
+                StatusCardBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(32, 95, 70));
+                TxtTaskStatusDetail.Text = detail;
+            }
+            else
+            {
+                TxtStatusPill.Text = AppLang.T("Kurulu Değil", "Not Scheduled");
+                TxtStatusPill.Foreground = new SolidColorBrush(Color.FromRgb(154, 160, 180));
+                StatusPill.Background = new SolidColorBrush(Color.FromRgb(34, 40, 63));
+                StatusPill.BorderBrush = new SolidColorBrush(Color.FromRgb(60, 70, 107));
+                StatusCardBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(42, 49, 79));
+                TxtTaskStatusDetail.Text = AppLang.T(
+                    "Henüz zamanlanmış otomatik bakım görevi tanımlanmamış.",
+                    "No scheduled maintenance task is currently configured.");
+            }
+
+            BtnRemoveSchedule.IsEnabled = !_isBusy && _taskExists;
+        }
+
+        private Tuple<bool, string> InspectExistingTask()
+        {
+            try
+            {
+                string taskFile = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                    @"System32\Tasks\" + TaskName);
+
+                if (File.Exists(taskFile))
+                {
+                    var doc = new XmlDocument();
+                    doc.XmlResolver = null;
+                    doc.Load(taskFile);
+                    var nsmgr = new XmlNamespaceManager(doc.NameTable);
+                    string ns = doc.DocumentElement != null ? doc.DocumentElement.NamespaceURI : "";
+                    string p = "";
+                    if (!string.IsNullOrEmpty(ns))
+                    {
+                        nsmgr.AddNamespace("t", ns);
+                        p = "t:";
+                    }
+
+                    string timeStr = "";
+                    XmlNode startNode = doc.SelectSingleNode("//" + p + "Triggers//" + p + "StartBoundary", nsmgr);
+                    if (startNode != null && !string.IsNullOrWhiteSpace(startNode.InnerText))
+                    {
+                        DateTime dt;
+                        if (DateTime.TryParse(startNode.InnerText, out dt))
+                            timeStr = dt.ToString("HH:mm");
+                    }
+
+                    string freqStr;
+                    if (doc.SelectSingleNode("//" + p + "ScheduleByWeek", nsmgr) != null)
+                        freqStr = AppLang.T("Haftalık", "Weekly");
+                    else if (doc.SelectSingleNode("//" + p + "ScheduleByMonth", nsmgr) != null)
+                        freqStr = AppLang.T("Aylık", "Monthly");
+                    else
+                        freqStr = AppLang.T("Günlük", "Daily");
+
+                    string summary = string.IsNullOrEmpty(timeStr)
+                        ? string.Format(AppLang.T("Görev aktif ({0}) — CoreCare_AutoMaintenance", "Task active ({0}) — CoreCare_AutoMaintenance"), freqStr)
+                        : string.Format(AppLang.T("Görev aktif: {0}, saat {1} (CoreCare_AutoMaintenance)", "Task active: {0} at {1} (CoreCare_AutoMaintenance)"), freqStr, timeStr);
+                    return Tuple.Create(true, summary);
+                }
+
+                // Fallback check via schtasks
+                int code = _engine.RunCommandSync("schtasks.exe", string.Format("/Query /TN \"{0}\"", TaskName));
+                if (code == 0)
+                {
+                    return Tuple.Create(true, AppLang.T("Görev aktif (CoreCare_AutoMaintenance)", "Task active (CoreCare_AutoMaintenance)"));
+                }
+            }
+            catch { }
+
+            return Tuple.Create(false, "");
+        }
+
+        private async void BtnSaveSchedule_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            if (!CleanUpEngine.IsAdministrator())
+            {
+                AppDialog.ShowWarning(this,
+                    AppLang.T("Yönetici Yetkisi Gerekli", "Administrator Required"),
+                    AppLang.T("Zamanlanmış bakım görevi oluşturmak için CoreCare'i Yönetici olarak çalıştırın.",
+                              "Please run CoreCare as Administrator to register a scheduled maintenance task."));
+                return;
+            }
+
+            string exePath = GetCurrentExecutablePath();
+            string hour = (CmbHour.SelectedItem as string) ?? "21";
+            string minute = (CmbMinute.SelectedItem as string) ?? "00";
+            string timeArg = hour + ":" + minute;
+
+            string schedulePart;
+            if (CmbFrequency.SelectedIndex == 0)
+            {
+                int dayIdx = Math.Max(0, Math.Min(6, CmbDayOfWeek.SelectedIndex));
+                schedulePart = string.Format("/SC WEEKLY /D {0}", DayCodes[dayIdx]);
+            }
+            else if (CmbFrequency.SelectedIndex == 1)
+            {
+                string dom = (CmbDayOfMonth.SelectedItem as string) ?? "1";
+                schedulePart = string.Format("/SC MONTHLY /D {0}", dom);
+            }
+            else
+            {
+                schedulePart = "/SC DAILY";
+            }
+
+            string args = string.Format(
+                "/Create /TN \"{0}\" {1} /ST {2} /TR \"\\\"{3}\\\" --silent\" /RL HIGHEST /F",
+                TaskName, schedulePart, timeArg, exePath);
+
+            SetBusy(true);
+            try
+            {
+                int code = await Task.Run(() => _engine.RunCommandSync("schtasks.exe", args));
+                await RefreshTaskStatusAsync();
+
+                if (code == 0)
+                {
+                    _engine.WriteLog("SUCCESS", string.Format("Otomatik bakım görevi kaydedildi: {0} ({1} {2})", TaskName, schedulePart, timeArg));
+                    AppDialog.ShowSuccess(this,
+                        AppLang.T("Otomatik Bakım Kaydedildi", "Schedule Saved"),
+                        AppLang.T("Zamanlanmış sessiz bakım görevi Windows Görev Zamanlayıcı'ya başarıyla eklendi.",
+                                  "Scheduled silent maintenance task has been registered in Windows Task Scheduler."));
+                }
+                else
+                {
+                    AppDialog.ShowError(this,
+                        AppLang.T("Görev Kaydedilemedi", "Failed to Save Schedule"),
+                        string.Format(AppLang.T("Windows Görev Zamanlayıcı hata kodu döndürdü: {0}", "Windows Task Scheduler returned error code: {0}"), code));
+                }
+            }
+            finally
+            {
+                SetBusy(false);
+            }
+        }
+
+        private async void BtnRemoveSchedule_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy || !_taskExists) return;
+            if (!AppDialog.Confirm(this,
+                AppLang.T("Otomatik Bakımı Kaldır", "Remove Scheduled Maintenance"),
+                AppLang.T("CoreCare_AutoMaintenance zamanlanmış görevi Windows Görev Zamanlayıcı'dan kaldırılacak.",
+                          "The CoreCare_AutoMaintenance task will be removed from Windows Task Scheduler."),
+                AppLang.T("🗑️ Kaldır", "🗑️ Remove"),
+                AppLang.T("İptal", "Cancel"),
+                AppDialogTone.Warning))
+                return;
+
+            SetBusy(true);
+            try
+            {
+                int code = await Task.Run(() => _engine.RunCommandSync("schtasks.exe", string.Format("/Delete /TN \"{0}\" /F", TaskName)));
+                await RefreshTaskStatusAsync();
+
+                if (code == 0)
+                {
+                    _engine.WriteLog("INFO", "Otomatik bakım görevi kaldırıldı: " + TaskName);
+                    AppDialog.ShowSuccess(this,
+                        AppLang.T("Görev Kaldırıldı", "Schedule Removed"),
+                        AppLang.T("Otomatik sessiz bakım görevi başarıyla kaldırıldı.", "Scheduled silent maintenance task removed."));
+                }
+                else
+                {
+                    AppDialog.ShowWarning(this,
+                        AppLang.T("Kaldırılamadı", "Remove Failed"),
+                        string.Format(AppLang.T("Görev kaldırılamadı (kod: {0}).", "Could not remove task (code: {0})."), code));
+                }
+            }
+            finally
+            {
+                SetBusy(false);
+            }
+        }
+
+        private void SetBusy(bool busy)
+        {
+            _isBusy = busy;
+            BtnSaveSchedule.IsEnabled = !busy;
+            BtnRemoveSchedule.IsEnabled = !busy && _taskExists;
+            BtnClose.IsEnabled = !busy;
+        }
+
+        private static string GetCurrentExecutablePath()
+        {
+            try { return Process.GetCurrentProcess().MainModule.FileName; }
+            catch { return System.Reflection.Assembly.GetExecutingAssembly().Location; }
+        }
+
+        private void Window_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape && !_isBusy) Close();
+        }
+
+        private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton == MouseButton.Left) DragMove();
+        }
+
+        private void BtnClose_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_isBusy) Close();
+        }
+    }
+}
