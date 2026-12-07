@@ -1,0 +1,300 @@
+<Window x:Class="LuckyStrikeCleanUp.SystemRepairWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Sistem Onarım Araçları - CoreCare"
+        Icon="app.ico"
+        Height="680" Width="960"
+        MinHeight="540" MinWidth="760"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="CanResizeWithGrip"
+        StateChanged="Window_StateChanged"
+        FontFamily="Segoe UI, Segoe UI Variable, Arial">
+
+    <Window.Resources>
+        <Style x:Key="ToolBtnStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="#CBD5E1"/>
+            <Setter Property="Background" Value="#202438"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#313754"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#2B314C"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="RunBtnStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#00897B"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="12,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" CornerRadius="6" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="RootWindowBorder" Background="#0F111A" CornerRadius="12" BorderBrush="#292F48" BorderThickness="1.2">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="46"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 1. TITLE BAR -->
+            <Border x:Name="TitleBarBorder" Grid.Row="0" Background="#141724" CornerRadius="12,12,0,0" MouseLeftButtonDown="TitleBar_MouseDown" BorderBrush="#202336" BorderThickness="0,0,0,1">
+                <Grid Margin="14,0,10,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="🔧" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtTitle" Text="Sistem Onarım Araçları" Foreground="White" FontWeight="Bold" FontSize="14.5" VerticalAlignment="Center"/>
+                        <Border Width="1" Height="14" Background="#2E3552" Margin="10,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtSubtitle" Text="Windows sistem dosyalarını, imaj sağlığını ve ağ yığınını onarın" Foreground="#8A96B8" FontSize="11.5" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <Border Grid.Column="1" x:Name="AdminWarningBadge" Visibility="Collapsed" Background="#362812" BorderBrush="#FFAB00" BorderThickness="1" CornerRadius="6" Padding="8,3" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtAdminWarning" Text="⚠ Yönetici Değil" Foreground="#FFAB00" FontSize="11" FontWeight="SemiBold"/>
+                    </Border>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Click="BtnMaximize_Click" x:Name="BtnMaximize" Width="34" Height="28" Background="Transparent" BorderThickness="0" Foreground="#9AA0B4" FontSize="13" Content="🗖" Cursor="Hand"/>
+                        <Button x:Name="BtnTitleClose" Click="BtnClose_Click" Width="34" Height="28" Background="Transparent" BorderThickness="0" Foreground="#FF5252" FontSize="15" FontWeight="Bold" Content="✕" Cursor="Hand"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 2. FOUR REPAIR ACTION CARDS (2x2) -->
+            <Grid Grid.Row="1" Margin="14,12,14,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="10"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Card 1: DISM CheckHealth -->
+                <Border Grid.Row="0" Grid.Column="0" Background="#151825" CornerRadius="10" BorderBrush="#252A40" BorderThickness="1" Padding="12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <WrapPanel>
+                                <TextBlock x:Name="TxtCard1Title" Text="🔍 Hızlı Sağlık Kontrolü (DISM)" Foreground="White" FontWeight="Bold" FontSize="13"/>
+                                <Border Background="#12273A" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="7,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtCard1Time" Text="~2 sn" Foreground="#38BDF8" FontSize="9.5" FontWeight="Bold"/>
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock x:Name="TxtCard1Desc" Text="Windows sistem bileşen deposunda hasar olup olmadığını hızlıca denetler." Foreground="#8A93AA" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="BtnRunCheckHealth" Click="BtnRunCheckHealth_Click" Style="{StaticResource RunBtnStyle}" Background="#2563EB" VerticalAlignment="Center" Content="▶ Çalıştır"/>
+                    </Grid>
+                </Border>
+
+                <!-- Card 2: SFC /scannow -->
+                <Border Grid.Row="0" Grid.Column="2" Background="#151825" CornerRadius="10" BorderBrush="#252A40" BorderThickness="1" Padding="12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <WrapPanel>
+                                <TextBlock x:Name="TxtCard2Title" Text="🛡️ Sistem Dosyalarını Onar (SFC)" Foreground="White" FontWeight="Bold" FontSize="13"/>
+                                <Border Background="#173428" BorderBrush="#34D399" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="7,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtCard2Time" Text="~2–5 dk" Foreground="#34D399" FontSize="9.5" FontWeight="Bold"/>
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock x:Name="TxtCard2Desc" Text="Bozulmuş veya eksik korunan Windows sistem dosyalarını tarar ve onarır (sfc /scannow)." Foreground="#8A93AA" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="BtnRunSfc" Click="BtnRunSfc_Click" Style="{StaticResource RunBtnStyle}" Background="#00897B" VerticalAlignment="Center" Content="▶ Çalıştır"/>
+                    </Grid>
+                </Border>
+
+                <!-- Card 3: DISM RestoreHealth -->
+                <Border Grid.Row="2" Grid.Column="0" Background="#151825" CornerRadius="10" BorderBrush="#252A40" BorderThickness="1" Padding="12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <WrapPanel>
+                                <TextBlock x:Name="TxtCard3Title" Text="🧩 Windows Görüntü Onarımı (DISM)" Foreground="White" FontWeight="Bold" FontSize="13"/>
+                                <Border Background="#2B2214" BorderBrush="#FBBF24" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="7,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtCard3Time" Text="~3–10 dk" Foreground="#FBBF24" FontSize="9.5" FontWeight="Bold"/>
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock x:Name="TxtCard3Desc" Text="Windows Update üzerinden sağlam bileşenleri indirip sistem imajını onarır (/RestoreHealth)." Foreground="#8A93AA" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="BtnRunRestoreHealth" Click="BtnRunRestoreHealth_Click" Style="{StaticResource RunBtnStyle}" Background="#00897B" VerticalAlignment="Center" Content="▶ Çalıştır"/>
+                    </Grid>
+                </Border>
+
+                <!-- Card 4: Network Reset -->
+                <Border Grid.Row="2" Grid.Column="2" Background="#151825" CornerRadius="10" BorderBrush="#252A40" BorderThickness="1" Padding="12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <WrapPanel>
+                                <TextBlock x:Name="TxtCard4Title" Text="🌐 Ağ &amp; İnternet Sıfırlama" Foreground="White" FontWeight="Bold" FontSize="13"/>
+                                <Border Background="#241C3D" BorderBrush="#A78BFA" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="7,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtCard4Time" Text="~5 sn" Foreground="#A78BFA" FontSize="9.5" FontWeight="Bold"/>
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock x:Name="TxtCard4Desc" Text="Winsock kataloğu, TCP/IP yığını ve DNS önbelleğini sıfırlar (bağlantı sorunları için)." Foreground="#8A93AA" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="BtnRunNetworkReset" Click="BtnRunNetworkReset_Click" Style="{StaticResource RunBtnStyle}" Background="#7C4DFF" VerticalAlignment="Center" Content="▶ Çalıştır"/>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- 3. ACTIVITY OUTPUT FEED -->
+            <Border Grid.Row="2" Margin="14,10,14,8" Background="#151825" CornerRadius="10" BorderBrush="#252A40" BorderThickness="1" Padding="10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" x:Name="TxtLogHeader" Text="Onarım Günlüğü" Foreground="White" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" x:Name="BtnClearLog" Click="BtnClearLog_Click" Style="{StaticResource ToolBtnStyle}" Content="🧹" Padding="7,3"/>
+                    </Grid>
+
+                    <Border Grid.Row="1" Background="#0E111B" CornerRadius="8" BorderBrush="#1F2438" BorderThickness="1" Padding="7">
+                        <ListBox x:Name="RepairLogList"
+                                 Background="Transparent" BorderThickness="0"
+                                 HorizontalContentAlignment="Stretch"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 VirtualizingPanel.IsVirtualizing="True"
+                                 VirtualizingPanel.VirtualizationMode="Recycling">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Padding" Value="0"/>
+                                    <Setter Property="Margin" Value="0,0,0,5"/>
+                                    <Setter Property="Background" Value="Transparent"/>
+                                    <Setter Property="Focusable" Value="False"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <ContentPresenter/>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="7" Padding="9,7" BorderThickness="1"
+                                            Background="{Binding RowBgBrush}"
+                                            BorderBrush="{Binding RowBorderBrush}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border Grid.Column="0" Width="22" Height="22" CornerRadius="6"
+                                                    Background="{Binding BadgeBgBrush}"
+                                                    VerticalAlignment="Top" Margin="0,1,9,0">
+                                                <TextBlock Text="{Binding Icon}" Foreground="{Binding AccentBrush}"
+                                                           FontSize="11" FontWeight="Bold"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+
+                                            <TextBlock Grid.Column="1" Text="{Binding Message}" Foreground="{Binding TextBrush}"
+                                                       FontFamily="Segoe UI, Segoe UI Variable, Arial" FontSize="12"
+                                                       TextWrapping="Wrap" LineHeight="17.5" VerticalAlignment="Center"/>
+
+                                            <TextBlock Grid.Column="2" Text="{Binding TimeText}" Foreground="#64748B"
+                                                       FontFamily="Consolas, Courier New, monospace" FontSize="10"
+                                                       VerticalAlignment="Top" Margin="8,2,0,0"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- 4. FOOTER -->
+            <Border x:Name="FooterBorder" Grid.Row="3" Background="#141724" CornerRadius="0,0,12,12" BorderBrush="#202336" BorderThickness="0,1,0,0">
+                <StackPanel>
+                    <ProgressBar x:Name="RepairProgressBar" Height="3" IsIndeterminate="True" Visibility="Collapsed" Background="#1A2036" Foreground="#00D2FF" BorderThickness="0"/>
+                    <Grid Margin="16,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" x:Name="TxtStatusSummary" Text="Hazır." Foreground="#8A93AA" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="BtnStop" Click="BtnStop_Click" Style="{StaticResource ToolBtnStyle}" Background="#E53935" BorderBrush="#E53935" Foreground="White" Content="⏹ Durdur" Visibility="Collapsed" Margin="0,0,8,0"/>
+                            <Button x:Name="BtnClose" Click="BtnClose_Click" Style="{StaticResource ToolBtnStyle}" Content="Kapat" Padding="16,6"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

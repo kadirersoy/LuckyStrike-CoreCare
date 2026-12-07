@@ -43,7 +43,7 @@ namespace LuckyStrikeCleanUp
                     return string.Format("{0}.{1}.{2}", v.Major, v.Minor, Math.Max(0, v.Build));
             }
             catch { }
-            return "1.3.1";
+            return "1.4.0";
         }
 
         public static bool IsMsiInstalled()
@@ -397,6 +397,116 @@ namespace LuckyStrikeCleanUp
                 i++;
             }
             return sb.ToString();
+        }
+
+        public static void CleanupOldDownloadedUpdates(string overrideUpdatesDir = null, string overrideCurrentVersion = null)
+        {
+            try
+            {
+                string updatesDir = !string.IsNullOrWhiteSpace(overrideUpdatesDir)
+                    ? overrideUpdatesDir
+                    : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CoreCare", "Updates");
+                if (!Directory.Exists(updatesDir)) return;
+
+                string curStr = !string.IsNullOrWhiteSpace(overrideCurrentVersion)
+                    ? overrideCurrentVersion
+                    : GetCurrentVersionString();
+                Version curVer;
+                TryParseVersion(curStr, out curVer);
+
+                DateTime cutoffUtc = DateTime.UtcNow.AddHours(-24);
+                foreach (string file in Directory.GetFiles(updatesDir))
+                {
+                    try
+                    {
+                        string name = Path.GetFileName(file) ?? "";
+                        if (name.EndsWith(".downloading", StringComparison.OrdinalIgnoreCase))
+                        {
+                            File.Delete(file);
+                            continue;
+                        }
+
+                        if (!name.EndsWith(".msi", StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        bool shouldDelete = File.GetLastWriteTimeUtc(file) < cutoffUtc;
+                        if (!shouldDelete && curVer != null)
+                        {
+                            Match vm = Regex.Match(name, @"CoreCare_v(\d+\.\d+\.\d+(?:\.\d+)?)_Setup\.msi", RegexOptions.IgnoreCase);
+                            if (vm.Success)
+                            {
+                                Version fileVer;
+                                if (TryParseVersion(vm.Groups[1].Value, out fileVer))
+                                {
+                                    var normFile = new Version(fileVer.Major, fileVer.Minor, Math.Max(0, fileVer.Build));
+                                    var normCur = new Version(curVer.Major, curVer.Minor, Math.Max(0, curVer.Build));
+                                    if (normFile <= normCur)
+                                        shouldDelete = true;
+                                }
+                            }
+                        }
+
+                        if (shouldDelete)
+                            File.Delete(file);
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+        }
+
+        public static string FormatReleaseNotesForDisplay(string markdown)
+        {
+            if (string.IsNullOrWhiteSpace(markdown)) return "";
+
+            string normalized = markdown.Replace("\r\n", "\n").Replace("\r", "\n");
+            string[] lines = normalized.Split('\n');
+            var outLines = new List<string>();
+            bool lastBlank = true;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].Trim();
+                if (string.IsNullOrEmpty(line))
+                {
+                    if (!lastBlank)
+                    {
+                        outLines.Add("");
+                        lastBlank = true;
+                    }
+                    continue;
+                }
+
+                if (Regex.IsMatch(line, @"^-{3,}$") || Regex.IsMatch(line, @"^={3,}$"))
+                {
+                    if (!lastBlank) outLines.Add("");
+                    outLines.Add("────────────────────────────────────────");
+                    lastBlank = false;
+                    continue;
+                }
+
+                if (line.StartsWith("### ")) line = line.Substring(4).Trim();
+                else if (line.StartsWith("## ")) line = line.Substring(3).Trim();
+                else if (line.StartsWith("# ")) line = line.Substring(2).Trim();
+                else if (line.StartsWith("> ")) line = line.Substring(2).Trim();
+                else if (line == ">") continue;
+
+                if (line.StartsWith("* ") || line.StartsWith("- "))
+                    line = "• " + line.Substring(2).TrimStart();
+
+                // Strip Markdown links [label](url) -> label, bold **x** -> x, inline code `x` -> x
+                line = Regex.Replace(line, @"\[([^\]]+)\]\([^\)]+\)", "$1");
+                line = line.Replace("**", "").Replace("`", "");
+
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                outLines.Add(line);
+                lastBlank = false;
+            }
+
+            while (outLines.Count > 0 && string.IsNullOrEmpty(outLines[outLines.Count - 1]))
+                outLines.RemoveAt(outLines.Count - 1);
+
+            return string.Join(Environment.NewLine, outLines.ToArray());
         }
 
         private static bool TryParseVersion(string text, out Version parsed)

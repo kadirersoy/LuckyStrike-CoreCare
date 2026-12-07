@@ -117,6 +117,25 @@ namespace LuckyStrikeCleanUp
             set { _isSelected = value; OnPropertyChanged("IsSelected"); }
         }
 
+        private bool _isVisibleInList = true;
+        public bool IsVisibleInList
+        {
+            get { return _isVisibleInList; }
+            set
+            {
+                if (_isVisibleInList != value)
+                {
+                    _isVisibleInList = value;
+                    OnPropertyChanged("IsVisibleInList");
+                }
+            }
+        }
+
+        public bool HasReclaimableData
+        {
+            get { return _hasAnalysis && (_analyzedBytes > 0 || _analyzedFileCount > 0); }
+        }
+
         private StepStatus _status = StepStatus.Idle;
         public StepStatus Status
         {
@@ -185,6 +204,7 @@ namespace LuckyStrikeCleanUp
             OnPropertyChanged("AnalyzedBytes");
             OnPropertyChanged("AnalyzedFileCount");
             OnPropertyChanged("HasAnalysis");
+            OnPropertyChanged("HasReclaimableData");
             OnPropertyChanged("AnalysisText");
         }
 
@@ -199,6 +219,7 @@ namespace LuckyStrikeCleanUp
             OnPropertyChanged("AnalyzedBytes");
             OnPropertyChanged("AnalyzedFileCount");
             OnPropertyChanged("HasAnalysis");
+            OnPropertyChanged("HasReclaimableData");
             OnPropertyChanged("AnalysisText");
         }
 
@@ -213,6 +234,7 @@ namespace LuckyStrikeCleanUp
             OnPropertyChanged("AnalyzedBytes");
             OnPropertyChanged("AnalyzedFileCount");
             OnPropertyChanged("HasAnalysis");
+            OnPropertyChanged("HasReclaimableData");
             OnPropertyChanged("AnalysisText");
         }
 
@@ -454,9 +476,11 @@ namespace LuckyStrikeCleanUp
         {
             try
             {
+                App.ReleaseSingleInstanceMutex();
                 var proc = new ProcessStartInfo
                 {
                     FileName = Process.GetCurrentProcess().MainModule.FileName,
+                    Arguments = "--relaunch",
                     UseShellExecute = true,
                     Verb = "runas"
                 };
@@ -2089,11 +2113,38 @@ namespace LuckyStrikeCleanUp
             return new RemnantScanner(this);
         }
 
-        public async Task RunWingetUpgradeAsync(Action<string> lineCallback)
+        public static bool IsNoisyWingetLine(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return true;
+            string s = raw.Replace("\r", "").Trim();
+            if (s.Length == 0) return true;
+            if (s == "\\" || s == "|" || s == "/" || s == "-") return true;
+
+            bool onlyRule = true;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (c == '\u2588' || c == '\u2593' || c == '\u2592' || c == '\u2591' || c == '\u25A0')
+                    return true;
+                if (c != '-' && c != '=' && c != '*' && c != ' ')
+                    onlyRule = false;
+            }
+            if (onlyRule) return true;
+            return false;
+        }
+
+        public Task RunWingetUpgradeAsync(Action<string> lineCallback)
+        {
+            return RunWingetUpgradeAsync(lineCallback, CancellationToken.None);
+        }
+
+        public async Task RunWingetUpgradeAsync(Action<string> lineCallback, CancellationToken token)
         {
             await Task.Run(() =>
             {
-                WriteLog("INFO", "Winget güncellemesi başlatılıyor (winget upgrade --all)...");
+                WriteLog("INFO", AppLang.T(
+                    "Winget güncellemesi başlatılıyor (winget upgrade --all)...",
+                    "Starting Winget upgrade (winget upgrade --all)..."));
                 try
                 {
                     var psi = new ProcessStartInfo
@@ -2109,36 +2160,48 @@ namespace LuckyStrikeCleanUp
 
                     using (var p = Process.Start(psi))
                     {
+                        if (p == null) return;
+
                         p.OutputDataReceived += (s, e) =>
                         {
-                            if (!string.IsNullOrEmpty(e.Data) && lineCallback != null)
+                            if (!IsNoisyWingetLine(e.Data) && lineCallback != null)
                             {
-                                lineCallback(e.Data);
+                                lineCallback(e.Data.Replace("\r", "").Trim());
                             }
                         };
                         p.ErrorDataReceived += (s, e) =>
                         {
-                            if (!string.IsNullOrEmpty(e.Data) && lineCallback != null)
+                            if (!IsNoisyWingetLine(e.Data) && lineCallback != null)
                             {
-                                lineCallback("[WINGET HATA] " + e.Data);
+                                lineCallback("[ERROR] " + e.Data.Replace("\r", "").Trim());
                             }
                         };
 
                         p.BeginOutputReadLine();
                         p.BeginErrorReadLine();
+
+                        while (!p.WaitForExit(150))
+                        {
+                            if (token.IsCancellationRequested)
+                            {
+                                try { p.Kill(); } catch { }
+                                WriteLog("WARN", AppLang.T("Winget güncellemesi kullanıcı tarafından durduruldu.", "Winget upgrade stopped by user."));
+                                return;
+                            }
+                        }
                         p.WaitForExit();
-                        WriteLog("SUCCESS", string.Format("Winget tamamlandı. Çıkış kodu: {0}", p.ExitCode));
+                        WriteLog("SUCCESS", string.Format(AppLang.T("Winget tamamlandı (kod: {0}).", "Winget completed (exit code: {0})."), p.ExitCode));
                     }
                 }
                 catch (Exception ex)
                 {
-                    WriteLog("ERROR", "Winget çalıştırılamadı: " + ex.Message);
+                    WriteLog("ERROR", AppLang.T("Winget çalıştırılamadı: ", "Failed to run Winget: ") + ex.Message);
                     if (lineCallback != null)
                     {
-                        lineCallback("[HATA] Winget çalıştırılamadı: " + ex.Message);
+                        lineCallback("[ERROR] " + ex.Message);
                     }
                 }
-            });
+            }, token);
         }
     }
 }

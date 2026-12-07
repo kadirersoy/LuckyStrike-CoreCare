@@ -16,6 +16,7 @@ namespace LuckyStrikeCleanUp
     public static class AppSound
     {
         private const int SampleRate = 44100;
+        public static bool IsMuted { get; set; }
 
         private struct ChimeNote
         {
@@ -65,6 +66,8 @@ namespace LuckyStrikeCleanUp
 
         public static void Play(AppSoundKind kind)
         {
+            if (IsMuted) return;
+
             Task.Run(() =>
             {
                 try

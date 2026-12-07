@@ -290,10 +290,10 @@
                                         <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                             <Button Visibility="{Binding Category, Converter={StaticResource FolderVisConv}}"
                                                     Click="BtnOpenItemFolder_Click" Tag="{Binding FullPath}"
-                                                    Style="{StaticResource ToolBtnStyle}" Content="📁" ToolTip="Klasörü Explorer'da aç" Padding="7,4" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                                    Style="{StaticResource ToolBtnStyle}" Content="📁" ToolTip="{Binding OpenFolderTooltip}" Padding="7,4" Margin="0,0,4,0" VerticalAlignment="Center"/>
                                             <Button Click="BtnIgnoreSingleItem_Click" Tag="{Binding}"
                                                     Style="{StaticResource AmberToolBtnStyle}" BorderBrush="#6B4F19"
-                                                    Content="🚫" ToolTip="Bu öğeyi Hariç Tutulanlara ekle (sonraki taramalarda gösterme)" Padding="7,4" VerticalAlignment="Center"/>
+                                                    Content="🚫" ToolTip="{Binding IgnoreItemTooltip}" Padding="7,4" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Grid>
                                 </Border>

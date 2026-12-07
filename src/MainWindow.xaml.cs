@@ -123,6 +123,7 @@ namespace LuckyStrikeCleanUp
         private CancellationTokenSource _cts;
         private bool _isBusy = false;
         private bool _isForceShuttingDown = false;
+        private bool _filterNonEmptyOnly = false;
         private HwndSource _hwndSource;
         private UpdateCheckResult _availableUpdate;
         private Window _updateDialog;
@@ -266,8 +267,17 @@ namespace LuckyStrikeCleanUp
                 "Cleaner than new, faster than ever.");
             BtnLangToggle.Content = AppLang.IsEnglish ? "🌐 EN" : "🌐 TR";
             BtnLangToggle.ToolTip = AppLang.T("Dili değiştir (TR / EN)", "Switch language (TR / EN)");
+            ApplySoundButtonVisual();
 
             TxtSectionTitle.Text = AppLang.T("Sistem Bakımı", "System Maintenance");
+            TxtLargeFilesLabel.Text = AppLang.T("Büyük Dosyalar", "Large Files");
+            BtnLargeFiles.ToolTip = AppLang.T(
+                "Diskteki en büyük dosya ve klasörleri analiz edip yönetin",
+                "Analyze and manage the largest files across your drives");
+            TxtSystemRepairLabel.Text = AppLang.T("Sistem Onarım", "System Repair");
+            BtnSystemRepair.ToolTip = AppLang.T(
+                "SFC, DISM ve ağ sıfırlama onarım araçlarını açar",
+                "Open SFC, DISM, and Network Repair tools");
             TxtScheduleLabel.Text = AppLang.T("Otomatik Bakım", "Auto Maintenance");
             BtnSchedule.ToolTip = AppLang.T(
                 "Windows Görev Zamanlayıcı ile periyodik sessiz bakım ayarlayın",
@@ -314,6 +324,7 @@ namespace LuckyStrikeCleanUp
             BtnDeselectAll.Content = AppLang.T("Kaldır", "None");
             BtnSelectDefault.Content = AppLang.T("Varsayılan", "Defaults");
             BtnSelectDefault.ToolTip = AppLang.T("Önerilen varsayılan seçimleri geri yükler", "Restore recommended default selections");
+            ApplyFilterButtonVisual();
 
             TxtProgressHeader.Text = AppLang.T("İlerleme", "Progress");
             TxtConsoleHeader.Text = AppLang.T("İşlem Günlüğü", "Activity Log");
@@ -601,7 +612,7 @@ namespace LuckyStrikeCleanUp
                 {
                     statusText.Foreground = textMuted;
                     statusText.Text = string.Format(AppLang.T("Sürüm kontrol edilemedi: {0}", "Update check failed: {0}"), r.ErrorMessage ?? "");
-                    notesBox.Text = r.ReleaseNotes ?? "";
+                    notesBox.Text = UpdateChecker.FormatReleaseNotesForDisplay(r.ReleaseNotes ?? "");
                     btnAction.Visibility = Visibility.Collapsed;
                 }
                 else if (r.HasUpdate)
@@ -610,7 +621,9 @@ namespace LuckyStrikeCleanUp
                     statusText.Text = string.Format(
                         AppLang.T("✨ Yeni sürüm mevcut: v{0} (Mevcut: v{1})", "✨ New version available: v{0} (Current: v{1})"),
                         r.LatestVersion, r.CurrentVersion);
-                    notesBox.Text = string.IsNullOrWhiteSpace(r.ReleaseNotes) ? (r.ReleaseUrl ?? "") : r.ReleaseNotes;
+                    notesBox.Text = string.IsNullOrWhiteSpace(r.ReleaseNotes)
+                        ? (r.ReleaseUrl ?? "")
+                        : UpdateChecker.FormatReleaseNotesForDisplay(r.ReleaseNotes);
 
                     string dlUrl = isMsi ? r.MsiDownloadUrl : r.PortableDownloadUrl;
                     btnAction.Visibility = !string.IsNullOrWhiteSpace(dlUrl) ? Visibility.Visible : Visibility.Collapsed;
@@ -621,7 +634,9 @@ namespace LuckyStrikeCleanUp
                     statusText.Text = string.Format(
                         AppLang.T("✓ Uygulamanız güncel: v{0}", "✓ Your app is up to date: v{0}"),
                         r.CurrentVersion);
-                    notesBox.Text = string.IsNullOrWhiteSpace(r.ReleaseNotes) ? (r.ReleaseUrl ?? "") : r.ReleaseNotes;
+                    notesBox.Text = string.IsNullOrWhiteSpace(r.ReleaseNotes)
+                        ? (r.ReleaseUrl ?? "")
+                        : UpdateChecker.FormatReleaseNotesForDisplay(r.ReleaseNotes);
                     btnAction.Visibility = Visibility.Collapsed;
                 }
             };
@@ -798,6 +813,62 @@ namespace LuckyStrikeCleanUp
             AppLang.ToggleLanguage();
         }
 
+        private void ApplySoundButtonVisual()
+        {
+            if (BtnSoundToggle == null) return;
+            bool muted = AppSound.IsMuted;
+            BtnSoundToggle.Content = muted ? "🔇" : "🔊";
+            BtnSoundToggle.Foreground = muted
+                ? new SolidColorBrush(Color.FromRgb(148, 163, 184))
+                : new SolidColorBrush(Color.FromRgb(226, 232, 240));
+            BtnSoundToggle.ToolTip = muted
+                ? AppLang.T("Bildirim sesleri kapalı — açmak için tıklayın", "Notification sounds muted — click to enable")
+                : AppLang.T("Bildirim sesleri açık — sessize almak için tıklayın", "Notification sounds enabled — click to mute");
+        }
+
+        private void BtnSoundToggle_Click(object sender, RoutedEventArgs e)
+        {
+            AppLang.ToggleSound();
+            ApplySoundButtonVisual();
+            if (!AppSound.IsMuted)
+                AppSound.Play(AppSoundKind.Info);
+        }
+
+        private void ApplyFilterButtonVisual()
+        {
+            if (BtnFilterNonEmpty == null) return;
+            BtnFilterNonEmpty.Content = AppLang.T("🎯 Dolu", "🎯 Non-Empty");
+            BtnFilterNonEmpty.ToolTip = AppLang.T(
+                "Ön analiz sonucuna göre yalnızca silinebilir verisi olan modülleri göster / tümünü göster",
+                "Toggle showing only modules with reclaimable data from Dry-Run analysis");
+            if (_filterNonEmptyOnly)
+            {
+                BtnFilterNonEmpty.Background = new SolidColorBrush(Color.FromArgb(45, 0, 210, 255));
+                BtnFilterNonEmpty.BorderBrush = new SolidColorBrush(Color.FromRgb(0, 210, 255));
+                BtnFilterNonEmpty.Foreground = new SolidColorBrush(Color.FromRgb(0, 210, 255));
+            }
+            else
+            {
+                BtnFilterNonEmpty.ClearValue(Button.BackgroundProperty);
+                BtnFilterNonEmpty.ClearValue(Button.BorderBrushProperty);
+                BtnFilterNonEmpty.ClearValue(Button.ForegroundProperty);
+            }
+        }
+
+        private void BtnFilterNonEmpty_Click(object sender, RoutedEventArgs e)
+        {
+            _filterNonEmptyOnly = !_filterNonEmptyOnly;
+            foreach (var s in Steps)
+            {
+                s.IsVisibleInList = !_filterNonEmptyOnly || s.HasReclaimableData;
+            }
+            ApplyFilterButtonVisual();
+            int shown = Steps.Count(s => s.IsVisibleInList);
+            TxtStatusSummary.Text = _filterNonEmptyOnly
+                ? string.Format(AppLang.T("Filtre aktif: Yalnızca verisi olan {0} modül gösteriliyor.", "Filter active: Showing {0} non-empty modules."), shown)
+                : AppLang.T("Tüm temizlik modülleri gösteriliyor.", "Showing all cleanup modules.");
+        }
+
         private void CheckAdminPrivileges()
         {
             bool isAdmin = CleanUpEngine.IsAdministrator();
@@ -916,6 +987,9 @@ namespace LuckyStrikeCleanUp
             }
 
             _isBusy = true;
+            _filterNonEmptyOnly = false;
+            BtnFilterNonEmpty.Visibility = Visibility.Collapsed;
+            ApplyFilterButtonVisual();
             BtnStartCleanup.Visibility = Visibility.Collapsed;
             BtnStopCleanup.Visibility = Visibility.Visible;
             SetToolsEnabled(false);
@@ -928,6 +1002,7 @@ namespace LuckyStrikeCleanUp
 
             foreach (var step in Steps)
             {
+                step.IsVisibleInList = true;
                 step.Status = step.IsSelected ? StepStatus.Pending : StepStatus.Skipped;
                 step.Duration = "";
             }
@@ -990,6 +1065,9 @@ namespace LuckyStrikeCleanUp
             if (_isBusy) return;
 
             _isBusy = true;
+            _filterNonEmptyOnly = false;
+            BtnFilterNonEmpty.Visibility = Visibility.Collapsed;
+            ApplyFilterButtonVisual();
             BtnStartCleanup.Visibility = Visibility.Collapsed;
             BtnStopCleanup.Visibility = Visibility.Visible;
             SetToolsEnabled(false);
@@ -1003,6 +1081,7 @@ namespace LuckyStrikeCleanUp
 
             foreach (var step in Steps)
             {
+                step.IsVisibleInList = true;
                 step.ClearAnalysis();
             }
 
@@ -1027,6 +1106,10 @@ namespace LuckyStrikeCleanUp
                         ? string.Format(AppLang.T("Tahmini: ~{0} | RAM: ~{1}", "Est: ~{0} | RAM: ~{1}"), diskStr, ramStr)
                         : string.Format(AppLang.T("Tahmini: ~{0} ({1:N0} dosya)", "Est: ~{0} ({1:N0} files)"), diskStr, summary.TotalFileCount);
                     FreedDiskBadge.Visibility = Visibility.Visible;
+
+                    bool anyNonEmpty = Steps.Any(s => s.HasReclaimableData);
+                    BtnFilterNonEmpty.Visibility = anyNonEmpty ? Visibility.Visible : Visibility.Collapsed;
+                    ApplyFilterButtonVisual();
 
                     TxtStatusSummary.Text = AppLang.T(
                         "Ön analiz tamamlandı (salt okunur).",
@@ -1079,8 +1162,72 @@ namespace LuckyStrikeCleanUp
             BtnWindowsDebloat.IsEnabled = enabled;
             BtnRemnantCleaner.IsEnabled = enabled;
             BtnWinget.IsEnabled = enabled;
+            BtnLargeFiles.IsEnabled = enabled;
+            BtnSystemRepair.IsEnabled = enabled;
             BtnRestorePoint.IsEnabled = enabled;
             BtnSchedule.IsEnabled = enabled;
+        }
+
+        private void BtnLargeFiles_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            BtnStartCleanup.IsEnabled = false;
+            SetToolsEnabled(false);
+
+            AddActivityLog("INFO", AppLang.T("Büyük Dosya Bulucu penceresi açıldı.", "Large File Finder window opened."));
+            TxtStatusSummary.Text = AppLang.T("Büyük Dosya Bulucu penceresi açık...", "Large File Finder window is open...");
+
+            try
+            {
+                var win = new LargeFileFinderWindow(_engine);
+                win.Owner = this;
+                win.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                AddActivityLog("ERROR", AppLang.T("Büyük Dosya Bulucu açılamadı: ", "Failed to open Large File Finder: ") + ex.Message);
+                AppDialog.ShowError(this,
+                    AppLang.T("Pencere Hatası", "Window Error"),
+                    AppLang.T("Büyük Dosya Bulucu açılırken hata oluştu.", "An error occurred while opening Large File Finder."),
+                    ex.Message);
+            }
+            finally
+            {
+                BtnStartCleanup.IsEnabled = true;
+                SetToolsEnabled(true);
+                TxtStatusSummary.Text = AppLang.T("Hazır.", "Ready.");
+            }
+        }
+
+        private void BtnSystemRepair_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            BtnStartCleanup.IsEnabled = false;
+            SetToolsEnabled(false);
+
+            AddActivityLog("INFO", AppLang.T("Sistem Onarım Araçları penceresi açıldı.", "System Repair Tools window opened."));
+            TxtStatusSummary.Text = AppLang.T("Sistem Onarım Araçları penceresi açık...", "System Repair Tools window is open...");
+
+            try
+            {
+                var win = new SystemRepairWindow(_engine);
+                win.Owner = this;
+                win.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                AddActivityLog("ERROR", AppLang.T("Sistem Onarım Araçları açılamadı: ", "Failed to open System Repair Tools: ") + ex.Message);
+                AppDialog.ShowError(this,
+                    AppLang.T("Pencere Hatası", "Window Error"),
+                    AppLang.T("Sistem Onarım Araçları açılırken hata oluştu.", "An error occurred while opening System Repair Tools."),
+                    ex.Message);
+            }
+            finally
+            {
+                BtnStartCleanup.IsEnabled = true;
+                SetToolsEnabled(true);
+                TxtStatusSummary.Text = AppLang.T("Hazır.", "Ready.");
+            }
         }
 
         private async void BtnPurgeRam_Click(object sender, RoutedEventArgs e)
@@ -1125,6 +1272,7 @@ namespace LuckyStrikeCleanUp
         private void SetStepsSelectionEnabled(bool enabled)
         {
             StepsListControl.IsEnabled = enabled;
+            BtnFilterNonEmpty.IsEnabled = enabled;
             BtnSelectAll.IsEnabled = enabled;
             BtnDeselectAll.IsEnabled = enabled;
             BtnSelectDefault.IsEnabled = enabled;
@@ -1194,14 +1342,19 @@ namespace LuckyStrikeCleanUp
 
         private async void BtnRemnantCleaner_Click(object sender, RoutedEventArgs e)
         {
+            if (_isBusy) return;
             _isBusy = true;
-            BtnStartCleanup.IsEnabled = false;
+            BtnStartCleanup.Visibility = Visibility.Collapsed;
+            BtnStopCleanup.Visibility = Visibility.Visible;
             SetToolsEnabled(false);
+            SetStepsSelectionEnabled(false);
 
             MainProgressBar.IsIndeterminate = true;
             TxtProgressPercent.Text = "...";
             TxtCurrentStep.Text = AppLang.T("Kalıntı taraması başlatılıyor (salt okunur)...", "Starting remnant scan (read-only)...");
             TxtStatusSummary.Text = AppLang.T("Sistem envanteri ve kalıntılar taranıyor...", "Scanning system inventory and remnants...");
+
+            _cts = new CancellationTokenSource();
 
             try
             {
@@ -1213,7 +1366,7 @@ namespace LuckyStrikeCleanUp
                         TxtCurrentStep.Text = status;
                         TxtStatusSummary.Text = status;
                     }));
-                }, CancellationToken.None);
+                }, _cts.Token);
 
                 MainProgressBar.IsIndeterminate = false;
                 MainProgressBar.Value = 100;
@@ -1224,6 +1377,8 @@ namespace LuckyStrikeCleanUp
                 TxtStatusSummary.Text = AppLang.T("Kalıntı önizleme penceresi açık...", "Remnant review window is open...");
 
                 _isBusy = false;
+                BtnStartCleanup.Visibility = Visibility.Visible;
+                BtnStopCleanup.Visibility = Visibility.Collapsed;
                 var reviewWindow = new RemnantReviewWindow(scanner, scanResult);
                 reviewWindow.Owner = this;
                 bool? cleaned = reviewWindow.ShowDialog();
@@ -1248,6 +1403,13 @@ namespace LuckyStrikeCleanUp
                         scanResult.Items.Count);
                 }
             }
+            catch (OperationCanceledException)
+            {
+                AddActivityLog("WARN", AppLang.T("Kalıntı taraması kullanıcı tarafından durduruldu.", "Remnant scan cancelled by user."));
+                TxtCurrentStep.Text = AppLang.T("Kalıntı taraması durduruldu.", "Remnant scan stopped.");
+                TxtStatusSummary.Text = AppLang.T("Kalıntı taraması durduruldu.", "Remnant scan stopped.");
+                AppSound.Play(AppSoundKind.Warning);
+            }
             catch (Exception ex)
             {
                 AddActivityLog("ERROR", AppLang.T("Kalıntı tarama hatası: ", "Remnant scan error: ") + ex.Message);
@@ -1262,7 +1424,15 @@ namespace LuckyStrikeCleanUp
                 _isBusy = false;
                 MainProgressBar.IsIndeterminate = false;
                 BtnStartCleanup.IsEnabled = true;
+                BtnStartCleanup.Visibility = Visibility.Visible;
+                BtnStopCleanup.Visibility = Visibility.Collapsed;
                 SetToolsEnabled(true);
+                SetStepsSelectionEnabled(true);
+                if (_cts != null)
+                {
+                    _cts.Dispose();
+                    _cts = null;
+                }
             }
         }
 
@@ -1314,21 +1484,32 @@ namespace LuckyStrikeCleanUp
 
         private async void BtnWinget_Click(object sender, RoutedEventArgs e)
         {
+            if (_isBusy) return;
             _isBusy = true;
-            BtnStartCleanup.IsEnabled = false;
+            BtnStartCleanup.Visibility = Visibility.Collapsed;
+            BtnStopCleanup.Visibility = Visibility.Visible;
             SetToolsEnabled(false);
+            SetStepsSelectionEnabled(false);
             TxtStatusSummary.Text = AppLang.T("Winget uygulamaları güncelleniyor...", "Updating apps via Winget...");
 
             AddActivityLog("INFO", AppLang.T("Winget uygulama güncellemeleri kontrol ediliyor...", "Checking Winget application updates..."));
+
+            _cts = new CancellationTokenSource();
 
             try
             {
                 await _engine.RunWingetUpgradeAsync(delegate(string line)
                 {
                     Dispatcher.BeginInvoke(new Action(delegate { AddActivityLog("INFO", line); }));
-                });
+                }, _cts.Token);
                 TxtStatusSummary.Text = AppLang.T("Winget güncelleme tamamlandı.", "Winget updates completed.");
                 AppSound.Play(AppSoundKind.Success);
+            }
+            catch (OperationCanceledException)
+            {
+                AddActivityLog("WARN", AppLang.T("Winget güncellemesi kullanıcı tarafından durduruldu.", "Winget update cancelled by user."));
+                TxtStatusSummary.Text = AppLang.T("Winget güncellemesi durduruldu.", "Winget update stopped.");
+                AppSound.Play(AppSoundKind.Warning);
             }
             catch (Exception ex)
             {
@@ -1338,7 +1519,15 @@ namespace LuckyStrikeCleanUp
             {
                 _isBusy = false;
                 BtnStartCleanup.IsEnabled = true;
+                BtnStartCleanup.Visibility = Visibility.Visible;
+                BtnStopCleanup.Visibility = Visibility.Collapsed;
                 SetToolsEnabled(true);
+                SetStepsSelectionEnabled(true);
+                if (_cts != null)
+                {
+                    _cts.Dispose();
+                    _cts = null;
+                }
             }
         }
 
@@ -1448,7 +1637,10 @@ namespace LuckyStrikeCleanUp
         private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ClickCount == 2) ToggleMaximize();
-            else if (e.ChangedButton == MouseButton.Left) DragMove();
+            else if (e.ChangedButton == MouseButton.Left && e.LeftButton == MouseButtonState.Pressed)
+            {
+                try { DragMove(); } catch { }
+            }
         }
 
         private void BtnMaximize_Click(object sender, RoutedEventArgs e) { ToggleMaximize(); }

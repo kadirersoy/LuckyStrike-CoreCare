@@ -117,9 +117,9 @@ namespace LuckyStrikeCleanUp
 
         private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.ChangedButton == MouseButton.Left)
+            if (e.ChangedButton == MouseButton.Left && e.LeftButton == MouseButtonState.Pressed)
             {
-                DragMove();
+                try { DragMove(); } catch { }
             }
         }
     }

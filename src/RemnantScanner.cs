@@ -1513,10 +1513,12 @@ namespace LuckyStrikeCleanUp
                 if (_engine != null)
                 {
                     _engine.WriteLog("SUCCESS", string.Format(
-                        "Kalıntı temizliği tamamlandı: {0} klasör ({1}, {2}), {3} Registry kaydı silindi. Atlanan/kilitli: {4}.",
+                        AppLang.T(
+                            "Kalıntı temizliği tamamlandı: {0} klasör ({1}, {2}), {3} Registry kaydı silindi. Atlanan/kilitli: {4}.",
+                            "Remnant cleanup finished: {0} folders ({1}, {2}), {3} Registry keys deleted. Skipped/locked: {4}."),
                         cleanResult.DeletedFolderCount,
                         CleanUpEngine.FormatBytes(cleanResult.FreedBytes),
-                        sendFoldersToRecycleBin ? "Geri Dönüşüm Kutusu" : "Kalıcı Silme",
+                        sendFoldersToRecycleBin ? AppLang.T("Geri Dönüşüm Kutusu", "Recycle Bin") : AppLang.T("Kalıcı Silme", "Permanent Delete"),
                         cleanResult.DeletedRegistryCount,
                         cleanResult.SkippedOrFailedCount));
                 }
@@ -1549,18 +1551,24 @@ namespace LuckyStrikeCleanUp
                 if (res == 0 && shf.fAnyOperationsAborted == 0 && !Directory.Exists(trimmedPath))
                 {
                     if (_engine != null)
-                        _engine.WriteLog("SUCCESS", string.Format("Kalıntı Geri Dönüşüm Kutusuna taşındı: {0} ({1})", item.FullPath, item.SizeFormatted));
+                        _engine.WriteLog("SUCCESS", string.Format(
+                            AppLang.T("Kalıntı Geri Dönüşüm Kutusuna taşındı: {0} ({1})", "Remnant moved to Recycle Bin: {0} ({1})"),
+                            item.FullPath, item.SizeFormatted));
                     return true;
                 }
 
                 if (_engine != null)
-                    _engine.WriteLog("WARN", string.Format("Geri Dönüşüm Kutusuna taşınamadı (kod {0}): {1}", res, item.FullPath));
+                    _engine.WriteLog("WARN", string.Format(
+                        AppLang.T("Geri Dönüşüm Kutusuna taşınamadı (kod {0}): {1}", "Failed to move to Recycle Bin (code {0}): {1}"),
+                        res, item.FullPath));
                 return false;
             }
             catch (Exception ex)
             {
                 if (_engine != null)
-                    _engine.WriteLog("WARN", string.Format("Geri Dönüşüm Kutusu hatası ({0}): {1}", item.FullPath, ex.Message));
+                    _engine.WriteLog("WARN", string.Format(
+                        AppLang.T("Geri Dönüşüm Kutusu hatası ({0}): {1}", "Recycle Bin error ({0}): {1}"),
+                        item.FullPath, ex.Message));
                 return false;
             }
         }
@@ -1591,12 +1599,16 @@ namespace LuckyStrikeCleanUp
                 {
                     if (!Directory.Exists(item.FullPath))
                     {
-                        _engine.WriteLog("SUCCESS", string.Format("Kalıntı silindi: {0} ({1})", item.FullPath, item.SizeFormatted));
+                        _engine.WriteLog("SUCCESS", string.Format(
+                            AppLang.T("Kalıntı silindi: {0} ({1})", "Remnant deleted: {0} ({1})"),
+                            item.FullPath, item.SizeFormatted));
                         return true;
                     }
                     else
                     {
-                        _engine.WriteLog("WARN", string.Format("Kısmen temizlendi (kilitli dosya olabilir): {0}", item.FullPath));
+                        _engine.WriteLog("WARN", string.Format(
+                            AppLang.T("Kısmen temizlendi (kilitli dosya olabilir): {0}", "Partially cleaned (files may be locked): {0}"),
+                            item.FullPath));
                         return true;
                     }
                 }
@@ -1605,7 +1617,9 @@ namespace LuckyStrikeCleanUp
             catch (Exception ex)
             {
                 if (_engine != null)
-                    _engine.WriteLog("WARN", string.Format("Klasör silinemedi ({0}): {1}", item.FullPath, ex.Message));
+                    _engine.WriteLog("WARN", string.Format(
+                        AppLang.T("Klasör silinemedi ({0}): {1}", "Could not delete folder ({0}): {1}"),
+                        item.FullPath, ex.Message));
                 return false;
             }
         }
@@ -1615,7 +1629,9 @@ namespace LuckyStrikeCleanUp
             if (string.IsNullOrWhiteSpace(backupDir) || !Directory.Exists(backupDir))
             {
                 if (_engine != null)
-                    _engine.WriteLog("WARN", "Registry yedeği alınamadığı için silme atlandı: " + item.FullPath);
+                    _engine.WriteLog("WARN", AppLang.T(
+                        "Registry yedeği alınamadığı için silme atlandı: ",
+                        "Skipped deletion because Registry backup failed: ") + item.FullPath);
                 return false;
             }
 
@@ -1631,7 +1647,10 @@ namespace LuckyStrikeCleanUp
                 if (exportExit != 0 || !File.Exists(backupFilePath))
                 {
                     if (_engine != null)
-                        _engine.WriteLog("WARN", string.Format("Registry yedeği başarısız (kod {0}), güvenlik nedeniyle silme atlandı: {1}", exportExit, item.FullPath));
+                        _engine.WriteLog("WARN", string.Format(
+                            AppLang.T("Registry yedeği başarısız (kod {0}), güvenlik nedeniyle silme atlandı: {1}",
+                                      "Registry backup failed (code {0}); deletion skipped for safety: {1}"),
+                            exportExit, item.FullPath));
                     return false;
                 }
 
@@ -1661,7 +1680,10 @@ namespace LuckyStrikeCleanUp
                     {
                         parentKey.DeleteSubKeyTree(leafKeyName, false);
                         if (_engine != null)
-                            _engine.WriteLog("SUCCESS", string.Format("Registry kalıntısı yedeklendi ve silindi: {0} -> {1}", item.FullPath, safeFileName));
+                            _engine.WriteLog("SUCCESS", string.Format(
+                                AppLang.T("Registry kalıntısı yedeklendi ve silindi: {0} -> {1}",
+                                          "Registry remnant backed up and deleted: {0} -> {1}"),
+                                item.FullPath, safeFileName));
                         return true;
                     }
                 }
@@ -1669,7 +1691,9 @@ namespace LuckyStrikeCleanUp
             catch (Exception ex)
             {
                 if (_engine != null)
-                    _engine.WriteLog("WARN", string.Format("Registry silme uyarısı ({0}): {1}", item.FullPath, ex.Message));
+                    _engine.WriteLog("WARN", string.Format(
+                        AppLang.T("Registry silme uyarısı ({0}): {1}", "Registry deletion warning ({0}): {1}"),
+                        item.FullPath, ex.Message));
             }
             return false;
         }

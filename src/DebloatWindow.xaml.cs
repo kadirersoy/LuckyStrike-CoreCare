@@ -115,9 +115,19 @@ namespace LuckyStrikeCleanUp
 
             TxtQuickSelectLabel.Text = AppLang.T("Hızlı Seç:", "Quick Select:");
             BtnRiskRecommended.Content = AppLang.T("✓ Önerilir", "✓ Recommended");
+            BtnRiskRecommended.ToolTip = AppLang.T("Tıklayın: Eksik 'Önerilir' ayarları seç / tekrar tıklayınca seçimi kaldır", "Click: Select unapplied Recommended tweaks / click again to deselect");
             BtnRiskOptional.Content = AppLang.T("◐ Tercihe Bağlı", "◐ Optional");
+            BtnRiskOptional.ToolTip = AppLang.T("Tıklayın: Eksik 'Tercihe Bağlı' ayarları seç / tekrar tıklayınca seçimi kaldır", "Click: Select unapplied Optional tweaks / click again to deselect");
             BtnRiskCaution.Content = AppLang.T("⚠ Dikkatli", "⚠ Caution");
+            BtnRiskCaution.ToolTip = AppLang.T("Tıklayın: Eksik 'Dikkatli' ayarları seç / tekrar tıklayınca seçimi kaldır", "Click: Select unapplied Caution tweaks / click again to deselect");
             BtnRiskNotRecommended.Content = AppLang.T("✕ Önerilmez", "✕ Not Recommended");
+            BtnRiskNotRecommended.ToolTip = AppLang.T("Tıklayın: Eksik 'Önerilmez' ayarları seç / tekrar tıklayınca seçimi kaldır", "Click: Select unapplied Not Recommended tweaks / click again to deselect");
+
+            LegendTweaksPanel.ToolTip = AppLang.T(
+                "🟢 Yeşil: Bu arındırma ayarı zaten uygulanmış (kapatılmış) • 🟡 Sarı: Kısmen uygulanmış • 🔴 Kırmızı: Henüz uygulanmamış (Windows varsayılanı)",
+                "🟢 Green: Already applied • 🟡 Yellow: Partially applied • 🔴 Red: Not applied (Windows default)");
+            BtnClearTweakSearch.ToolTip = AppLang.T("Aramayı temizle", "Clear search");
+            BtnClearAppSearch.ToolTip = AppLang.T("Aramayı temizle", "Clear search");
 
             TxtLegendApplied.Text = AppLang.T("Uygulandı", "Applied");
             TxtLegendPartial.Text = AppLang.T("Kısmen", "Partial");
@@ -153,6 +163,9 @@ namespace LuckyStrikeCleanUp
             BtnCreateRestoreNow.Content = AppLang.T("🛡️ Geri Yükleme Noktası Oluştur", "🛡️ Create Restore Point");
             BtnOpenRstrui.Content = AppLang.T("⏪ Sistem Geri Yüklemeyi Aç", "⏪ Open System Restore");
             BtnManualRestartExplorer.Content = AppLang.T("🔄 Explorer'ı Yenile", "🔄 Restart Explorer");
+            BtnManualRestartExplorer.ToolTip = AppLang.T(
+                "Yalnızca klasik sağ tık menüsü veya görev çubuğu değişikliği hemen görünmezse manuel kullanın. Arındırma sırasında otomatik kapatılmaz.",
+                "Use manually only if classic context menu or taskbar changes do not show immediately. Explorer is not killed automatically during debloat.");
 
             TxtRestoreCardBTitle.Text = AppLang.T("🔄 Tüm Ayarları Varsayılana Döndür", "🔄 Reset All Tweaks to Defaults");
             BtnRevertAllTweaks.Content = AppLang.T("↺ Tümünü Geri Al", "↺ Revert All");
@@ -1330,7 +1343,10 @@ namespace LuckyStrikeCleanUp
         private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ClickCount == 2) ToggleMaximize();
-            else if (e.ChangedButton == MouseButton.Left) DragMove();
+            else if (e.ChangedButton == MouseButton.Left && e.LeftButton == MouseButtonState.Pressed)
+            {
+                try { DragMove(); } catch { }
+            }
         }
 
         private void BtnMaximize_Click(object sender, RoutedEventArgs e) { ToggleMaximize(); }

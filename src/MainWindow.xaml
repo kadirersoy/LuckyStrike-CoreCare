@@ -118,6 +118,9 @@
 
                     <!-- Language Toggle & Admin Badge -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,12,0">
+                        <Button x:Name="BtnSoundToggle" Click="BtnSoundToggle_Click" Style="{StaticResource ToolBtnStyle}"
+                                Content="🔊" Margin="0,0,6,0" Padding="7,4"
+                                ToolTip="Bildirim Seslerini Aç / Kapat"/>
                         <Button x:Name="BtnLangToggle" Click="BtnLangToggle_Click" Style="{StaticResource ToolBtnStyle}"
                                 Content="🌐 TR" Margin="0,0,8,0" Padding="8,4"
                                 ToolTip="Dili Değiştir / Switch Language (TR / EN)"/>
@@ -164,20 +167,32 @@
                         </WrapPanel>
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button x:Name="BtnSchedule" Click="BtnSchedule_Click" ToolTip="Windows Görev Zamanlayıcı ile periyodik sessiz bakım ayarlayın" Style="{StaticResource ToolBtnStyle}" Margin="0,0,6,0" Padding="9,6">
+                            <Button x:Name="BtnLargeFiles" Click="BtnLargeFiles_Click" ToolTip="Diskteki en büyük dosya ve klasörleri analiz edip yönetin" Style="{StaticResource ToolBtnStyle}" Margin="0,0,5,0" Padding="8,5">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="⏰" Foreground="#00D2FF" FontSize="12" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                    <TextBlock x:Name="TxtScheduleLabel" Text="Otomatik Bakım" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <TextBlock Text="📂" Foreground="#00D2FF" FontSize="11.5" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtLargeFilesLabel" Text="Büyük Dosyalar" FontSize="11" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <Button x:Name="BtnRestorePoint" Click="BtnRestorePoint_Click" ToolTip="Windows Sistem Geri Yükleme Noktası oluşturur" Style="{StaticResource ToolBtnStyle}" Margin="0,0,6,0" Padding="9,6">
+                            <Button x:Name="BtnSystemRepair" Click="BtnSystemRepair_Click" ToolTip="SFC, DISM ve ağ sıfırlama onarım araçlarını açar" Style="{StaticResource ToolBtnStyle}" Margin="0,0,5,0" Padding="8,5">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="🛡️" Foreground="#00D2FF" FontSize="12" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                    <TextBlock x:Name="TxtRestorePointLabel" Text="Geri Yükleme" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <TextBlock Text="🔧" Foreground="#00D2FF" FontSize="11.5" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtSystemRepairLabel" Text="Sistem Onarım" FontSize="11" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <Button x:Name="BtnRestartPC" Click="BtnRestartPC_Click" ToolTip="Bilgisayarı yeniden başlat" Style="{StaticResource ToolBtnStyle}" Margin="0,0,5,0" Padding="9,6" Content="🔄 Yeniden Başlat"/>
-                            <Button x:Name="BtnShutdownPC" Click="BtnShutdownPC_Click" ToolTip="Bilgisayarı kapat" Style="{StaticResource ToolBtnStyle}" Padding="9,6" Content="⚡ Kapat"/>
+                            <Button x:Name="BtnSchedule" Click="BtnSchedule_Click" ToolTip="Windows Görev Zamanlayıcı ile periyodik sessiz bakım ayarlayın" Style="{StaticResource ToolBtnStyle}" Margin="0,0,5,0" Padding="8,5">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="⏰" Foreground="#00D2FF" FontSize="11.5" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtScheduleLabel" Text="Otomatik Bakım" FontSize="11" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="BtnRestorePoint" Click="BtnRestorePoint_Click" ToolTip="Windows Sistem Geri Yükleme Noktası oluşturur" Style="{StaticResource ToolBtnStyle}" Margin="0,0,5,0" Padding="8,5">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🛡️" Foreground="#00D2FF" FontSize="11.5" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtRestorePointLabel" Text="Geri Yükleme" FontSize="11" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="BtnRestartPC" Click="BtnRestartPC_Click" ToolTip="Bilgisayarı yeniden başlat" Style="{StaticResource ToolBtnStyle}" Margin="0,0,4,0" Padding="8,5" FontSize="11" Content="🔄 Yeniden Başlat"/>
+                            <Button x:Name="BtnShutdownPC" Click="BtnShutdownPC_Click" ToolTip="Bilgisayarı kapat" Style="{StaticResource ToolBtnStyle}" Padding="8,5" FontSize="11" Content="⚡ Kapat"/>
                         </StackPanel>
                     </Grid>
 
@@ -264,6 +279,7 @@
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="BtnFilterNonEmpty" Click="BtnFilterNonEmpty_Click" Visibility="Collapsed" Style="{StaticResource ToolBtnStyle}" Content="🎯 Dolu" Padding="8,4" Margin="0,0,4,0"/>
                                 <Button x:Name="BtnSelectAll" Click="BtnSelectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Tümü" Padding="8,4" Margin="0,0,4,0"/>
                                 <Button x:Name="BtnDeselectAll" Click="BtnDeselectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Kaldır" Padding="8,4" Margin="0,0,4,0"/>
                                 <Button x:Name="BtnSelectDefault" Click="BtnSelectDefault_Click" Style="{StaticResource ToolBtnStyle}" Content="Varsayılan" ToolTip="Önerilen varsayılan seçimleri geri yükler" Padding="8,4"/>
@@ -275,6 +291,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border Margin="0,0,0,5" CornerRadius="7" Padding="0" BorderThickness="1" Cursor="Hand"
+                                                Visibility="{Binding IsVisibleInList, Converter={StaticResource BoolVisConv}}"
                                                 ToolTip="{Binding DetailedTooltip}"
                                                 MouseLeftButtonUp="StepCard_MouseLeftButtonUp">
                                             <Border.Style>
@@ -543,7 +560,7 @@
                                     </Border>
                                 </ControlTemplate>
                             </Button.Template>
-                            <TextBlock x:Name="TxtVersionPill" Text="v1.3.1" FontFamily="Consolas, Courier New, monospace"
+                            <TextBlock x:Name="TxtVersionPill" Text="v1.4.0" FontFamily="Consolas, Courier New, monospace"
                                        Foreground="#94A3B8" FontSize="11" FontWeight="Medium" VerticalAlignment="Center"/>
                         </Button>
                         <TextBlock Text="•" Foreground="#334155" FontSize="11" Margin="6,0" VerticalAlignment="Center"/>

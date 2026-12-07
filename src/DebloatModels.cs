@@ -208,6 +208,11 @@ namespace LuckyStrikeCleanUp
             get { return FormatRiskBadge(RiskLevel); }
         }
 
+        public string QuickUndoTooltip
+        {
+            get { return AppLang.T("Bu ayarı tek tıkla Windows varsayılanına geri al", "Revert this tweak to Windows default in one click"); }
+        }
+
         public string RebootHintText
         {
             get

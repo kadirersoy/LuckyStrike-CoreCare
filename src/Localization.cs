@@ -8,6 +8,7 @@ namespace LuckyStrikeCleanUp
     public static class AppLang
     {
         private static bool _isEnglish = false;
+        private static bool _soundEnabled = true;
         private static bool _loaded = false;
 
         public static event Action LanguageChanged;
@@ -18,6 +19,15 @@ namespace LuckyStrikeCleanUp
             {
                 if (!_loaded) Load();
                 return _isEnglish;
+            }
+        }
+
+        public static bool SoundEnabled
+        {
+            get
+            {
+                if (!_loaded) Load();
+                return _soundEnabled;
             }
         }
 
@@ -48,7 +58,11 @@ namespace LuckyStrikeCleanUp
             try
             {
                 string path = SettingsFilePath;
-                if (!File.Exists(path)) return;
+                if (!File.Exists(path))
+                {
+                    AppSound.IsMuted = !_soundEnabled;
+                    return;
+                }
                 string[] lines = File.ReadAllLines(path, Encoding.UTF8);
                 foreach (string raw in lines)
                 {
@@ -58,11 +72,17 @@ namespace LuckyStrikeCleanUp
                     {
                         string val = line.Substring("Language=".Length).Trim();
                         _isEnglish = string.Equals(val, "en", StringComparison.OrdinalIgnoreCase);
-                        break;
+                    }
+                    else if (line.StartsWith("SoundEnabled=", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string val = line.Substring("SoundEnabled=".Length).Trim();
+                        _soundEnabled = !string.Equals(val, "false", StringComparison.OrdinalIgnoreCase) &&
+                                        !string.Equals(val, "0", StringComparison.OrdinalIgnoreCase);
                     }
                 }
             }
             catch { }
+            AppSound.IsMuted = !_soundEnabled;
         }
 
         public static void SetLanguage(bool english)
@@ -83,6 +103,19 @@ namespace LuckyStrikeCleanUp
             SetLanguage(!IsEnglish);
         }
 
+        public static void SetSoundEnabled(bool enabled)
+        {
+            if (!_loaded) Load();
+            _soundEnabled = enabled;
+            AppSound.IsMuted = !enabled;
+            Save();
+        }
+
+        public static void ToggleSound()
+        {
+            SetSoundEnabled(!SoundEnabled);
+        }
+
         private static void Save()
         {
             try
@@ -95,6 +128,7 @@ namespace LuckyStrikeCleanUp
                 var sb = new StringBuilder();
                 sb.AppendLine("# CoreCare User Settings");
                 sb.AppendLine("Language=" + (_isEnglish ? "en" : "tr"));
+                sb.AppendLine("SoundEnabled=" + (_soundEnabled ? "true" : "false"));
                 File.WriteAllText(path, sb.ToString(), Encoding.UTF8);
             }
             catch { }

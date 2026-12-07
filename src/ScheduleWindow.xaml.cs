@@ -155,6 +155,33 @@ namespace LuckyStrikeCleanUp
             BtnRemoveSchedule.IsEnabled = !_isBusy && _taskExists;
         }
 
+        public static bool TryParseStartBoundary(string startBoundaryText, out string hour, out string minute, out string timeStr)
+        {
+            hour = "00";
+            minute = "00";
+            timeStr = "";
+            DateTime dt;
+            if (!DateTime.TryParse(startBoundaryText, out dt))
+                return false;
+
+            timeStr = dt.ToString("HH:mm");
+            if (dt.Minute >= 53)
+            {
+                DateTime rounded = dt.AddHours(1);
+                hour = rounded.ToString("HH");
+                minute = "00";
+            }
+            else
+            {
+                hour = dt.ToString("HH");
+                if (dt.Minute < 8) minute = "00";
+                else if (dt.Minute < 23) minute = "15";
+                else if (dt.Minute < 38) minute = "30";
+                else minute = "45";
+            }
+            return true;
+        }
+
         private ScheduleTaskInfo InspectExistingTask()
         {
             var info = new ScheduleTaskInfo();
@@ -182,16 +209,12 @@ namespace LuckyStrikeCleanUp
                     XmlNode startNode = doc.SelectSingleNode("//" + p + "Triggers//" + p + "StartBoundary", nsmgr);
                     if (startNode != null && !string.IsNullOrWhiteSpace(startNode.InnerText))
                     {
-                        DateTime dt;
-                        if (DateTime.TryParse(startNode.InnerText, out dt))
+                        string h, m, ts;
+                        if (TryParseStartBoundary(startNode.InnerText, out h, out m, out ts))
                         {
-                            timeStr = dt.ToString("HH:mm");
-                            info.Hour = dt.ToString("00");
-                            if (dt.Minute < 8) info.Minute = "00";
-                            else if (dt.Minute < 23) info.Minute = "15";
-                            else if (dt.Minute < 38) info.Minute = "30";
-                            else if (dt.Minute < 53) info.Minute = "45";
-                            else info.Minute = "45";
+                            info.Hour = h;
+                            info.Minute = m;
+                            timeStr = ts;
                         }
                     }
 
@@ -302,7 +325,9 @@ namespace LuckyStrikeCleanUp
 
                 if (code == 0)
                 {
-                    _engine.WriteLog("SUCCESS", string.Format("Otomatik bakım görevi kaydedildi: {0} ({1} {2})", TaskName, schedulePart, timeArg));
+                    _engine.WriteLog("SUCCESS", string.Format(AppLang.T(
+                        "Otomatik bakım görevi kaydedildi: {0} ({1} {2})",
+                        "Scheduled maintenance task saved: {0} ({1} {2})"), TaskName, schedulePart, timeArg));
                     AppDialog.ShowSuccess(this,
                         AppLang.T("Otomatik Bakım Kaydedildi", "Schedule Saved"),
                         AppLang.T("Zamanlanmış sessiz bakım görevi Windows Görev Zamanlayıcı'ya başarıyla eklendi.",
@@ -341,7 +366,7 @@ namespace LuckyStrikeCleanUp
 
                 if (code == 0)
                 {
-                    _engine.WriteLog("INFO", "Otomatik bakım görevi kaldırıldı: " + TaskName);
+                    _engine.WriteLog("INFO", AppLang.T("Otomatik bakım görevi kaldırıldı: ", "Scheduled maintenance task removed: ") + TaskName);
                     AppDialog.ShowSuccess(this,
                         AppLang.T("Görev Kaldırıldı", "Schedule Removed"),
                         AppLang.T("Otomatik sessiz bakım görevi başarıyla kaldırıldı.", "Scheduled silent maintenance task removed."));
@@ -380,7 +405,10 @@ namespace LuckyStrikeCleanUp
 
         private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.ChangedButton == MouseButton.Left) DragMove();
+            if (e.ChangedButton == MouseButton.Left && e.LeftButton == MouseButtonState.Pressed)
+            {
+                try { DragMove(); } catch { }
+            }
         }
 
         private void BtnClose_Click(object sender, RoutedEventArgs e)

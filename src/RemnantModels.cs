@@ -85,6 +85,16 @@ namespace LuckyStrikeCleanUp
             }
         }
 
+        public string OpenFolderTooltip
+        {
+            get { return AppLang.T("Klasörü Explorer'da aç", "Open folder in Explorer"); }
+        }
+
+        public string IgnoreItemTooltip
+        {
+            get { return AppLang.T("Bu öğeyi Hariç Tutulanlara ekle (sonraki taramalarda gösterme)", "Add this item to Ignore List (hide from future scans)"); }
+        }
+
         public event PropertyChangedEventHandler PropertyChanged;
         protected void OnPropertyChanged(string propertyName)
         {

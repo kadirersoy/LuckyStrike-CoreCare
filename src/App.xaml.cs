@@ -84,10 +84,22 @@ namespace LuckyStrikeCleanUp
                 return;
             }
 
+            bool isRelaunch = e != null && e.Args != null && e.Args.Any(a =>
+                string.Equals(a, "--relaunch", StringComparison.OrdinalIgnoreCase));
+
             bool createdNew = false;
             try
             {
                 _singleInstanceMutex = new Mutex(true, @"Local\CoreCare_SingleInstance_Mutex", out createdNew);
+                if (!createdNew && isRelaunch)
+                {
+                    for (int attempt = 0; attempt < 10 && !createdNew; attempt++)
+                    {
+                        try { if (_singleInstanceMutex != null) { _singleInstanceMutex.Dispose(); _singleInstanceMutex = null; } } catch { }
+                        Thread.Sleep(200);
+                        _singleInstanceMutex = new Mutex(true, @"Local\CoreCare_SingleInstance_Mutex", out createdNew);
+                    }
+                }
             }
             catch
             {
@@ -124,6 +136,11 @@ namespace LuckyStrikeCleanUp
             }
             catch { }
 
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { UpdateChecker.CleanupOldDownloadedUpdates(); } catch { }
+            });
+
             SessionEnding += App_SessionEnding;
 
             var mainWindow = new MainWindow();
@@ -131,7 +148,7 @@ namespace LuckyStrikeCleanUp
             mainWindow.Show();
         }
 
-        protected override void OnExit(ExitEventArgs e)
+        public static void ReleaseSingleInstanceMutex()
         {
             if (_singleInstanceMutex != null)
             {
@@ -139,6 +156,11 @@ namespace LuckyStrikeCleanUp
                 try { _singleInstanceMutex.Dispose(); } catch { }
                 _singleInstanceMutex = null;
             }
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            ReleaseSingleInstanceMutex();
             base.OnExit(e);
         }
 

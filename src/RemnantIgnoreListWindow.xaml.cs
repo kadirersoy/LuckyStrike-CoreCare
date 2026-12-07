@@ -40,6 +40,7 @@ namespace LuckyStrikeCleanUp
             BtnSelectAll.Content = AppLang.T("Tümü", "All");
             BtnDeselectAll.Content = AppLang.T("Seçimi Kaldır", "Clear Selection");
             TxtSearchPlaceholder.Text = AppLang.T("🔍 İsim veya yol ara...", "🔍 Search name or path...");
+            BtnClearSearch.ToolTip = AppLang.T("Aramayı temizle", "Clear search");
             TxtEmptyState.Text = AppLang.T(
                 "Hariç tutulanlar listesi şu an boş.\nKalıntı taraması ekranından istediğiniz öğeleri 🚫 butonuyla buraya ekleyebilirsiniz.",
                 "Ignore list is currently empty.\nClick 🚫 on any item in Remnant Cleaner to exclude it from future scans.");
@@ -176,7 +177,10 @@ namespace LuckyStrikeCleanUp
         private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ClickCount == 2) ToggleMaximize();
-            else if (e.ChangedButton == MouseButton.Left) DragMove();
+            else if (e.ChangedButton == MouseButton.Left && e.LeftButton == MouseButtonState.Pressed)
+            {
+                try { DragMove(); } catch { }
+            }
         }
 
         private void BtnMaximize_Click(object sender, RoutedEventArgs e) { ToggleMaximize(); }

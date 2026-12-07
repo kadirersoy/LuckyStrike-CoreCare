@@ -116,6 +116,11 @@ namespace LuckyStrikeCleanUp
             get { return AppLang.T("🗑️ Kaldır", "🗑️ Remove"); }
         }
 
+        public string OpenFolderTooltip
+        {
+            get { return AppLang.T("Dosya konumunu aç", "Open file location"); }
+        }
+
         public bool CanOpenFolder
         {
             get
@@ -135,6 +140,7 @@ namespace LuckyStrikeCleanUp
             OnPropertyChanged("StatusText");
             OnPropertyChanged("ToggleButtonText");
             OnPropertyChanged("DeleteButtonText");
+            OnPropertyChanged("OpenFolderTooltip");
         }
 
         public event PropertyChangedEventHandler PropertyChanged;

@@ -72,6 +72,9 @@ namespace LuckyStrikeCleanUp
             TxtTitleMain.Text = AppLang.T("Kalıntı Temizleyici", "Remnant Cleaner");
             TxtTitleSub.Text = AppLang.T("Önizleme & Onay", "Preview & Confirm");
             BtnSelectSafe.Content = AppLang.T("✓ Güvenli Seç", "✓ Select Safe");
+            BtnSelectSafe.ToolTip = AppLang.T("Belgeler ve Saved Games hariç klasör/cache kalıntılarını seçer", "Selects folder/cache remnants excluding Documents and Saved Games");
+            BtnIgnoreList.ToolTip = AppLang.T("Tarama dışı bırakılan öğeleri görüntüle ve yönet", "View and manage excluded items");
+            BtnClearSearch.ToolTip = AppLang.T("Aramayı temizle", "Clear search");
             BtnSelectAllVisible.Content = AppLang.T("Tümü", "All");
             BtnDeselectAll.Content = AppLang.T("Temizle", "Clear");
 
@@ -532,7 +535,10 @@ namespace LuckyStrikeCleanUp
         private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ClickCount == 2) ToggleMaximize();
-            else if (e.ChangedButton == MouseButton.Left) DragMove();
+            else if (e.ChangedButton == MouseButton.Left && e.LeftButton == MouseButtonState.Pressed)
+            {
+                try { DragMove(); } catch { }
+            }
         }
 
         private void BtnMaximize_Click(object sender, RoutedEventArgs e) { ToggleMaximize(); }

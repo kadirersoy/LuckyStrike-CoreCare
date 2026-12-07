@@ -212,7 +212,7 @@
 
                                             <Button Visibility="{Binding CanQuickUndo, Converter={StaticResource BoolVisConv}}"
                                                     Click="BtnQuickUndoTweak_Click" Tag="{Binding}"
-                                                    ToolTip="Bu ayarı tek tıkla Windows varsayılanına geri al"
+                                                    ToolTip="{Binding QuickUndoTooltip}"
                                                     Style="{StaticResource ToolBtnStyle}" Content="↺" FontWeight="Bold"
                                                     Padding="6,2" Margin="5,0,0,0" Foreground="#FFAB00" BorderBrush="#6B4F19" Background="#2B2214"/>
                                         </StackPanel>
@@ -344,7 +344,7 @@
 
                             <WrapPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
                                 <!-- Tri-State Dot Legend (Unambiguous wording) -->
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,2"
+                                <StackPanel x:Name="LegendTweaksPanel" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,2"
                                             ToolTip="🟢 Yeşil: Bu arındırma ayarı zaten uygulanmış (kapatılmış) • 🟡 Sarı: Kısmen uygulanmış • 🔴 Kırmızı: Henüz uygulanmamış (Windows varsayılanı)">
                                     <Ellipse Width="8" Height="8" Fill="#00E676" VerticalAlignment="Center" Margin="0,0,5,0"/>
                                     <TextBlock x:Name="TxtLegendApplied" Text="Uygulandı" Foreground="#A5B0C9" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"/>
@@ -660,7 +660,7 @@
                                                     <Button Visibility="{Binding CanOpenFolder, Converter={StaticResource BoolVisConv}}"
                                                             Click="BtnOpenStartupFolder_Click" Tag="{Binding}"
                                                             Style="{StaticResource ToolBtnStyle}" Padding="7,4" Margin="0,0,6,0"
-                                                            Content="📁" ToolTip="Dosya konumunu aç"/>
+                                                            Content="📁" ToolTip="{Binding OpenFolderTooltip}"/>
 
                                                     <Button Click="BtnToggleStartup_Click" Tag="{Binding}"
                                                             IsEnabled="{Binding CanToggle}"
