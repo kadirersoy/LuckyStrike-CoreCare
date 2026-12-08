@@ -69,8 +69,8 @@ Download the latest release from the official **[GitHub Releases](https://github
 
 | Paket / Package | Dosya / File | Açıklama / Description |
 | :--- | :--- | :--- |
-| **🚀 Windows Kurulum Paketi** / Setup MSI (x64) | `CoreCare_v1.4.0_Setup.msi` | `C:\Program Files\CoreCare` dizinine kurulum, yükseltmede açık uygulamayı sıfır uyarıyla otomatik kapatma, akıllı kısayol & simge senkronizasyonu.<br>Native 64-bit MSI installation with silent automatic app shutdown on upgrade and smart shortcut & icon synchronization. |
-| **⚡ Taşınabilir Sürüm** / Portable EXE (x64) | `CoreCare_v1.4.0_Portable.exe` | Sıfır kurulum, sıfır DLL bağımlılığı — tek `.exe` dosyasıyla her Windows 10/11 PC'de doğrudan çalışır (`--silent` CLI destekli).<br>Zero-dependency standalone binary — runs directly on any Windows 10/11 PC (`--silent` CLI supported). |
+| **🚀 Windows Kurulum Paketi** / Setup MSI (x64) | `CoreCare_v1.4.1_Setup.msi` | `C:\Program Files\CoreCare` dizinine kurulum, yükseltmede açık uygulamayı sıfır uyarıyla otomatik kapatma, akıllı kısayol & simge senkronizasyonu.<br>Native 64-bit MSI installation with silent automatic app shutdown on upgrade and smart shortcut & icon synchronization. |
+| **⚡ Taşınabilir Sürüm** / Portable EXE (x64) | `CoreCare_v1.4.1_Portable.exe` | Sıfır kurulum, sıfır DLL bağımlılığı — tek `.exe` dosyasıyla her Windows 10/11 PC'de doğrudan çalışır (`--silent` CLI destekli).<br>Zero-dependency standalone binary — runs directly on any Windows 10/11 PC (`--silent` CLI supported). |
 
 > [!TIP]
 > 🇹🇷 **Yönetici Yetkisi:** Standby RAM boşaltma, Windows Update / DISM temizliği, sistem servisleri, Başlangıç Görevleri ve Kayıt Defteri işlemleri için uygulamanın **Yönetici Olarak Çalıştır** yetkisiyle açılması gerekir.  
@@ -92,7 +92,7 @@ Download the latest release from the official **[GitHub Releases](https://github
 * **⚡ Çift Yönlü Windows Arındırma, Uygulamalar & ⚡ Başlangıç Yöneticisi:** 47 modern Windows 10/11 ayarı, canlı durum noktaları, otomatik `.reg` yedeği, tek tıkla geri alma (`↺`), `Kaldır`/`Yükle` filtreli uygulama yönetimi ve Görev Yöneticisi ile senkronize Başlangıç Yöneticisi (tek tıkla etkinleştir/devre dışı bırak veya kalıcı `🗑️ Kaldır`).
 * **🧹 Akıllı Kalıntı Temizleyici & ♻️ Geri Dönüşüm Kutusu:** Tam envanter koruması, klasörleri Geri Dönüşüm Kutusuna taşıma seçeneği, otomatik `.reg` yedeği, **Hariç Tutulanlar** ve yerinde **Yeniden Tara**.
 * **📂 Büyük Dosya Bulucu & 🔧 Sistem Onarım Araçları:** Diskteki büyük dosyaları (`100 MB`–`5 GB+`) sistem dosyalarını koruyarak Geri Dönüşüm Kutusuna taşıma veya Gezgin'de açma; tek tıkla **`DISM`**, **`SFC /scannow`** ve **Ağ Sıfırlama** onarım merkezi.
-* **🔔 Akıllı Güncelleme Merkezi, Kart Tabanlı Günlük & Tercihler:** Sağ alt köşedeki etkileşimli sürüm göstergesi (`v1.4.0`) üzerinden temizlenmiş sürüm notlarını görme, sıfır uyarılı yerinde MSI yükseltme, eski kurulum önbelleğini otomatik temizleme, Ön Analiz sonrası **`🎯 Dolu`** modül filtresi ve başlıkta kalıcı **🔊/🔇 Ses Aç/Kapa** düğmesi.
+* **🔔 Akıllı Güncelleme Merkezi, Kart Tabanlı Günlük & Tercihler:** Sağ alt köşedeki etkileşimli sürüm göstergesi (`v1.4.1`) üzerinden temizlenmiş sürüm notlarını görme, sıfır uyarılı yerinde MSI yükseltme, eski kurulum önbelleğini otomatik temizleme, Ön Analiz sonrası **`🎯 Dolu`** modül filtresi ve başlıkta kalıcı **🔊/🔇 Ses Aç/Kapa** düğmesi.
 
 ### 🇬🇧 English
 * **🌐 Live Bilingual UI (`TR / EN`):** Instant one-click switch across every window and module (persisted in `%LOCALAPPDATA%\CoreCare\settings.ini`).
