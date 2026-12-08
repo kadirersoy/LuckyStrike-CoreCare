@@ -28,9 +28,9 @@
 
         <Style x:Key="ActionBtnStyle" TargetType="Button">
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="13,8"/>
+            <Setter Property="Padding" Value="10,7"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Template">
@@ -198,52 +198,59 @@
 
                     <!-- Row 2: Wrap-Safe Primary Action Buttons -->
                     <WrapPanel Grid.Row="2" VerticalAlignment="Center">
-                        <Button x:Name="BtnStartCleanup" Click="BtnStartCleanup_Click" ToolTip="Seçili temizlik modüllerini çalıştırır" Style="{StaticResource ActionBtnStyle}" Background="#00B4D8" Margin="0,0,8,2">
+                        <Button x:Name="BtnStartCleanup" Click="BtnStartCleanup_Click" ToolTip="Seçili temizlik modüllerini çalıştırır" Style="{StaticResource ActionBtnStyle}" Background="#00B4D8" Margin="0,0,6,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🚀" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TxtStartCleanup" Text="Temizliği Başlat" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock Text="🚀" Foreground="White" FontSize="13" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtStartCleanup" Text="Temizliği Başlat" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <Button x:Name="BtnStopCleanup" Click="BtnStopCleanup_Click" ToolTip="Devam eden işlemi durdurur" Visibility="Collapsed" Style="{StaticResource ActionBtnStyle}" Background="#E53935" Margin="0,0,8,2">
+                        <Button x:Name="BtnStopCleanup" Click="BtnStopCleanup_Click" ToolTip="Devam eden işlemi durdurur" Visibility="Collapsed" Style="{StaticResource ActionBtnStyle}" Background="#E53935" Margin="0,0,6,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="⏹" Foreground="White" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TxtStopCleanup" Text="Durdur" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock Text="⏹" Foreground="White" FontSize="12.5" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtStopCleanup" Text="Durdur" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <Button x:Name="BtnAnalyze" Click="BtnAnalyze_Click" ToolTip="Dosyaları silmeden önce tahmini kazanılacak alanı analiz eder (Salt Okunur)" Style="{StaticResource ActionBtnStyle}" Background="#2563EB" Margin="0,0,8,2">
+                        <Button x:Name="BtnAnalyze" Click="BtnAnalyze_Click" ToolTip="Dosyaları silmeden önce tahmini kazanılacak alanı analiz eder (Salt Okunur)" Style="{StaticResource ActionBtnStyle}" Background="#2563EB" Margin="0,0,6,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🔍" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TxtAnalyze" Text="Analiz Et" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Text="🔍" Foreground="White" FontSize="13" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtAnalyze" Text="Analiz Et" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <Button x:Name="BtnPurgeRam" Click="BtnPurgeRam_Click" ToolTip="Yalnızca Windows Standby (önbelleğe alınmış) RAM belleğini tek tıkla boşaltır" Style="{StaticResource ActionBtnStyle}" Background="#10B981" Margin="0,0,8,2">
+                        <Button x:Name="BtnPurgeRam" Click="BtnPurgeRam_Click" ToolTip="Yalnızca Windows Standby (önbelleğe alınmış) RAM belleğini tek tıkla boşaltır" Style="{StaticResource ActionBtnStyle}" Background="#10B981" Margin="0,0,6,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🧠" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TxtPurgeRam" Text="RAM Boşalt" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Text="🧠" Foreground="White" FontSize="13" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtPurgeRam" Text="RAM Boşalt" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <Button x:Name="BtnWindowsDebloat" Click="BtnWindowsDebloat_Click" ToolTip="Windows Arındırma: Telemetri, Bing, Copilot, Başlangıç uygulamaları ve gereksiz özellikleri yönetin" Style="{StaticResource ActionBtnStyle}" Background="#00897B" Margin="0,0,8,2">
+                        <Button x:Name="BtnWindowsDebloat" Click="BtnWindowsDebloat_Click" ToolTip="Windows Arındırma: Telemetri, Bing, Copilot, Başlangıç uygulamaları ve gereksiz özellikleri yönetin" Style="{StaticResource ActionBtnStyle}" Background="#00897B" Margin="0,0,6,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="✨" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TxtWindowsDebloat" Text="Windows Arındır" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Text="✨" Foreground="White" FontSize="13" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtWindowsDebloat" Text="Windows Arındır" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <Button x:Name="BtnRemnantCleaner" Click="BtnRemnantCleaner_Click" ToolTip="Kaldırılmış program ve oyunların klasör, cache ve Registry kalıntılarını tarar" Style="{StaticResource ActionBtnStyle}" Background="#7C4DFF" Margin="0,0,8,2">
+                        <Button x:Name="BtnRemnantCleaner" Click="BtnRemnantCleaner_Click" ToolTip="Kaldırılmış program ve oyunların klasör, cache ve Registry kalıntılarını tarar" Style="{StaticResource ActionBtnStyle}" Background="#7C4DFF" Margin="0,0,6,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🧹" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TxtRemnantCleaner" Text="Kalıntı Temizleyici" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Text="🧹" Foreground="White" FontSize="13" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtRemnantCleaner" Text="Kalıntı Temizleyici" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="BtnUninstaller" Click="BtnUninstaller_Click" ToolTip="Kurulu programları kaldırır ve geride kalan dosya, kısayol, servis ve Registry artıklarını tarar" Style="{StaticResource ActionBtnStyle}" Background="#E11D48" Margin="0,0,6,2">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="📦" Foreground="White" FontSize="13" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtUninstaller" Text="Program Kaldır" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <Button x:Name="BtnWinget" Click="BtnWinget_Click" ToolTip="Kurulu programları Microsoft Winget ile günceller" Style="{StaticResource ActionBtnStyle}" Background="#D99B26" Margin="0,0,0,2">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="📦" Foreground="White" FontSize="13.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TxtWinget" Text="Programları Güncelle" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Text="⬆️" Foreground="White" FontSize="13" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtWinget" Text="Programları Güncelle" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                     </WrapPanel>
@@ -560,7 +567,7 @@
                                     </Border>
                                 </ControlTemplate>
                             </Button.Template>
-                            <TextBlock x:Name="TxtVersionPill" Text="v1.4.1" FontFamily="Consolas, Courier New, monospace"
+                            <TextBlock x:Name="TxtVersionPill" Text="v1.5.0" FontFamily="Consolas, Courier New, monospace"
                                        Foreground="#94A3B8" FontSize="11" FontWeight="Medium" VerticalAlignment="Center"/>
                         </Button>
                         <TextBlock Text="•" Foreground="#334155" FontSize="11" Margin="6,0" VerticalAlignment="Center"/>

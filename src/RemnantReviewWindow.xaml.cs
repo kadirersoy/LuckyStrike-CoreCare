@@ -55,8 +55,8 @@ namespace LuckyStrikeCleanUp
             if (scanResult != null && scanResult.IgnoredSkippedCount > 0)
             {
                 TxtActionHint.Text = string.Format(
-                    AppLang.T("🛡️ Silinen Registry anahtarları otomatik yedeklenir • {0} öğe Hariç Tutulanlar nedeniyle gizlendi.",
-                              "🛡️ Deleted Registry keys are backed up automatically • {0} items hidden via Ignore List."),
+                    AppLang.T("🛡️ Registry anahtarları otomatik yedeklenir • Klasörler doğrudan kalıcı silinir • {0} öğe gizlendi.",
+                              "🛡️ Registry keys are backed up automatically • Folders are permanently deleted • {0} items hidden."),
                     scanResult.IgnoredSkippedCount);
             }
 
@@ -87,8 +87,9 @@ namespace LuckyStrikeCleanUp
             TxtSearchPlaceholder.Text = AppLang.T("🔍 İsim veya yol ara...", "🔍 Search name or path...");
             TxtEmptyState.Text = AppLang.T("Bu kategoride herhangi bir kalıntı bulunamadı.", "No remnants found in this category.");
 
-            ChkUseRecycleBin.Content = AppLang.T("♻️ Klasörleri Geri Dönüşüm Kutusuna taşı", "♻️ Move folders to Recycle Bin");
-            TxtActionHint.Text = AppLang.T("🛡️ Silinen Registry anahtarları otomatik yedeklenir.", "🛡️ Deleted Registry keys are backed up automatically.");
+            TxtActionHint.Text = AppLang.T(
+                "🛡️ Registry anahtarları otomatik yedeklenir • Klasörler doğrudan kalıcı silinir.",
+                "🛡️ Registry keys are backed up automatically • Folders are permanently deleted.");
 
             BtnRescan.Content = AppLang.T("🔄 Yeniden Tara", "🔄 Rescan");
             BtnIgnoreSelected.Content = AppLang.T("🚫 Seçilenleri Hariç Tut", "🚫 Ignore Selected");
@@ -165,7 +166,6 @@ namespace LuckyStrikeCleanUp
             BtnCleanSelected.IsEnabled = !IsBusy && selectedCount > 0;
             BtnIgnoreSelected.IsEnabled = !IsBusy && selectedCount > 0;
             BtnRescan.IsEnabled = !IsBusy;
-            ChkUseRecycleBin.IsEnabled = !IsBusy;
         }
 
         private void UpdateFilterButtonStyles()
@@ -429,19 +429,12 @@ namespace LuckyStrikeCleanUp
 
             int docCount = selected.Count(i => i.HasSaveWarning);
             int regCount = selected.Count(i => i.Category == RemnantCategory.Registry);
-            int folderCount = selected.Count - regCount;
             long totalBytes = selected.Sum(i => i.SizeBytes);
-            bool useRecycleBin = ChkUseRecycleBin.IsChecked == true;
 
-            string confirmMsg = (useRecycleBin && folderCount > 0)
-                ? string.Format(AppLang.T(
-                    "Seçilen {0} kalıntı öğesi ({1}) temizlenecektir. Klasörler Geri Dönüşüm Kutusuna taşınacaktır.",
-                    "{0} selected remnant items ({1}) will be cleaned. Folders will be moved to the Recycle Bin."),
-                    selected.Count, CleanUpEngine.FormatBytes(totalBytes))
-                : string.Format(AppLang.T(
-                    "Seçilen {0} kalıntı öğesi ({1}) kalıcı olarak temizlenecektir.",
-                    "{0} selected remnant items ({1}) will be permanently deleted."),
-                    selected.Count, CleanUpEngine.FormatBytes(totalBytes));
+            string confirmMsg = string.Format(AppLang.T(
+                "Seçilen {0} kalıntı öğesi ({1}) doğrudan ve kalıcı olarak silinecektir.",
+                "{0} selected remnant items ({1}) will be permanently deleted."),
+                selected.Count, CleanUpEngine.FormatBytes(totalBytes));
 
             string detail = "";
             if (docCount > 0)
@@ -456,7 +449,7 @@ namespace LuckyStrikeCleanUp
             if (!AppDialog.Confirm(this,
                 AppLang.T("Kalıntı Temizliği Onayı", "Confirm Remnant Cleanup"),
                 confirmMsg,
-                useRecycleBin && folderCount > 0 ? AppLang.T("♻️ Temizle", "♻️ Clean") : AppLang.T("🗑️ Kalıcı Sil", "🗑️ Delete Permanently"),
+                AppLang.T("🗑️ Kalıcı Sil", "🗑️ Delete Permanently"),
                 AppLang.T("İptal", "Cancel"),
                 docCount > 0 ? AppDialogTone.Warning : AppDialogTone.Question,
                 string.IsNullOrWhiteSpace(detail) ? null : detail.Trim()))
@@ -471,12 +464,11 @@ namespace LuckyStrikeCleanUp
             BtnIgnoreList.IsEnabled = false;
             BtnCancel.IsEnabled = false;
             BtnTitleClose.IsEnabled = false;
-            ChkUseRecycleBin.IsEnabled = false;
 
             bool shouldClose = false;
             try
             {
-                CleanResult = await _scanner.CleanSelectedAsync(selected, useRecycleBin, delegate(string status)
+                CleanResult = await _scanner.CleanSelectedAsync(selected, delegate(string status)
                 {
                     Dispatcher.BeginInvoke(new Action(delegate { TxtActionHint.Text = status; }));
                 }, CancellationToken.None);
@@ -492,14 +484,9 @@ namespace LuckyStrikeCleanUp
                 ApplyFilters();
                 UpdateSelectionSummary();
 
-                string folderLabel = CleanResult.UsedRecycleBin
-                    ? AppLang.T("Geri Dönüşüm Kutusuna Taşınan Klasör", "Folders Moved to Recycle Bin")
-                    : AppLang.T("Silinen Klasör/Cache", "Deleted Folders/Caches");
-
                 string summary = string.Format(
-                    AppLang.T("{0}: {1} ({2})\nSilinen Registry Kaydı: {3}\nAtlanan / Kilitli: {4}",
-                              "{0}: {1} ({2})\nDeleted Registry Keys: {3}\nSkipped / Locked: {4}"),
-                    folderLabel,
+                    AppLang.T("Kalıcı Silinen Klasör/Cache: {0} ({1})\nSilinen Registry Kaydı: {2}\nAtlanan / Kilitli: {3}",
+                              "Permanently Deleted Folders/Caches: {0} ({1})\nDeleted Registry Keys: {2}\nSkipped / Locked: {3}"),
                     CleanResult.DeletedFolderCount,
                     CleanUpEngine.FormatBytes(CleanResult.FreedBytes),
                     CleanResult.DeletedRegistryCount,

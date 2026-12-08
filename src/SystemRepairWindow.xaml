@@ -215,7 +215,10 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" x:Name="TxtLogHeader" Text="Onarım Günlüğü" Foreground="White" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
-                        <Button Grid.Column="1" x:Name="BtnClearLog" Click="BtnClearLog_Click" Style="{StaticResource ToolBtnStyle}" Content="🧹" Padding="7,3"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="BtnCopyLog" Click="BtnCopyLog_Click" Style="{StaticResource ToolBtnStyle}" Content="📋" Padding="7,3" Margin="0,0,5,0"/>
+                            <Button x:Name="BtnClearLog" Click="BtnClearLog_Click" Style="{StaticResource ToolBtnStyle}" Content="🧹" Padding="7,3"/>
+                        </StackPanel>
                     </Grid>
 
                     <Border Grid.Row="1" Background="#0E111B" CornerRadius="8" BorderBrush="#1F2438" BorderThickness="1" Padding="7">

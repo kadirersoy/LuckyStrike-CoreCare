@@ -257,6 +257,12 @@ namespace LuckyStrikeCleanUp
             Dispatcher.BeginInvoke(new Action(delegate
             {
                 ApplyLocalization();
+                if (_updateDialog != null && _updateDialog.IsVisible)
+                {
+                    try { _updateDialog.Close(); } catch { }
+                    _updateDialog = null;
+                    ShowUpdateDialog();
+                }
             }));
         }
 
@@ -314,6 +320,10 @@ namespace LuckyStrikeCleanUp
             BtnRemnantCleaner.ToolTip = AppLang.T(
                 "Kaldırılmış program ve oyunların klasör, cache ve Registry kalıntılarını tarar",
                 "Scan folders, caches, and Registry remnants left behind by uninstalled apps/games");
+            TxtUninstaller.Text = AppLang.T("Program Kaldır", "Uninstaller");
+            BtnUninstaller.ToolTip = AppLang.T(
+                "Kurulu programları kaldırır ve geride kalan dosya, kısayol, servis ve Registry artıklarını tarar",
+                "Uninstall programs and deep-scan leftover files, shortcuts, services, and Registry entries");
             TxtWinget.Text = AppLang.T("Programları Güncelle", "Update Apps");
             BtnWinget.ToolTip = AppLang.T(
                 "Kurulu programları Microsoft Winget ile günceller",
@@ -1161,11 +1171,43 @@ namespace LuckyStrikeCleanUp
             BtnPurgeRam.IsEnabled = enabled;
             BtnWindowsDebloat.IsEnabled = enabled;
             BtnRemnantCleaner.IsEnabled = enabled;
+            BtnUninstaller.IsEnabled = enabled;
             BtnWinget.IsEnabled = enabled;
             BtnLargeFiles.IsEnabled = enabled;
             BtnSystemRepair.IsEnabled = enabled;
             BtnRestorePoint.IsEnabled = enabled;
             BtnSchedule.IsEnabled = enabled;
+        }
+
+        private void BtnUninstaller_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            BtnStartCleanup.IsEnabled = false;
+            SetToolsEnabled(false);
+
+            AddActivityLog("INFO", AppLang.T("Program Kaldırıcı penceresi açıldı.", "Program Uninstaller window opened."));
+            TxtStatusSummary.Text = AppLang.T("Program Kaldırıcı penceresi açık...", "Program Uninstaller window is open...");
+
+            try
+            {
+                var win = new UninstallerWindow(_engine);
+                win.Owner = this;
+                win.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                AddActivityLog("ERROR", AppLang.T("Program Kaldırıcı açılamadı: ", "Failed to open Program Uninstaller: ") + ex.Message);
+                AppDialog.ShowError(this,
+                    AppLang.T("Pencere Hatası", "Window Error"),
+                    AppLang.T("Program Kaldırıcı penceresi açılırken hata oluştu.", "An error occurred while opening Program Uninstaller."),
+                    ex.Message);
+            }
+            finally
+            {
+                BtnStartCleanup.IsEnabled = true;
+                SetToolsEnabled(true);
+                TxtStatusSummary.Text = AppLang.T("Hazır.", "Ready.");
+            }
         }
 
         private void BtnLargeFiles_Click(object sender, RoutedEventArgs e)

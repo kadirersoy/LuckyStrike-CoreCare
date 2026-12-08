@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -71,6 +72,7 @@ namespace LuckyStrikeCleanUp
             BtnRunNetworkReset.Content = runLabel;
 
             TxtLogHeader.Text = AppLang.T("Onarım Günlüğü", "Repair Log");
+            BtnCopyLog.ToolTip = AppLang.T("Onarım günlüğünü kopyala", "Copy repair log");
             BtnClearLog.ToolTip = AppLang.T("Günlüğü temizle", "Clear log");
             BtnStop.Content = AppLang.T("⏹ Durdur", "⏹ Stop");
             BtnClose.Content = AppLang.T("Kapat", "Close");
@@ -127,11 +129,30 @@ namespace LuckyStrikeCleanUp
         private async void BtnRunSfc_Click(object sender, RoutedEventArgs e)
         {
             if (_isBusy || !EnsureAdmin()) return;
-            await RunSingleToolAsync(
+            bool sawUnrepaired = false;
+            bool success = await RunSingleToolAsync(
                 AppLang.T("Sistem Dosyası Denetleyicisi (SFC)", "System File Checker (SFC)"),
                 "sfc.exe",
                 "/scannow",
-                true);
+                true,
+                delegate(string line)
+                {
+                    string lower = (line ?? "").ToLowerInvariant();
+                    if (lower.IndexOf("unable to fix", StringComparison.Ordinal) >= 0 ||
+                        lower.IndexOf("could not fix", StringComparison.Ordinal) >= 0 ||
+                        lower.IndexOf("onaramadı", StringComparison.Ordinal) >= 0 ||
+                        lower.IndexOf("düzeltemedi", StringComparison.Ordinal) >= 0)
+                    {
+                        sawUnrepaired = true;
+                    }
+                });
+
+            if (sawUnrepaired || !success)
+            {
+                AddLog("WARN", AppLang.T(
+                    "İpucu: SFC bazı sistem dosyalarını onaramadıysa önce yukarıdaki 'Windows Görüntü Onarımı (DISM /RestoreHealth)' aracını çalıştırıp ardından SFC'yi tekrarlayın.",
+                    "Tip: If SFC could not repair some files, run 'Repair Windows Image (DISM /RestoreHealth)' above first, then re-run SFC."));
+            }
         }
 
         private async void BtnRunRestoreHealth_Click(object sender, RoutedEventArgs e)
@@ -184,6 +205,17 @@ namespace LuckyStrikeCleanUp
                         _engine.WriteLog("SUCCESS", "System Repair: Network & Internet reset completed.");
                     TxtStatusSummary.Text = AppLang.T("Ağ sıfırlama tamamlandı (yeniden başlatma önerilir).", "Network reset finished (restart recommended).");
                     AppSound.Play(AppSoundKind.Success);
+
+                    if (AppDialog.Confirm(this,
+                        AppLang.T("Yeniden Başlatma Önerilir", "Restart Recommended"),
+                        AppLang.T("Winsock, TCP/IP ve DNS yığını sıfırlandı. Değişikliklerin tam etkili olması için bilgisayarı şimdi yeniden başlatmak ister misiniz?",
+                                  "Winsock, TCP/IP, and DNS stack have been reset. Would you like to restart your PC now for full effect?"),
+                        AppLang.T("🔄 Şimdi Yeniden Başlat", "🔄 Restart Now"),
+                        AppLang.T("Daha Sonra", "Later"),
+                        AppDialogTone.Info))
+                    {
+                        try { Process.Start("shutdown", "/r /t 0"); } catch { }
+                    }
                 }
                 else
                 {
@@ -204,7 +236,12 @@ namespace LuckyStrikeCleanUp
             }
         }
 
-        private async Task RunSingleToolAsync(string title, string fileName, string args, bool unicodeOutput)
+        private Task<bool> RunSingleToolAsync(string title, string fileName, string args, bool unicodeOutput)
+        {
+            return RunSingleToolAsync(title, fileName, args, unicodeOutput, null);
+        }
+
+        private async Task<bool> RunSingleToolAsync(string title, string fileName, string args, bool unicodeOutput, Action<string> lineObserver)
         {
             SetBusy(true);
             _cts = new CancellationTokenSource();
@@ -215,7 +252,7 @@ namespace LuckyStrikeCleanUp
 
             try
             {
-                bool success = await ExecuteProcessStepAsync(fileName, args, unicodeOutput, token);
+                bool success = await ExecuteProcessStepAsync(fileName, args, unicodeOutput, token, lineObserver);
                 if (token.IsCancellationRequested)
                 {
                     AddLog("WARN", string.Format(AppLang.T("{0} kullanıcı tarafından durduruldu.", "{0} stopped by user."), title));
@@ -238,12 +275,14 @@ namespace LuckyStrikeCleanUp
                     TxtStatusSummary.Text = AppLang.T("Uyarı/hata kodu ile tamamlandı.", "Completed with non-zero code.");
                     AppSound.Play(AppSoundKind.Warning);
                 }
+                return success;
             }
             catch (Exception ex)
             {
                 AddLog("ERROR", ex.Message);
                 TxtStatusSummary.Text = AppLang.T("Hata oluştu.", "Error occurred.");
                 AppSound.Play(AppSoundKind.Error);
+                return false;
             }
             finally
             {
@@ -252,12 +291,30 @@ namespace LuckyStrikeCleanUp
             }
         }
 
-        private async Task<bool> ExecuteProcessStepAsync(string fileName, string args, bool unicodeOutput, CancellationToken token)
+        public static Encoding GetConsoleOemEncoding()
+        {
+            try
+            {
+                int cp = CultureInfo.CurrentCulture.TextInfo.OEMCodePage;
+                if (cp > 0)
+                    return Encoding.GetEncoding(cp);
+            }
+            catch { }
+            return Encoding.Default;
+        }
+
+        private Task<bool> ExecuteProcessStepAsync(string fileName, string args, bool unicodeOutput, CancellationToken token)
+        {
+            return ExecuteProcessStepAsync(fileName, args, unicodeOutput, token, null);
+        }
+
+        private async Task<bool> ExecuteProcessStepAsync(string fileName, string args, bool unicodeOutput, CancellationToken token, Action<string> lineObserver)
         {
             return await Task.Run(() =>
             {
                 try
                 {
+                    Encoding enc = unicodeOutput ? Encoding.Unicode : GetConsoleOemEncoding();
                     var psi = new ProcessStartInfo
                     {
                         FileName = fileName,
@@ -265,13 +322,10 @@ namespace LuckyStrikeCleanUp
                         CreateNoWindow = true,
                         UseShellExecute = false,
                         RedirectStandardOutput = true,
-                        RedirectStandardError = true
+                        RedirectStandardError = true,
+                        StandardOutputEncoding = enc,
+                        StandardErrorEncoding = enc
                     };
-                    if (unicodeOutput)
-                    {
-                        psi.StandardOutputEncoding = Encoding.Unicode;
-                        psi.StandardErrorEncoding = Encoding.Unicode;
-                    }
 
                     using (var p = Process.Start(psi))
                     {
@@ -287,6 +341,10 @@ namespace LuckyStrikeCleanUp
                             if (clean == lastReported) return;
                             lastReported = clean;
 
+                            if (lineObserver != null)
+                            {
+                                try { lineObserver(clean); } catch { }
+                            }
                             Dispatcher.BeginInvoke(new Action(delegate { AddLog("INFO", clean); }));
                         };
 
@@ -326,6 +384,25 @@ namespace LuckyStrikeCleanUp
         {
             if (_cts != null && !_cts.IsCancellationRequested)
                 _cts.Cancel();
+        }
+
+        private void BtnCopyLog_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var sb = new StringBuilder();
+                foreach (var item in _logs)
+                {
+                    sb.AppendLine(string.Format("[{0}] [{1}] {2}", item.TimeText, item.Level, item.Message));
+                }
+                Clipboard.SetText(sb.ToString());
+                TxtStatusSummary.Text = AppLang.T("Onarım günlüğü panoya kopyalandı.", "Repair log copied to clipboard.");
+                AppSound.Play(AppSoundKind.Info);
+            }
+            catch (Exception ex)
+            {
+                AppDialog.ShowError(this, AppLang.T("Kopyalama Hatası", "Copy Error"), ex.Message);
+            }
         }
 
         private void BtnClearLog_Click(object sender, RoutedEventArgs e)

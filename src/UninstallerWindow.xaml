@@ -1,0 +1,379 @@
+<Window x:Class="LuckyStrikeCleanUp.UninstallerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Program Kaldırıcı - CoreCare"
+        Icon="app.ico"
+        Height="720" Width="1080"
+        MinHeight="560" MinWidth="820"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="CanResizeWithGrip"
+        StateChanged="Window_StateChanged"
+        FontFamily="Segoe UI, Segoe UI Variable, Arial">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVisConv"/>
+
+        <Style x:Key="ToolBtnStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="#CBD5E1"/>
+            <Setter Property="Background" Value="#202438"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#313754"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#2B314C"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ActionBtnStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="13,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" CornerRadius="7" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="RootWindowBorder" Background="#0F111A" CornerRadius="12" BorderBrush="#292F48" BorderThickness="1.2">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="46"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 1. TITLE BAR -->
+            <Border x:Name="TitleBarBorder" Grid.Row="0" Background="#141724" CornerRadius="12,12,0,0" MouseLeftButtonDown="TitleBar_MouseDown" BorderBrush="#202336" BorderThickness="0,0,0,1">
+                <Grid Margin="14,0,10,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="📦" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtTitle" Text="Program Kaldırıcı" Foreground="White" FontWeight="Bold" FontSize="14.5" VerticalAlignment="Center"/>
+                        <Border Width="1" Height="14" Background="#2E3552" Margin="10,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtSubtitle" Text="Uygulama kaldırma, derin kalıntı ve Registry temizliği" Foreground="#8A96B8" FontSize="11.5" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="StageBadge" Background="#1E253B" BorderBrush="#344063" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,10,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtStageBadge" Text="0 program" Foreground="#00D2FF" FontSize="11" FontWeight="SemiBold"/>
+                        </Border>
+                        <Button Click="BtnMaximize_Click" x:Name="BtnMaximize" Width="34" Height="28" Background="Transparent" BorderThickness="0" Foreground="#9AA0B4" FontSize="13" Content="🗖" Cursor="Hand"/>
+                        <Button x:Name="BtnTitleClose" Click="BtnClose_Click" Width="34" Height="28" Background="Transparent" BorderThickness="0" Foreground="#FF5252" FontSize="15" FontWeight="Bold" Content="✕" Cursor="Hand"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 2. MAIN CONTENT (STAGE 1: INSTALLED PROGRAMS / STAGE 2: LEFTOVERS) -->
+            <Grid Grid.Row="1">
+                <!-- STAGE 1: INSTALLED PROGRAMS -->
+                <Grid x:Name="PanelPrograms" Visibility="Visible">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Programs Toolbar -->
+                    <Border Grid.Row="0" Background="#151825" Padding="14,10" BorderBrush="#202336" BorderThickness="0,0,0,1">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Background="#0F111A" BorderBrush="#333954" BorderThickness="1" CornerRadius="6" Padding="8,4" Width="280" VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" x:Name="TxtSearchPlaceholder" Text="🔍 Program adı veya yayıncı ara..." Foreground="#5E657B" FontSize="11.5" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                            <TextBox Grid.Column="0" x:Name="TxtSearch" TextChanged="TxtSearch_TextChanged" Background="Transparent" Foreground="White" BorderThickness="0" CaretBrush="#00D2FF" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <Button Grid.Column="1" x:Name="BtnClearSearch" Click="BtnClearSearch_Click" Visibility="Collapsed" Content="✕" Width="18" Height="18" Background="Transparent" BorderThickness="0" Foreground="#8A92A6" FontSize="11" Cursor="Hand" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <TextBlock x:Name="LblSort" Text="Sırala:" Foreground="#A5B0C9" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <ComboBox x:Name="CmbSort" Width="145" Height="29" VerticalContentAlignment="Center" FontSize="11.5" SelectionChanged="CmbSort_SelectionChanged" Margin="0,0,10,0"/>
+
+                                    <Button x:Name="BtnRefreshPrograms" Click="BtnRefreshPrograms_Click" Style="{StaticResource ToolBtnStyle}" Content="🔄 Yenile"/>
+                                </StackPanel>
+
+                                <CheckBox Grid.Column="1" x:Name="ChkRestorePointBeforeUninstall" IsChecked="False"
+                                          Foreground="#93C5FD" FontSize="11.5" VerticalAlignment="Center"
+                                          Content="🛡️ Kaldırmadan önce Sistem Geri Yükleme Noktası oluştur"/>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Programs List -->
+                    <Border Grid.Row="1" Margin="14,10,14,8" Background="#151825" CornerRadius="10" BorderBrush="#252A40" BorderThickness="1" Padding="9">
+                        <Grid>
+                            <TextBlock x:Name="TxtEmptyPrograms" Visibility="Collapsed"
+                                       Text="Aramayla eşleşen kurulu program bulunamadı."
+                                       Foreground="#8A92A6" FontSize="13.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                            <ListBox x:Name="ProgramsListBox"
+                                     Background="Transparent" BorderThickness="0"
+                                     HorizontalContentAlignment="Stretch"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     VirtualizingPanel.IsVirtualizing="True"
+                                     VirtualizingPanel.VirtualizationMode="Recycling">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Padding" Value="0"/>
+                                        <Setter Property="Margin" Value="0,0,0,5"/>
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="Focusable" Value="False"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <ContentPresenter/>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="7" Padding="11,8" BorderThickness="1" Background="#1B1F31" BorderBrush="#262C44">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                    <WrapPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding DisplayName}" Foreground="White" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
+                                                        <Border Visibility="{Binding HasVersionBadge, Converter={StaticResource BoolVisConv}}" Background="#232B45" CornerRadius="4" Padding="6,1" Margin="7,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding VersionBadge}" Foreground="#7DD3FC" FontSize="10" FontWeight="SemiBold"/>
+                                                        </Border>
+                                                        <Border Background="#1F2438" BorderBrush="#313958" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding ArchitectureBadge}" Foreground="#94A3B8" FontSize="9.5" FontWeight="SemiBold"/>
+                                                        </Border>
+                                                    </WrapPanel>
+                                                    <TextBlock Foreground="#858EA6" FontSize="11" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding InstallLocation}">
+                                                        <Run Text="{Binding PublisherDisplay, Mode=OneWay}"/>
+                                                        <Run Text="  •  "/>
+                                                        <Run Text="{Binding InstallLocation, Mode=OneWay}"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,14,0">
+                                                    <TextBlock Text="{Binding SizeFormatted}" Foreground="#00D2FF" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right"/>
+                                                    <TextBlock Text="{Binding InstallDateFormatted}" Foreground="#727B93" FontSize="10" HorizontalAlignment="Right" Margin="0,1,0,0"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Click="BtnOpenAppFolder_Click" Tag="{Binding}" IsEnabled="{Binding CanOpenFolder}"
+                                                            Style="{StaticResource ToolBtnStyle}" Content="📁"
+                                                            ToolTip="{Binding OpenFolderTooltip}" Padding="8,5" Margin="0,0,5,0"/>
+                                                    <Button Click="BtnForceScanApp_Click" Tag="{Binding}"
+                                                            Style="{StaticResource ToolBtnStyle}" Background="#1E2B4A" BorderBrush="#3B82F6" Foreground="#93C5FD"
+                                                            Content="🔍" ToolTip="{Binding ForceScanTooltip}" Padding="8,5" Margin="0,0,5,0"/>
+                                                    <Button Click="BtnUninstallApp_Click" Tag="{Binding}"
+                                                            Style="{StaticResource ActionBtnStyle}" Background="#E11D48"
+                                                            Content="{Binding UninstallButtonText}" Padding="11,5"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- STAGE 2: DEEP LEFTOVER & REGISTRY SCANNER -->
+                <Grid x:Name="PanelLeftovers" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Background="#151825" Padding="14,10" BorderBrush="#202336" BorderThickness="0,0,0,1">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="8"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtTargetAppHeader" Text="Hedef Program Artıkları" Foreground="White" FontWeight="Bold" FontSize="13.5" VerticalAlignment="Center"/>
+                                    <Border Background="#1B2845" BorderBrush="#2C487D" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock x:Name="TxtLeftoverStats" Text="0 öğe" Foreground="#7DD3FC" FontSize="11" FontWeight="SemiBold"/>
+                                    </Border>
+                                </StackPanel>
+
+                                <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <Button x:Name="BtnSelectSafeLeftovers" Click="BtnSelectSafeLeftovers_Click" Style="{StaticResource ToolBtnStyle}" Background="#17382D" BorderBrush="#00897B" Foreground="#00E676" Content="✓ Güvenli Seç" Margin="0,0,5,0"/>
+                                    <Button x:Name="BtnSelectAllLeftovers" Click="BtnSelectAllLeftovers_Click" Style="{StaticResource ToolBtnStyle}" Content="Tümü" Margin="0,0,5,0"/>
+                                    <Button x:Name="BtnDeselectAllLeftovers" Click="BtnDeselectAllLeftovers_Click" Style="{StaticResource ToolBtnStyle}" Content="Temizle"/>
+                                </WrapPanel>
+                            </Grid>
+
+                            <WrapPanel Grid.Row="2" VerticalAlignment="Center">
+                                <Button x:Name="BtnLFilterAll" Click="BtnLeftoverFilter_Click" Tag="ALL" Style="{StaticResource ToolBtnStyle}" Content="Tümü" Margin="0,0,5,0"/>
+                                <Button x:Name="BtnLFilterFiles" Click="BtnLeftoverFilter_Click" Tag="FILES" Style="{StaticResource ToolBtnStyle}" Content="Klasör / Dosya" Margin="0,0,5,0"/>
+                                <Button x:Name="BtnLFilterShortcuts" Click="BtnLeftoverFilter_Click" Tag="SHORTCUT" Style="{StaticResource ToolBtnStyle}" Content="Kısayol" Margin="0,0,5,0"/>
+                                <Button x:Name="BtnLFilterRegistry" Click="BtnLeftoverFilter_Click" Tag="REGISTRY" Style="{StaticResource ToolBtnStyle}" Content="Registry" Margin="0,0,5,0"/>
+                                <Button x:Name="BtnLFilterSystem" Click="BtnLeftoverFilter_Click" Tag="SYSTEM" Style="{StaticResource ToolBtnStyle}" Content="Görev / Servis" Margin="0,0,5,0"/>
+                                <Button x:Name="BtnLFilterDocs" Click="BtnLeftoverFilter_Click" Tag="DOCS" Style="{StaticResource ToolBtnStyle}" Content="⚠ Belge" Margin="0,0,0,0"/>
+                            </WrapPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Row="1" Margin="14,10,14,8" Background="#151825" CornerRadius="10" BorderBrush="#252A40" BorderThickness="1" Padding="9">
+                        <Grid>
+                            <TextBlock x:Name="TxtEmptyLeftovers" Visibility="Collapsed"
+                                       Text="Bu program için herhangi bir dosya veya Registry kalıntısı bulunamadı."
+                                       Foreground="#8A92A6" FontSize="13.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                            <ListBox x:Name="LeftoversListBox"
+                                     Background="Transparent" BorderThickness="0"
+                                     HorizontalContentAlignment="Stretch"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     VirtualizingPanel.IsVirtualizing="True"
+                                     VirtualizingPanel.VirtualizationMode="Recycling">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Padding" Value="0"/>
+                                        <Setter Property="Margin" Value="0,0,0,5"/>
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="Focusable" Value="False"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <ContentPresenter/>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="7" Padding="10,8" BorderThickness="1" Background="#1B1F31" BorderBrush="#262C44"
+                                                Cursor="Hand" MouseLeftButtonUp="LeftoverCard_MouseLeftButtonUp">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" Click="LeftoverCheckBox_Click" VerticalAlignment="Center" Margin="0,0,10,0"/>
+
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                    <WrapPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}" Foreground="White" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
+                                                        <Border Background="#232B45" CornerRadius="4" Padding="6,1" Margin="7,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding KindBadgeText}" Foreground="#93C5FD" FontSize="10" FontWeight="SemiBold"/>
+                                                        </Border>
+                                                        <Border Visibility="{Binding HasSaveWarning, Converter={StaticResource BoolVisConv}}" Background="#3B2A12" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding WarningText}" Foreground="#FBBF24" FontSize="9.5" FontWeight="Bold"/>
+                                                        </Border>
+                                                    </WrapPanel>
+                                                    <TextBlock Text="{Binding DetailText}" Foreground="#858EA6" FontSize="10.8" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding FullPath}"/>
+                                                </StackPanel>
+
+                                                <TextBlock Grid.Column="2" Text="{Binding SizeFormatted}" Foreground="#00D2FF" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"/>
+
+                                                <Button Grid.Column="3" Click="BtnOpenLeftoverLocation_Click" Tag="{Binding}"
+                                                        Visibility="{Binding CanOpenLocation, Converter={StaticResource BoolVisConv}}"
+                                                        Style="{StaticResource ToolBtnStyle}" Content="📁"
+                                                        ToolTip="{Binding OpenLocationTooltip}" Padding="8,4" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- 3. FOOTER -->
+            <Border x:Name="FooterBorder" Grid.Row="2" Background="#141724" CornerRadius="0,0,12,12" BorderBrush="#202336" BorderThickness="0,1,0,0">
+                <StackPanel>
+                    <ProgressBar x:Name="WorkProgressBar" Height="3" IsIndeterminate="True" Visibility="Collapsed" Background="#1A2036" Foreground="#00D2FF" BorderThickness="0"/>
+                    <Grid Margin="16,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock x:Name="TxtStatusSummary" Text="Hazır." Foreground="White" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="TxtActionHint" Text="🛡️ Silinen Registry anahtarları otomatik yedeklenir • Dosya/klasörler kalıcı silinir." Foreground="#828AA3" FontSize="10.8" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="BtnBackToPrograms" Click="BtnBackToPrograms_Click" Visibility="Collapsed" Style="{StaticResource ToolBtnStyle}" Content="← Programlara Dön" Margin="0,0,6,0"/>
+                            <Button x:Name="BtnRescanLeftovers" Click="BtnRescanLeftovers_Click" Visibility="Collapsed" Style="{StaticResource ActionBtnStyle}" Background="#0284C7" Content="🔄 Yeniden Tara" Margin="0,0,6,0"/>
+                            <Button x:Name="BtnCleanLeftovers" Click="BtnCleanLeftovers_Click" Visibility="Collapsed" Style="{StaticResource ActionBtnStyle}" Background="#E53935" Content="🗑️ Seçilen Artıkları Temizle" Margin="0,0,8,0"/>
+                            <Button x:Name="BtnClose" Click="BtnClose_Click" Style="{StaticResource ToolBtnStyle}" Content="Kapat" Padding="15,6"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

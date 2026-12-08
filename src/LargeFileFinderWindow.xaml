@@ -113,10 +113,13 @@
 
                     <WrapPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
                         <TextBlock x:Name="LblDrive" Text="Sürücü:" Foreground="#A5B0C9" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,2"/>
-                        <ComboBox x:Name="CmbDrive" Width="210" Height="29" Margin="0,0,10,2" VerticalContentAlignment="Center" FontSize="11.5"/>
+                        <ComboBox x:Name="CmbDrive" Width="205" Height="29" Margin="0,0,10,2" VerticalContentAlignment="Center" FontSize="11.5"/>
 
                         <TextBlock x:Name="LblMinSize" Text="En Az:" Foreground="#A5B0C9" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,2"/>
-                        <ComboBox x:Name="CmbMinSize" Width="105" Height="29" Margin="0,0,10,2" VerticalContentAlignment="Center" FontSize="11.5"/>
+                        <ComboBox x:Name="CmbMinSize" Width="92" Height="29" Margin="0,0,10,2" VerticalContentAlignment="Center" FontSize="11.5"/>
+
+                        <TextBlock x:Name="LblSort" Text="Sırala:" Foreground="#A5B0C9" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,2"/>
+                        <ComboBox x:Name="CmbSort" Width="118" Height="29" Margin="0,0,10,2" VerticalContentAlignment="Center" FontSize="11.5" SelectionChanged="CmbSort_SelectionChanged"/>
 
                         <Button x:Name="BtnScan" Click="BtnScan_Click" Style="{StaticResource ActionBtnStyle}" Background="#2563EB" Content="🔍 Tara" Margin="0,0,6,2"/>
                         <Button x:Name="BtnStop" Click="BtnStop_Click" Style="{StaticResource ActionBtnStyle}" Background="#E53935" Content="⏹ Durdur" Visibility="Collapsed" Margin="0,0,6,2"/>
@@ -167,15 +170,20 @@
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border CornerRadius="7" Padding="10,8" BorderThickness="1" Background="#1B1F31" BorderBrush="#262C44">
+                                <Border CornerRadius="7" Padding="10,8" BorderThickness="1" Background="#1B1F31" BorderBrush="#262C44"
+                                        Cursor="Hand" MouseLeftButtonUp="FileCard_MouseLeftButtonUp">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
 
-                                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanDelete}"
+                                                  Click="FileCheckBox_Click" VerticalAlignment="Center" Margin="0,0,10,0"/>
+
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                                             <WrapPanel VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding FileName}" Foreground="White" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
                                                 <Border Background="#242942" CornerRadius="4" Padding="6,1" Margin="7,0,0,0" VerticalAlignment="Center">
@@ -188,18 +196,18 @@
                                             <TextBlock Text="{Binding DirectoryPath}" Foreground="#858EA6" FontSize="10.8" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding FullPath}"/>
                                         </StackPanel>
 
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,0">
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,0">
                                             <TextBlock Text="{Binding SizeFormatted}" Foreground="#00D2FF" FontWeight="Bold" FontSize="12.5" HorizontalAlignment="Right"/>
                                             <TextBlock Text="{Binding LastModifiedFormatted}" Foreground="#727B93" FontSize="10" HorizontalAlignment="Right" Margin="0,1,0,0"/>
                                         </StackPanel>
 
-                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                                             <Button Click="BtnOpenLocation_Click" Tag="{Binding}"
                                                     Style="{StaticResource ToolBtnStyle}" Content="📁"
                                                     ToolTip="{Binding OpenLocationTooltip}" Padding="8,4" Margin="0,0,5,0"/>
-                                            <Button Click="BtnRecycleFile_Click" Tag="{Binding}" IsEnabled="{Binding CanDelete}"
-                                                    Style="{StaticResource ToolBtnStyle}" Background="#173428" BorderBrush="#00897B" Foreground="#00E676"
-                                                    Content="♻️" ToolTip="{Binding RecycleTooltip}" Padding="8,4"/>
+                                            <Button Click="BtnDeleteFile_Click" Tag="{Binding}" IsEnabled="{Binding CanDelete}"
+                                                    Style="{StaticResource ToolBtnStyle}" Background="#3B151B" BorderBrush="#E53935" Foreground="#FF6B6B"
+                                                    Content="🗑️" ToolTip="{Binding DeleteTooltip}" Padding="8,4"/>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -220,7 +228,12 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBlock Grid.Column="0" x:Name="TxtStatusSummary" Text="Hazır." Foreground="#8A93AA" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
-                        <Button Grid.Column="1" x:Name="BtnClose" Click="BtnClose_Click" Style="{StaticResource ToolBtnStyle}" Content="Kapat" Padding="16,6"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="BtnSelectAll" Click="BtnSelectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Tümü" Margin="0,0,5,0"/>
+                            <Button x:Name="BtnDeselectAll" Click="BtnDeselectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Temizle" Margin="0,0,8,0"/>
+                            <Button x:Name="BtnDeleteSelected" Click="BtnDeleteSelected_Click" Style="{StaticResource ActionBtnStyle}" Background="#E53935" IsEnabled="False" Content="🗑️ Seçilenleri Sil" Margin="0,0,8,0"/>
+                            <Button x:Name="BtnClose" Click="BtnClose_Click" Style="{StaticResource ToolBtnStyle}" Content="Kapat" Padding="16,6"/>
+                        </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>

@@ -201,7 +201,6 @@ namespace LuckyStrikeCleanUp
         public int DeletedRegistryCount { get; set; }
         public int SkippedOrFailedCount { get; set; }
         public long FreedBytes { get; set; }
-        public bool UsedRecycleBin { get; set; }
         public string RegistryBackupFolder { get; set; }
         public HashSet<RemnantItem> SucceededItems { get; private set; }
 
