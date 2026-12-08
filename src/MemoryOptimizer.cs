@@ -10,6 +10,16 @@ namespace LuckyStrikeCleanUp
         public long FreedBytes { get; set; }
     }
 
+    public class MemorySnapshot
+    {
+        public long TotalBytes { get; set; }
+        public long AvailableBytes { get; set; }
+        public long UsedBytes { get; set; }
+        public long StandbyCacheBytes { get; set; }
+        public long FreeBytes { get; set; }
+        public int UsedPercent { get; set; }
+    }
+
     public static class MemoryOptimizer
     {
         private const int SystemMemoryListInformation = 0x0050;
@@ -143,6 +153,37 @@ namespace LuckyStrikeCleanUp
             }
             catch { }
             return 0L;
+        }
+
+        public static MemorySnapshot GetMemorySnapshot()
+        {
+            var snap = new MemorySnapshot();
+            try
+            {
+                var perf = new PERFORMANCE_INFORMATION();
+                perf.cb = Marshal.SizeOf(perf);
+                if (GetPerformanceInfo(out perf, perf.cb))
+                {
+                    long pageSize = perf.PageSize.ToInt64();
+                    long total = perf.PhysicalTotal.ToInt64() * pageSize;
+                    long avail = perf.PhysicalAvailable.ToInt64() * pageSize;
+                    long cache = perf.SystemCache.ToInt64() * pageSize;
+                    long used = Math.Max(0L, total - avail);
+                    long free = Math.Max(0L, avail - cache);
+                    int pct = total > 0 ? (int)Math.Round(used * 100.0 / total) : 0;
+                    if (pct < 0) pct = 0;
+                    if (pct > 100) pct = 100;
+
+                    snap.TotalBytes = total;
+                    snap.AvailableBytes = avail;
+                    snap.UsedBytes = used;
+                    snap.StandbyCacheBytes = cache;
+                    snap.FreeBytes = free;
+                    snap.UsedPercent = pct;
+                }
+            }
+            catch { }
+            return snap;
         }
 
         private static void EnablePrivilege(string privilegeName)

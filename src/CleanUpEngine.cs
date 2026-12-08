@@ -97,15 +97,33 @@ namespace LuckyStrikeCleanUp
             get { return !string.IsNullOrEmpty(WarningNote); }
         }
 
+        public bool HasInfoTooltip
+        {
+            get { return !string.IsNullOrWhiteSpace(CombinedInfoTooltip); }
+        }
+
+        public string CombinedInfoTooltip
+        {
+            get
+            {
+                string w = WarningNote;
+                string d = DetailedTooltip;
+                if (!string.IsNullOrWhiteSpace(w) && !string.IsNullOrWhiteSpace(d) && !string.Equals(w, d, StringComparison.OrdinalIgnoreCase))
+                    return d + "\n\n⚠ " + w;
+                if (!string.IsNullOrWhiteSpace(d)) return d;
+                return w ?? "";
+            }
+        }
+
         public string RecommendationBadgeText
         {
             get
             {
                 switch (Recommendation)
                 {
-                    case StepRecommendation.Recommended: return AppLang.T("✓ Önerilir", "✓ Recommended");
-                    case StepRecommendation.Caution: return AppLang.T("⚠ Dikkat", "⚠ Caution");
-                    default: return AppLang.T("◐ Tercihe Bağlı", "◐ Optional");
+                    case StepRecommendation.Recommended: return AppLang.T("Önerilen", "Recommended");
+                    case StepRecommendation.Caution: return AppLang.T("Dikkat", "Caution");
+                    default: return AppLang.T("İsteğe Bağlı", "Optional");
                 }
             }
         }
@@ -246,6 +264,8 @@ namespace LuckyStrikeCleanUp
             OnPropertyChanged("WarningNote");
             OnPropertyChanged("DetailedTooltip");
             OnPropertyChanged("HasWarningNote");
+            OnPropertyChanged("HasInfoTooltip");
+            OnPropertyChanged("CombinedInfoTooltip");
             OnPropertyChanged("RecommendationBadgeText");
             OnPropertyChanged("StatusText");
             OnPropertyChanged("AnalysisText");

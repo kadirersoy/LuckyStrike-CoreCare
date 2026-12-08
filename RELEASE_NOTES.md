@@ -1,42 +1,37 @@
-# 🛡️ CoreCare v1.5.0 — Program Kaldırıcı, Doğrudan Kalıcı Silme & Onarım İyileştirmeleri / Program Uninstaller, Direct Cleanup & Repair Enhancements
+# 🛡️ CoreCare v2.0.0 — Yeni Monokrom Kenar Çubuğu Arayüzü & Geri Yükleme Noktası Yöneticisi / Unified Sidebar UI & Restore Point Manager
 
-> **CoreCare v1.5.0**, uygulama kaldırma sonrası geride kalan klasör, kısayol, zamanlı görev, servis ve Registry izlerini derinlemesine tarayıp temizleyen **📦 Program Kaldırıcı** modülünü getirir; temizlik araçlarındaki tüm Geri Dönüşüm Kutusu adımlarını kaldırarak doğrudan kalıcı silmeye geçer ve **Büyük Dosya Bulucu** ile **Sistem Onarım Araçları** için kritik hata düzeltmeleri ve kullanıcı deneyimi iyileştirmeleri içerir.
+> **CoreCare v2.0.0**, gökkuşağı renk karmaşasını ortadan kaldıran koyu arduvaz + camgöbeği (`#00D2FF`) kenar çubuğu mimarisi, sabit 2 satırlı standart modül kartları, başlık çubuğunda net **`⏻ Güç`** menüsü ve bilgisayardaki mevcut Windows Geri Yükleme Noktalarını listeleyip tek tıkla **geri döndürebilen / silebilen** tam **Sistem Geri Yükleme Noktası Yöneticisi** ile uygulamayı tamamen baştan tasarlar.
 
 ---
 
-## 🇹🇷 Türkçe — v1.5.0 Yenilikleri
+## 🇹🇷 Türkçe — v2.0.0 Yenilikleri
 
-### ✨ Yeni Özellik
-* **📦 Program Kaldırıcı (`UninstallerWindow` & `ProgramUninstallerEngine`):**
-  * Kurulu programları (`HKLM64`, `HKLM32`, `HKCU`) boyut, sürüm, mimari/MSI bilgisi ve kurulum tarihiyle listeler; ad, boyut veya tarihe göre sıralar ve isteğe bağlı kaldırma öncesi Sistem Geri Yükleme Noktası oluşturur.
-  * Programın kendi kaldırıcısını çalıştırdıktan sonra (veya doğrudan `🔍` ile) kurulum klasörü, `AppData` / `ProgramData` / `Temp`, `Belgeler / Saved Games` (uyarılı), Masaüstü & Başlat Menüsü kısayolları, `Uninstall` / `Software` / `Run` / `MuiCache` Registry kayıtları ve programa bağlı servis / zamanlı görevleri tarar.
-  * Silinen Registry öğeleri otomatik `.reg` olarak yedeklenir; dosya ve klasörler doğrudan kalıcı silinir.
+### 🎨 Arayüz Yeniden Tasarımı
+* **📐 Tek Tip Sol Navigasyon Menüsü:**
+  * **Ana Bakım:** `Sistem Temizliği` → `Bellek Yönetimi` → `Kalıntı Tarayıcı` → `Uygulama Güncelleme` → `Program Kaldırıcı`
+  * **Sistem Araçları:** `Windows Arındırma`, `Büyük Dosya Bulucu`, `Sistem Onarım`, `Otomatik Bakım`, `Geri Yükleme Noktaları`
+* **🎯 Sadeleştirilmiş Aksiyonda Yalnızca 2 Net Buton:** `Sistem Temizliği` altında **`🔍 Ön Analiz`** ve **`▶ Bakımı Başlat`** butonları; anlaşılır **`Tümünü Seç` / `Seçimi Temizle` / `Varsayılan Seçim`** kontrolleri.
+* **🃏 Sabit 2 Satır Standart Kartlar:** Tüm modül kartları tek tip yüksekliğe sabitlendi; ek notlar başlık yanındaki **`ⓘ`** ipucuna taşındı ve sağdaki **`Önerilen` / `İsteğe Bağlı`** etiketleri sabit `92px` genişlikte hizalandı.
+* **⏻ Başlık Çubuğunda Güç Menüsü & Uygulama İçi Görünümler:** *Yeniden Başlat* ve *Kapat* araçlardan ayrılıp üst başlıkta **`⏻ Güç`** menüsüne alındı; Standby RAM, Kalıntı Tarayıcı, Winget ve Geri Yükleme Noktaları doğrudan ana pencere içine gömüldü.
 
-### ⚡ İyileştirmeler & Doğrudan Kalıcı Silme
-* **🗑️ Her Yerde Doğrudan Kalıcı Silme:** Hem **Kalıntı Temizleyici** hem **Büyük Dosya Bulucu** üzerinden Geri Dönüşüm Kutusuna taşıma kaldırıldı; onay sonrası doğrudan disk alanı açılır.
-* **📂 Büyük Dosya Bulucu Çoklu Seçim & Sıralama:** Checkbox ile çoklu seçim + toplu kalıcı silme, `En Büyük` / `En Eski` sıralaması ve silme sonrası anlık sürücü boş alan yenilemesi eklendi.
-* **📋 Sistem Onarım Araçları Geliştirmeleri:** Günlük başlığına **Panoya Kopyala (`📋`)** butonu, SFC onaramazsa **DISM `/RestoreHealth` + SFC tekrarı** ipucu ve Ağ Sıfırlama sonrası **Şimdi Yeniden Başlat** önerisi eklendi.
-
-### 🐛 Hata Düzeltmeleri
-* **OEM Konsol Karakter Düzeltmesi:** `SystemRepairWindow` içinde `DISM`, `netsh` ve `ipconfig` çıktıları sistem OEM kod sayfasıyla (`CP857` vb.) okunarak Türkçe karakter bozulması giderildi.
-* **Alt Klasör Hatasında Dosya Atlama Düzeltmesi:** `LargeFileFinderWindow` taramasında erişim engeli olan alt klasörler artık ana dizindeki okunabilir dosyaların taranmasını engellemiyor.
-* **Canlı Güncelleme Merkezi Dili:** Güncelleme Merkezi açıkken `TR / EN` dili değiştirildiğinde açık pencere anlık yeni dille yenileniyor.
+### 🛡️ Yeni Özellik: Sistem Geri Yükleme Noktası Yöneticisi
+* **Tam Yaşam Döngüsü:** Bilgisayardaki tüm mevcut Windows Geri Yükleme Noktalarını (WMI `root\default:SystemRestore` üzerinden sıra numarası, açıklama, tür ve tarihle) listeler.
+* **Oluştur / Geri Yükle / Sil:** Özel açıklamayla yeni geri yükleme noktası oluşturma, seçilen noktaya doğrudan geri yükleme (`SystemRestore.Restore`) başlatma veya eski noktaları native `srclient.dll` (`SRRemoveRestorePoint`) ile kalıcı silme desteği sunar.
 
 ---
 
 ## 🇬🇧 English — Release Highlights
 
-### ✨ New Feature
-* **📦 Program Uninstaller:** Lists installed apps (`HKLM64`/`HKLM32`/`HKCU`) with search, sorting, folder inspect, optional pre-uninstall System Restore Point, built-in uninstaller runner (including MSI `/I` → `/X` normalization and child-wrapper tracking), and targeted deep scanning for leftover folders, shortcuts, tasks, services, and Registry keys with automatic `.reg` backups.
+### 🎨 Unified Desktop UI Redesign
+* **📐 Monochrome Sidebar Navigation:** Eliminates multi-colored top buttons in favor of an obsidian-slate sidebar with a single `#00D2FF` active indicator bar (`System Cleanup`, `Memory Manager`, `Remnant Scanner`, `App Updates`, `Uninstaller` + `System Tools`).
+* **🎯 Focused Cleanup Workspace:** Clean 2-button header (`Dry-Run` & `Start Maintenance`), clear selection controls (`Select All`, `Clear Selection`, `Default Selection`), uniform 2-line module cards with `ⓘ` detail tooltips, and aligned `92px` category badges.
+* **⏻ Title-Bar Power Menu & Inline Views:** Restart and Shut Down live cleanly in the header `Power` menu, while Memory Manager (live physical/standby metrics), Remnant Scanner, Winget Updates, and Restore Points run natively inside the main shell.
 
-### ⚡ Improvements & Fixes
-* **🗑️ Direct Permanent Deletion:** Removed Recycle Bin intermediate moves across both Remnant Cleaner and Large File Finder so cleanup immediately reclaims disk space.
-* **📂 Large File Finder Batch Delete & Sorting:** Added checkboxes for multi-file deletion, `Largest First` / `Oldest First` sorting, live drive free-space refresh after deletion, and isolated directory/file enumeration error handling.
-* **🔧 System Repair Enhancements:** Fixed non-Unicode console OEM codepage decoding for `DISM` / `netsh` / `ipconfig`, added a **Copy Log (`📋`)** button, smart `DISM /RestoreHealth` tip on SFC failures, and one-click restart prompt after Network Reset.
-* **🌐 Live Update Center Localization:** Toggling `TR / EN` immediately refreshes an open Update Center window.
+### 🛡️ System Restore Point Manager
+* **Inspect, Create, Roll Back & Delete:** Queries existing Windows Restore Points via WMI, creates named checkpoints, initiates rollbacks cleanly, and deletes unneeded restore points via native `srclient.dll` (`SRRemoveRestorePoint`).
 
 ---
 
 ## 📦 İndirme Dosyaları / Release Assets
-* **`CoreCare_v1.5.0_Setup.msi`** — 64-bit Windows Kurulum Paketi (`C:\Program Files\CoreCare`)
-* **`CoreCare_v1.5.0_Portable.exe`** — Tek Dosya Taşınabilir Sürüm (Kurulum Gerektirmez)
+* **`CoreCare_v2.0.0_Setup.msi`** — 64-bit Windows Kurulum Paketi (`C:\Program Files\CoreCare`)
+* **`CoreCare_v2.0.0_Portable.exe`** — Tek Dosya Taşınabilir Sürüm (Kurulum Gerektirmez)

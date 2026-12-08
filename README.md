@@ -22,9 +22,9 @@
 
 ## 📸 Ekran Görüntüleri / Screenshots
 
-### 🚀 1. Sistem Bakımı, Ön Analiz (Dry-Run) & Standby RAM / System Maintenance & Dry-Run Analysis
-* 🇹🇷 20 temizlik modülü (seçili ve alfabetik sıralı), tek tıkla salt okunur **`🔍 Analiz Et` (Dry-Run)** alan tahmini, saf Standby RAM boşaltma, **TR / EN canlı dil geçişi**, **Otomatik Bakım (`--silent`)**, pasif GitHub güncelleme denetimi ve Winget uygulama güncelleme.
-* 🇬🇧 20 cleanup modules sorted by selection and alphabetically, one-click read-only **`🔍 Analyze` (Dry-Run)** estimator, pure Standby RAM purge, **live TR / EN toggle**, **Scheduled Maintenance (`--silent`)**, passive update checker, and Winget bulk updater.
+### 🚀 1. Sistem Temizliği, Monokrom Kenar Çubuğu & Ön Analiz / Unified Sidebar & Dry-Run Analysis
+* 🇹🇷 Gökkuşağı butonlardan arındırılmış tek tip monokrom sol menü (`Sistem Temizliği` → `Bellek Yönetimi` → `Kalıntı Tarayıcı` → `Uygulama Güncelleme` → `Program Kaldırıcı` + `Sistem Araçları`), sabit 2 satırlı standart modül kartları (`ⓘ` ipucu ve hizalı `Önerilen` / `İsteğe Bağlı` etiketleri), yalnızca **`🔍 Ön Analiz`** & **`▶ Bakımı Başlat`** butonları ve üst başlıkta **`⏻ Güç`** menüsü.
+* 🇬🇧 Cohesive obsidian-slate sidebar navigation (`System Cleanup` → `Memory Manager` → `Remnant Scanner` → `App Updates` → `Uninstaller` + `System Tools`), strictly uniform 2-line module cards with `ⓘ` tooltips and aligned `Recommended` / `Optional` badges, focused 2-button action header (`Dry-Run` & `Start Maintenance`), and a clean title-bar **`⏻ Power`** menu.
 
 <p align="center">
   <img src="docs/images/corecare_main.png" alt="CoreCare Ana Ekran / Main Window" width="95%" />
@@ -73,8 +73,8 @@ Download the latest release from the official **[GitHub Releases](https://github
 
 | Paket / Package | Dosya / File | Açıklama / Description |
 | :--- | :--- | :--- |
-| **🚀 Windows Kurulum Paketi** / Setup MSI (x64) | `CoreCare_v1.5.0_Setup.msi` | `C:\Program Files\CoreCare` dizinine kurulum, yükseltmede açık uygulamayı sıfır uyarıyla otomatik kapatma, akıllı kısayol & simge senkronizasyonu.<br>Native 64-bit MSI installation with silent automatic app shutdown on upgrade and smart shortcut & icon synchronization. |
-| **⚡ Taşınabilir Sürüm** / Portable EXE (x64) | `CoreCare_v1.5.0_Portable.exe` | Sıfır kurulum, sıfır DLL bağımlılığı — tek `.exe` dosyasıyla her Windows 10/11 PC'de doğrudan çalışır (`--silent` CLI destekli).<br>Zero-dependency standalone binary — runs directly on any Windows 10/11 PC (`--silent` CLI supported). |
+| **🚀 Windows Kurulum Paketi** / Setup MSI (x64) | `CoreCare_v2.0.0_Setup.msi` | `C:\Program Files\CoreCare` dizinine kurulum, yükseltmede açık uygulamayı sıfır uyarıyla otomatik kapatma, akıllı kısayol & simge senkronizasyonu.<br>Native 64-bit MSI installation with silent automatic app shutdown on upgrade and smart shortcut & icon synchronization. |
+| **⚡ Taşınabilir Sürüm** / Portable EXE (x64) | `CoreCare_v2.0.0_Portable.exe` | Sıfır kurulum, sıfır DLL bağımlılığı — tek `.exe` dosyasıyla her Windows 10/11 PC'de doğrudan çalışır (`--silent` CLI destekli).<br>Zero-dependency standalone binary — runs directly on any Windows 10/11 PC (`--silent` CLI supported). |
 
 > [!TIP]
 > 🇹🇷 **Yönetici Yetkisi:** Standby RAM boşaltma, Windows Update / DISM temizliği, sistem servisleri, Başlangıç Görevleri ve Kayıt Defteri işlemleri için uygulamanın **Yönetici Olarak Çalıştır** yetkisiyle açılması gerekir.  
@@ -97,9 +97,12 @@ Download the latest release from the official **[GitHub Releases](https://github
 * **🧹 Akıllı Kalıntı Temizleyici:** Tam envanter koruması, doğrudan kalıcı silme, silinen Registry anahtarları için otomatik `.reg` yedeği, **Hariç Tutulanlar** ve yerinde **Yeniden Tara**.
 * **📦 Program Kaldırıcı:** Kurulu uygulamaları kaldırma, ardından kalan klasör/dosya, kısayol, servis, zamanlı görev ve Registry artıklarını derin tarayıp otomatik `.reg` yedeğiyle temizleme.
 * **📂 Büyük Dosya Bulucu & 🔧 Sistem Onarım Araçları:** Diskteki büyük dosyaları (`100 MB`–`5 GB+`) çoklu seçim ve `En Büyük` / `En Eski` sıralamasıyla bulup doğrudan kalıcı silme (`pagefile.sys`/`WinSxS` korumalı); OEM kodlama uyumlu **`DISM`**, **`SFC /scannow`** ve **Ağ Sıfırlama** onarım merkezi (günlük kopyalama ve akıllı yönlendirme destekli).
-* **🔔 Akıllı Güncelleme Merkezi, Kart Tabanlı Günlük & Tercihler:** Sağ alt köşedeki etkileşimli sürüm göstergesi (`v1.5.0`) üzerinden temizlenmiş sürüm notlarını görme, canlı dil geçişi, sıfır uyarılı yerinde MSI yükseltme, eski kurulum önbelleğini otomatik temizleme, Ön Analiz sonrası **`🎯 Dolu`** modül filtresi ve başlıkta kalıcı **🔊/🔇 Ses Aç/Kapa** düğmesi.
+* **🛡️ Sistem Geri Yükleme Noktası Yöneticisi:** Bilgisayardaki mevcut Windows geri yükleme noktalarını listeleme, özel açıklamayla yeni nokta oluşturma, seçilen noktaya tek tıkla geri dönme veya eski noktaları silme.
+* **🔔 Akıllı Güncelleme Merkezi, Kart Tabanlı Günlük & Tercihler:** Sol menü altındaki sürüm göstergesi (`v2.0.0`) üzerinden temizlenmiş sürüm notlarını görme, canlı dil geçişi, sıfır uyarılı yerinde MSI yükseltme, eski kurulum önbelleğini otomatik temizleme, Ön Analiz sonrası **`🎯 Yalnızca Dolu Olanlar`** modül filtresi ve başlıkta kalıcı **🔊/🔇 Ses Aç/Kapa** düğmesi.
 
 ### 🇬🇧 English
+* **📐 Monochrome Sidebar & Standardized Layout:** Clean obsidian-slate navigation ordering (`System Cleanup` → `Memory Manager` → `Remnant Scanner` → `App Updates` → `Uninstaller` + `System Tools`), uniform 2-line cards, aligned `Recommended` / `Optional` badges, and a header **`⏻ Power`** menu.
+* **🛡️ System Restore Point Manager:** List existing Windows restore points, create checkpoints with custom descriptions, initiate rollbacks cleanly, or delete unwanted restore points.
 * **🌐 Live Bilingual UI (`TR / EN`):** Instant one-click switch across every window and module (persisted in `%LOCALAPPDATA%\CoreCare\settings.ini`).
 * **🔍 Dry-Run Analysis, **`🎯 Non-Empty`** Filter & 20 Cleanup Modules:** Read-only byte & file count preview before deleting anything; post-scan **`🎯 Non-Empty`** filter, sorted cleanly with active selections on top in alphabetical order.
 * **🧠 Pure Standby RAM Cleaner:** Flushes only Windows Standby cache (`MemoryPurgeStandbyList`) without trimming active working sets or writing to `pagefile.sys`.
@@ -123,9 +126,10 @@ CoreCare/
 │   ├── Localization.cs           # Canlı TR / EN Dil Motoru
 │   ├── UpdateChecker.cs          # Pasif GitHub Sürüm Denetleyici
 │   ├── ShortcutSyncService.cs    # Saf Win32 COM Kısayol & Simge Senkronizasyonu
-│   ├── MainWindow.xaml(.cs)      # Ana Sistem Bakımı & Ön Analiz Arayüzü
+│   ├── MainWindow.xaml(.cs)      # Monokrom Kenar Çubuğu & Uygulama İçi Bakım Görünümleri
 │   ├── CleanUpEngine.cs          # 20 Modüllü Temizlik & Dry-Run Analiz Motoru
 │   ├── MemoryOptimizer.cs        # Saf NT Standby RAM Boşaltma Motoru
+│   ├── SystemRestoreManager.cs   # Sistem Geri Yükleme Noktası Listeleme, Geri Dönme & Silme Motoru
 │   ├── StartupManager.cs         # Başlangıç Uygulamaları Yöneticisi (StartupApproved & Tasks)
 │   ├── DebloatEngine.cs          # Çift Yönlü Windows Arındırma & Yedekleme Motoru
 │   ├── DebloatWindow.xaml(.cs)   # Arındırma, Uygulama ve Başlangıç Yönetimi

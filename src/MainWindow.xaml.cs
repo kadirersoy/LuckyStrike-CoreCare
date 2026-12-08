@@ -124,11 +124,14 @@ namespace LuckyStrikeCleanUp
         private bool _isBusy = false;
         private bool _isForceShuttingDown = false;
         private bool _filterNonEmptyOnly = false;
+        private string _activeNav = "cleanup";
         private HwndSource _hwndSource;
         private UpdateCheckResult _availableUpdate;
         private Window _updateDialog;
         public ObservableCollection<CleanStepItem> Steps { get; set; }
         public ObservableCollection<ActivityLogEntry> ActivityLogs { get; private set; }
+        public ObservableCollection<ActivityLogEntry> WingetLogs { get; private set; }
+        public ObservableCollection<SystemRestorePointItem> RestorePoints { get; private set; }
 
         public MainWindow()
         {
@@ -145,10 +148,18 @@ namespace LuckyStrikeCleanUp
             ActivityLogs = new ObservableCollection<ActivityLogEntry>();
             ActivityLogList.ItemsSource = ActivityLogs;
 
+            WingetLogs = new ObservableCollection<ActivityLogEntry>();
+            WingetLogList.ItemsSource = WingetLogs;
+
+            RestorePoints = new ObservableCollection<SystemRestorePointItem>();
+            RestorePointsListBox.ItemsSource = RestorePoints;
+
             AppLang.LanguageChanged += OnLanguageChanged;
 
             WireEngineCallbacks();
             ApplyLocalization();
+            SetActiveNav("cleanup");
+            RefreshRamSnapshot();
 
             if (loadedSavedPrefs)
             {
@@ -164,6 +175,10 @@ namespace LuckyStrikeCleanUp
                     "CoreCare ready — {0} cleanup modules loaded ({1} recommended selected). Ready to clean or analyze."),
                     Steps.Count, Steps.Count(s => s.IsDefaultSelected)));
             }
+
+            WingetLogs.Add(ActivityLogEntry.Create("INFO", AppLang.T(
+                "Kurulu uygulamaları güncellemek için 'Güncellemeleri Başlat' butonuna tıklayın.",
+                "Click 'Start Updates' to check and upgrade installed apps via Winget.")));
 
             CheckForUpdatesSilentlyAsync();
         }
@@ -275,80 +290,127 @@ namespace LuckyStrikeCleanUp
             BtnLangToggle.ToolTip = AppLang.T("Dili değiştir (TR / EN)", "Switch language (TR / EN)");
             ApplySoundButtonVisual();
 
-            TxtSectionTitle.Text = AppLang.T("Sistem Bakımı", "System Maintenance");
-            TxtLargeFilesLabel.Text = AppLang.T("Büyük Dosyalar", "Large Files");
-            BtnLargeFiles.ToolTip = AppLang.T(
-                "Diskteki en büyük dosya ve klasörleri analiz edip yönetin",
-                "Analyze and manage the largest files across your drives");
-            TxtSystemRepairLabel.Text = AppLang.T("Sistem Onarım", "System Repair");
-            BtnSystemRepair.ToolTip = AppLang.T(
-                "SFC, DISM ve ağ sıfırlama onarım araçlarını açar",
-                "Open SFC, DISM, and Network Repair tools");
-            TxtScheduleLabel.Text = AppLang.T("Otomatik Bakım", "Auto Maintenance");
-            BtnSchedule.ToolTip = AppLang.T(
-                "Windows Görev Zamanlayıcı ile periyodik sessiz bakım ayarlayın",
-                "Configure periodic silent maintenance with Windows Task Scheduler");
-
-            TxtRestorePointLabel.Text = AppLang.T("Geri Yükleme", "Restore Point");
-            BtnRestorePoint.ToolTip = AppLang.T(
-                "Windows Sistem Geri Yükleme Noktası oluşturur",
-                "Create a Windows System Restore Point");
-
-            BtnRestartPC.Content = AppLang.T("🔄 Yeniden Başlat", "🔄 Restart PC");
-            BtnRestartPC.ToolTip = AppLang.T("Bilgisayarı yeniden başlat", "Restart computer");
-            BtnShutdownPC.Content = AppLang.T("⚡ Kapat", "⚡ Shut Down");
-            BtnShutdownPC.ToolTip = AppLang.T("Bilgisayarı kapat", "Shut down computer");
+            // Title bar power menu
+            TxtPowerLabel.Text = AppLang.T("Güç", "Power");
+            BtnPowerMenu.ToolTip = AppLang.T("Yeniden başlat / Kapat", "Restart / Shut Down");
+            TxtPowerMenuHeader.Text = AppLang.T("BİLGİSAYAR GÜCÜ", "POWER OPTIONS");
+            BtnRestartPC.Content = AppLang.T("🔄 Bilgisayarı Yeniden Başlat", "🔄 Restart Computer");
+            BtnShutdownPC.Content = AppLang.T("⚡ Bilgisayarı Kapat", "⚡ Shut Down Computer");
             BtnRelaunchAdmin.Content = AppLang.T("Yönetici Başlat", "Run as Admin");
+            BtnRestoreRelaunchAdmin.Content = AppLang.T("Yönetici Başlat", "Run as Admin");
 
-            TxtStartCleanup.Text = AppLang.T("Temizliği Başlat", "Start Cleanup");
-            BtnStartCleanup.ToolTip = AppLang.T("Seçili temizlik modüllerini çalıştırır", "Run selected cleanup modules");
-            TxtStopCleanup.Text = AppLang.T("Durdur", "Stop");
-            BtnStopCleanup.ToolTip = AppLang.T("Devam eden işlemi durdurur", "Stop the current operation");
-            TxtAnalyze.Text = AppLang.T("Analiz Et", "Analyze");
+            // Sidebar groups & items
+            TxtNavGroupPrimary.Text = AppLang.T("ANA BAKIM", "MAINTENANCE");
+            TxtNavCleanup.Text = AppLang.T("Sistem Temizliği", "System Cleanup");
+            TxtNavRam.Text = AppLang.T("Bellek Yönetimi", "Memory Manager");
+            TxtNavRemnants.Text = AppLang.T("Kalıntı Tarayıcı", "Remnant Scanner");
+            TxtNavWinget.Text = AppLang.T("Uygulama Güncelleme", "App Updates");
+            TxtNavUninstaller.Text = AppLang.T("Program Kaldırıcı", "Uninstaller");
+
+            TxtNavGroupTools.Text = AppLang.T("SİSTEM ARAÇLARI", "SYSTEM TOOLS");
+            TxtNavDebloat.Text = AppLang.T("Windows Arındırma", "Windows Debloat");
+            TxtNavLargeFiles.Text = AppLang.T("Büyük Dosya Bulucu", "Large File Finder");
+            TxtNavSystemRepair.Text = AppLang.T("Sistem Onarım", "System Repair");
+            TxtNavSchedule.Text = AppLang.T("Otomatik Bakım", "Auto Maintenance");
+            TxtNavRestorePoints.Text = AppLang.T("Geri Yükleme Noktaları", "Restore Points");
+
+            // View 1: Cleanup
+            TxtSectionTitle.Text = AppLang.T("Sistem Temizliği", "System Cleanup");
+            TxtCleanupSubtitle.Text = AppLang.T(
+                "Temizlik öncesi Ön Analiz çalıştırabilir veya doğrudan bakımı başlatabilirsiniz.",
+                "Run a read-only Dry-Run preview before deleting or start maintenance directly.");
+            TxtAnalyze.Text = AppLang.T("Ön Analiz", "Dry-Run");
             BtnAnalyze.ToolTip = AppLang.T(
                 "Dosyaları silmeden önce tahmini kazanılacak alanı analiz eder (Salt Okunur)",
                 "Scan estimated reclaimable space without deleting files (Read-Only)");
-            TxtPurgeRam.Text = AppLang.T("RAM Boşalt", "Purge RAM");
-            BtnPurgeRam.ToolTip = AppLang.T(
-                "Yalnızca Windows Standby (önbelleğe alınmış) RAM belleğini tek tıkla boşaltır",
-                "Flush only Windows Standby cached RAM with one click");
-            TxtWindowsDebloat.Text = AppLang.T("Windows Arındır", "Debloat & Startup");
-            BtnWindowsDebloat.ToolTip = AppLang.T(
-                "Windows Arındırma: Telemetri, Bing, Copilot, Başlangıç uygulamaları ve gereksiz özellikleri yönetin",
-                "Windows Debloat: Manage Telemetry, Bing, Copilot, Startup items, and preinstalled apps");
-            TxtRemnantCleaner.Text = AppLang.T("Kalıntı Temizleyici", "Remnant Cleaner");
-            BtnRemnantCleaner.ToolTip = AppLang.T(
-                "Kaldırılmış program ve oyunların klasör, cache ve Registry kalıntılarını tarar",
-                "Scan folders, caches, and Registry remnants left behind by uninstalled apps/games");
-            TxtUninstaller.Text = AppLang.T("Program Kaldır", "Uninstaller");
-            BtnUninstaller.ToolTip = AppLang.T(
-                "Kurulu programları kaldırır ve geride kalan dosya, kısayol, servis ve Registry artıklarını tarar",
-                "Uninstall programs and deep-scan leftover files, shortcuts, services, and Registry entries");
-            TxtWinget.Text = AppLang.T("Programları Güncelle", "Update Apps");
-            BtnWinget.ToolTip = AppLang.T(
-                "Kurulu programları Microsoft Winget ile günceller",
-                "Upgrade installed software using Microsoft Winget");
+            TxtStartCleanup.Text = AppLang.T("Bakımı Başlat", "Start Maintenance");
+            BtnStartCleanup.ToolTip = AppLang.T("Seçili temizlik modüllerini çalıştırır", "Run selected cleanup modules");
+            TxtStopCleanup.Text = AppLang.T("Durdur", "Stop");
+            BtnStopCleanup.ToolTip = AppLang.T("Devam eden işlemi durdurur", "Stop the current operation");
 
             TxtModulesHeader.Text = AppLang.T("Temizlik Modülleri", "Cleanup Modules");
-            BtnSelectAll.Content = AppLang.T("Tümü", "All");
-            BtnDeselectAll.Content = AppLang.T("Kaldır", "None");
-            BtnSelectDefault.Content = AppLang.T("Varsayılan", "Defaults");
+            BtnSelectAll.Content = AppLang.T("Tümünü Seç", "Select All");
+            BtnDeselectAll.Content = AppLang.T("Seçimi Temizle", "Clear Selection");
+            BtnSelectDefault.Content = AppLang.T("Varsayılan Seçim", "Default Selection");
             BtnSelectDefault.ToolTip = AppLang.T("Önerilen varsayılan seçimleri geri yükler", "Restore recommended default selections");
             ApplyFilterButtonVisual();
 
-            TxtProgressHeader.Text = AppLang.T("İlerleme", "Progress");
+            TxtProgressHeader.Text = AppLang.T("Durum & İlerleme", "Status & Progress");
             TxtConsoleHeader.Text = AppLang.T("İşlem Günlüğü", "Activity Log");
-            BtnOpenLog.Content = AppLang.T("📁 Log", "📁 Logs");
+            BtnOpenLog.Content = AppLang.T("📁 Loglar", "📁 Logs");
             BtnCopyLogs.ToolTip = AppLang.T("Günlüğü kopyala", "Copy activity log");
             BtnClearConsole.ToolTip = AppLang.T("Günlüğü temizle", "Clear activity log");
 
+            // View 2: Memory Manager
+            TxtRamViewTitle.Text = AppLang.T("Bellek Yönetimi (Standby RAM)", "Memory Manager (Standby RAM)");
+            TxtRamViewDesc.Text = AppLang.T(
+                "Çalışan uygulamalara ve pagefile.sys dosyasına dokunmadan yalnızca beklemedeki Standby RAM listesini boşaltır.",
+                "Flushes only cached Standby RAM without touching active working sets or pagefile.sys.");
+            BtnRefreshRam.Content = AppLang.T("🔄 Yenile", "🔄 Refresh");
+            TxtPurgeRam.Text = AppLang.T("Standby RAM'i Boşalt", "Purge Standby RAM");
+            TxtRamCard1Label.Text = AppLang.T("Aktif Kullanılan Bellek", "Active Used Memory");
+            TxtRamCard1Sub.Text = AppLang.T("Çalışan uygulamalar kesilmez", "Running apps are untouched");
+            TxtRamCard2Label.Text = AppLang.T("Beklemedeki (Standby) Önbellek", "Cached Standby Memory");
+            TxtRamCard2Sub.Text = AppLang.T("Tek tıkla serbest bırakılabilir", "Reclaimable with one click");
+            TxtRamCard3Label.Text = AppLang.T("Kullanılabilir Fiziksel RAM", "Free Physical RAM");
+            TxtRamCard3Sub.Text = AppLang.T("Windows bellek havuzu", "Windows physical pool");
+            TxtRamBarLabel.Text = AppLang.T("Fiziksel Bellek Kullanımı", "Physical Memory Usage");
+            TxtRamSafetyNote.Text = AppLang.T(
+                "🛡️ ISLC Uyumlu NT Çekirdek Çağrısı: Yalnızca MemoryPurgeStandbyList komutu çalıştırılır; Working Set küçültülmez.",
+                "🛡️ ISLC-Compatible NT Kernel Call: Runs only MemoryPurgeStandbyList; active working sets are never trimmed.");
+
+            // View 3: Remnant Scanner
+            TxtRemnantsViewTitle.Text = AppLang.T("Kalıntı Tarayıcı", "Remnant Scanner");
+            TxtRemnantsViewDesc.Text = AppLang.T(
+                "Kaldırılmış oyun ve programların geride bıraktığı klasör, önbellek ve Registry artıkları tam sistem envanteriyle doğrulanır.",
+                "Scans folders, caches, and Registry leftovers from uninstalled software against a full active system inventory.");
+            BtnOpenIgnoreList.Content = AppLang.T("🚫 Hariç Tutulanlar", "🚫 Ignore List");
+            TxtRemnantCleaner.Text = AppLang.T("Kalıntı Taraması Başlat", "Start Remnant Scan");
+            TxtStopRemnantScan.Text = AppLang.T("Durdur", "Stop");
+            TxtRemnantInfoTitle.Text = AppLang.T("Envanter Korumalı Derin Tarama & Doğrudan Kalıcı Silme", "Inventory-Protected Deep Scan & Direct Cleanup");
+            TxtRemnantInfoBody.Text = AppLang.T(
+                "Tarama salt okunur çalışır. Steam/Epic kütüphaneleri, kurulu uygulamalar, taşınabilir klasörler ve kısayollar koruma altına alınır; onayladığınız Registry anahtarları otomatik .reg olarak yedeklenip klasörler doğrudan kalıcı silinir.",
+                "Scanning is strictly read-only. Active apps, Steam/Epic libraries, portable folders, and shortcuts stay protected; approved Registry keys are backed up to .reg and folders are permanently deleted.");
+
+            // View 4: Winget
+            TxtWingetViewTitle.Text = AppLang.T("Uygulama Güncelleme (Winget)", "App Updates (Winget)");
+            TxtWingetViewDesc.Text = AppLang.T(
+                "Kurulu yazılımları Microsoft Winget üzerinden sessizce denetler ve animasyon gürültüsü olmadan günceller.",
+                "Checks and upgrades installed applications silently via Microsoft Winget without spinner clutter.");
+            TxtWinget.Text = AppLang.T("Güncellemeleri Başlat", "Start Updates");
+            TxtStopWinget.Text = AppLang.T("Durdur", "Stop");
+            BtnCopyWingetLog.ToolTip = AppLang.T("Günlüğü kopyala", "Copy log");
+            BtnClearWingetLog.ToolTip = AppLang.T("Günlüğü temizle", "Clear log");
+
+            // View 5: Restore Points
+            TxtRestoreViewTitle.Text = AppLang.T("Sistem Geri Yükleme Noktaları", "System Restore Points");
+            TxtRestoreViewDesc.Text = AppLang.T(
+                "Bilgisayarınızdaki mevcut Windows geri yükleme noktalarını görüntüleyin, yenisini oluşturun, geri dönün veya silin.",
+                "Inspect existing Windows restore points, create new ones, roll back, or delete old restore points.");
+            BtnRefreshRestorePoints.Content = AppLang.T("🔄 Yenile", "🔄 Refresh");
+            BtnCreateRestorePoint.Content = AppLang.T("➕ Yeni Nokta Oluştur", "➕ Create Restore Point");
+            TxtRestoreDescPlaceholder.Text = AppLang.T(
+                "Yeni geri yükleme noktası açıklaması (ör. Sürücü güncellemesi öncesi) — boşsa otomatik ad verilir...",
+                "Description for new restore point (e.g. Before driver update) — optional...");
+            TxtRestoreAdminNotice.Text = AppLang.T(
+                "⚠ Geri yükleme noktalarını listelemek, oluşturmak, geri yüklemek veya silmek için Yönetici yetkisi gerekir.",
+                "⚠ Administrator privileges are required to list, create, apply, or delete restore points.");
+            TxtRestoreEmptyState.Text = AppLang.T(
+                "Kayıtlı Sistem Geri Yükleme Noktası bulunamadı.",
+                "No System Restore Points were found.");
+
+            TxtFooterBrand.Text = string.Format("CoreCare v{0}  •  Powered by LuckyStrike", UpdateChecker.GetCurrentVersionString());
+
             if (!_isBusy)
             {
-                TxtCurrentStep.Text = AppLang.T("Başlatılmaya hazır.", "Ready to start.");
+                TxtCurrentStep.Text = AppLang.T("Sistem bakımı için hazır.", "Ready for system maintenance.");
                 TxtStatusSummary.Text = AppLang.T("Hazır.", "Ready.");
             }
 
             CheckAdminPrivileges();
+            RefreshRamSnapshot();
+            if (RestorePoints != null && RestorePoints.Count > 0)
+                RestorePointsListBox.Items.Refresh();
 
             if (Steps != null)
             {
@@ -367,7 +429,8 @@ namespace LuckyStrikeCleanUp
                 string currentVer = UpdateChecker.GetCurrentVersionString();
                 if (_availableUpdate != null && _availableUpdate.Success && _availableUpdate.HasUpdate)
                 {
-                    TxtVersionPill.Text = "v" + currentVer;
+                    TxtVersionPill.Text = string.Format("v{0} • {1}", currentVer, AppLang.T("Güncelleme", "Update"));
+                    if (VersionDot != null) VersionDot.Fill = new SolidColorBrush(Color.FromRgb(248, 113, 113));
                     TxtVersionPill.Foreground = new SolidColorBrush(Color.FromRgb(248, 113, 113));
                     TxtVersionPill.FontWeight = FontWeights.Bold;
                     BtnVersionUpdate.ToolTip = string.Format(
@@ -377,7 +440,8 @@ namespace LuckyStrikeCleanUp
                 }
                 else if (_availableUpdate != null && _availableUpdate.Success)
                 {
-                    TxtVersionPill.Text = "v" + currentVer;
+                    TxtVersionPill.Text = string.Format("v{0} • {1}", currentVer, AppLang.T("Güncel", "Up to date"));
+                    if (VersionDot != null) VersionDot.Fill = new SolidColorBrush(Color.FromRgb(52, 211, 153));
                     TxtVersionPill.Foreground = new SolidColorBrush(Color.FromRgb(52, 211, 153));
                     TxtVersionPill.FontWeight = FontWeights.SemiBold;
                     BtnVersionUpdate.ToolTip = AppLang.T(
@@ -387,6 +451,7 @@ namespace LuckyStrikeCleanUp
                 else
                 {
                     TxtVersionPill.Text = "v" + currentVer;
+                    if (VersionDot != null) VersionDot.Fill = new SolidColorBrush(Color.FromRgb(148, 163, 184));
                     TxtVersionPill.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
                     TxtVersionPill.FontWeight = FontWeights.Normal;
                     BtnVersionUpdate.ToolTip = AppLang.T(
@@ -847,7 +912,7 @@ namespace LuckyStrikeCleanUp
         private void ApplyFilterButtonVisual()
         {
             if (BtnFilterNonEmpty == null) return;
-            BtnFilterNonEmpty.Content = AppLang.T("🎯 Dolu", "🎯 Non-Empty");
+            BtnFilterNonEmpty.Content = AppLang.T("🎯 Yalnızca Dolu Olanlar", "🎯 Non-Empty Only");
             BtnFilterNonEmpty.ToolTip = AppLang.T(
                 "Ön analiz sonucuna göre yalnızca silinebilir verisi olan modülleri göster / tümünü göster",
                 "Toggle showing only modules with reclaimable data from Dry-Run analysis");
@@ -863,6 +928,76 @@ namespace LuckyStrikeCleanUp
                 BtnFilterNonEmpty.ClearValue(Button.BorderBrushProperty);
                 BtnFilterNonEmpty.ClearValue(Button.ForegroundProperty);
             }
+        }
+
+        public void SwitchNav(string navKey)
+        {
+            SetActiveNav(navKey);
+        }
+
+        private void SetActiveNav(string navKey)
+        {
+            if (string.IsNullOrEmpty(navKey)) navKey = "cleanup";
+            _activeNav = navKey;
+
+            ViewCleanup.Visibility = navKey == "cleanup" ? Visibility.Visible : Visibility.Collapsed;
+            ViewRam.Visibility = navKey == "ram" ? Visibility.Visible : Visibility.Collapsed;
+            ViewRemnants.Visibility = navKey == "remnants" ? Visibility.Visible : Visibility.Collapsed;
+            ViewWinget.Visibility = navKey == "winget" ? Visibility.Visible : Visibility.Collapsed;
+            ViewRestorePoints.Visibility = navKey == "restorepoints" ? Visibility.Visible : Visibility.Collapsed;
+
+            NavBarCleanup.Visibility = navKey == "cleanup" ? Visibility.Visible : Visibility.Collapsed;
+            NavBarRam.Visibility = navKey == "ram" ? Visibility.Visible : Visibility.Collapsed;
+            NavBarRemnants.Visibility = navKey == "remnants" ? Visibility.Visible : Visibility.Collapsed;
+            NavBarWinget.Visibility = navKey == "winget" ? Visibility.Visible : Visibility.Collapsed;
+            NavBarRestorePoints.Visibility = navKey == "restorepoints" ? Visibility.Visible : Visibility.Collapsed;
+
+            var activeBg = new SolidColorBrush(Color.FromRgb(23, 33, 53));
+            Button[] inlineNavs = new Button[] { NavCleanup, NavRam, NavRemnants, NavWinget, NavRestorePoints };
+            foreach (var b in inlineNavs)
+            {
+                if (b == null) continue;
+                bool isSel = string.Equals(b.Tag as string, navKey, StringComparison.OrdinalIgnoreCase);
+                b.Background = isSel ? activeBg : Brushes.Transparent;
+                b.Foreground = isSel ? Brushes.White : new SolidColorBrush(Color.FromRgb(148, 163, 184));
+                b.FontWeight = isSel ? FontWeights.SemiBold : FontWeights.Medium;
+            }
+
+            if (navKey == "ram")
+                RefreshRamSnapshot();
+            else if (navKey == "restorepoints")
+            {
+                var _ignored = RefreshRestorePointsAsync();
+            }
+        }
+
+        private void Nav_Click(object sender, RoutedEventArgs e)
+        {
+            var btn = sender as Button;
+            if (btn == null) return;
+            string key = btn.Tag as string;
+            if (string.IsNullOrEmpty(key)) return;
+
+            if (key == "cleanup" || key == "ram" || key == "remnants" || key == "winget" || key == "restorepoints")
+            {
+                if (_isBusy) return;
+                SetActiveNav(key);
+            }
+            else if (key == "uninstaller")
+                BtnUninstaller_Click(sender, e);
+            else if (key == "debloat")
+                BtnWindowsDebloat_Click(sender, e);
+            else if (key == "largefiles")
+                BtnLargeFiles_Click(sender, e);
+            else if (key == "repair")
+                BtnSystemRepair_Click(sender, e);
+            else if (key == "schedule")
+                BtnSchedule_Click(sender, e);
+        }
+
+        private void BtnPowerMenu_Click(object sender, RoutedEventArgs e)
+        {
+            PowerMenuPopup.IsOpen = !PowerMenuPopup.IsOpen;
         }
 
         private void BtnFilterNonEmpty_Click(object sender, RoutedEventArgs e)
@@ -1167,16 +1302,26 @@ namespace LuckyStrikeCleanUp
 
         private void SetToolsEnabled(bool enabled)
         {
+            NavCleanup.IsEnabled = enabled;
+            NavRam.IsEnabled = enabled;
+            NavRemnants.IsEnabled = enabled;
+            NavWinget.IsEnabled = enabled;
+            NavUninstaller.IsEnabled = enabled;
+            NavDebloat.IsEnabled = enabled;
+            NavLargeFiles.IsEnabled = enabled;
+            NavSystemRepair.IsEnabled = enabled;
+            NavSchedule.IsEnabled = enabled;
+            NavRestorePoints.IsEnabled = enabled;
+
             BtnAnalyze.IsEnabled = enabled;
+            BtnStartCleanup.IsEnabled = enabled;
+            BtnRefreshRam.IsEnabled = enabled;
             BtnPurgeRam.IsEnabled = enabled;
-            BtnWindowsDebloat.IsEnabled = enabled;
+            BtnOpenIgnoreList.IsEnabled = enabled;
             BtnRemnantCleaner.IsEnabled = enabled;
-            BtnUninstaller.IsEnabled = enabled;
             BtnWinget.IsEnabled = enabled;
-            BtnLargeFiles.IsEnabled = enabled;
-            BtnSystemRepair.IsEnabled = enabled;
-            BtnRestorePoint.IsEnabled = enabled;
-            BtnSchedule.IsEnabled = enabled;
+            BtnRefreshRestorePoints.IsEnabled = enabled;
+            BtnCreateRestorePoint.IsEnabled = enabled;
         }
 
         private void BtnUninstaller_Click(object sender, RoutedEventArgs e)
@@ -1272,20 +1417,42 @@ namespace LuckyStrikeCleanUp
             }
         }
 
+        private void RefreshRamSnapshot()
+        {
+            var snap = MemoryOptimizer.GetMemorySnapshot();
+            if (TxtRamActiveValue == null) return;
+            TxtRamActiveValue.Text = CleanUpEngine.FormatBytes(snap.UsedBytes);
+            TxtRamStandbyValue.Text = CleanUpEngine.FormatBytes(snap.StandbyCacheBytes);
+            TxtRamFreeValue.Text = CleanUpEngine.FormatBytes(snap.FreeBytes);
+            RamUsageBar.Value = snap.UsedPercent;
+            TxtRamTotalSummary.Text = string.Format("{0} / {1} (%{2})",
+                CleanUpEngine.FormatBytes(snap.UsedBytes),
+                CleanUpEngine.FormatBytes(snap.TotalBytes),
+                snap.UsedPercent);
+        }
+
+        private void BtnRefreshRam_Click(object sender, RoutedEventArgs e)
+        {
+            RefreshRamSnapshot();
+            TxtRamLastResult.Text = AppLang.T("Bellek değerleri güncellendi.", "Memory metrics refreshed.");
+        }
+
         private async void BtnPurgeRam_Click(object sender, RoutedEventArgs e)
         {
             if (_isBusy) return;
             _isBusy = true;
-            BtnStartCleanup.IsEnabled = false;
             SetToolsEnabled(false);
             TxtStatusSummary.Text = AppLang.T("RAM Standby önbelleği boşaltılıyor...", "Purging Standby RAM cache...");
+            TxtRamLastResult.Text = AppLang.T("Standby önbellek listesi temizleniyor...", "Flushing Standby RAM list...");
 
             try
             {
                 var res = await _engine.PurgeStandbyMemoryAsync();
+                RefreshRamSnapshot();
                 if (res.Success)
                 {
                     TxtStatusSummary.Text = AppLang.T("Standby RAM temizlendi.", "Standby RAM cleared.");
+                    TxtRamLastResult.Text = res.Message;
                     TxtFreedDisk.Text = res.FreedBytes > 0
                         ? string.Format(AppLang.T("RAM: {0} boşaltıldı", "RAM: {0} purged"), CleanUpEngine.FormatBytes(res.FreedBytes))
                         : AppLang.T("RAM: Standby temizlendi", "RAM: Standby cleared");
@@ -1295,6 +1462,7 @@ namespace LuckyStrikeCleanUp
                 else
                 {
                     TxtStatusSummary.Text = res.Message;
+                    TxtRamLastResult.Text = res.Message;
                     AppDialog.ShowWarning(this, AppLang.T("RAM Boşaltılamadı", "RAM Purge Failed"), res.Message);
                 }
             }
@@ -1306,7 +1474,6 @@ namespace LuckyStrikeCleanUp
             finally
             {
                 _isBusy = false;
-                BtnStartCleanup.IsEnabled = true;
                 SetToolsEnabled(true);
             }
         }
@@ -1382,10 +1549,27 @@ namespace LuckyStrikeCleanUp
             }
         }
 
+        private void BtnOpenIgnoreList_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var win = new RemnantIgnoreListWindow();
+                win.Owner = this;
+                win.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                AppDialog.ShowError(this, AppLang.T("Pencere Hatası", "Window Error"), ex.Message);
+            }
+        }
+
         private async void BtnRemnantCleaner_Click(object sender, RoutedEventArgs e)
         {
             if (_isBusy) return;
             _isBusy = true;
+            BtnRemnantCleaner.Visibility = Visibility.Collapsed;
+            BtnStopRemnantScan.Visibility = Visibility.Visible;
+            RemnantProgressBar.Visibility = Visibility.Visible;
             BtnStartCleanup.Visibility = Visibility.Collapsed;
             BtnStopCleanup.Visibility = Visibility.Visible;
             SetToolsEnabled(false);
@@ -1393,7 +1577,9 @@ namespace LuckyStrikeCleanUp
 
             MainProgressBar.IsIndeterminate = true;
             TxtProgressPercent.Text = "...";
-            TxtCurrentStep.Text = AppLang.T("Kalıntı taraması başlatılıyor (salt okunur)...", "Starting remnant scan (read-only)...");
+            string startMsg = AppLang.T("Kalıntı taraması başlatılıyor (salt okunur)...", "Starting remnant scan (read-only)...");
+            TxtCurrentStep.Text = startMsg;
+            TxtRemnantScanStatus.Text = startMsg;
             TxtStatusSummary.Text = AppLang.T("Sistem envanteri ve kalıntılar taranıyor...", "Scanning system inventory and remnants...");
 
             _cts = new CancellationTokenSource();
@@ -1406,6 +1592,7 @@ namespace LuckyStrikeCleanUp
                     Dispatcher.BeginInvoke(new Action(delegate
                     {
                         TxtCurrentStep.Text = status;
+                        TxtRemnantScanStatus.Text = status;
                         TxtStatusSummary.Text = status;
                     }));
                 }, _cts.Token);
@@ -1413,14 +1600,20 @@ namespace LuckyStrikeCleanUp
                 MainProgressBar.IsIndeterminate = false;
                 MainProgressBar.Value = 100;
                 TxtProgressPercent.Text = "100%";
-                TxtCurrentStep.Text = string.Format(
+                string foundSummary = string.Format(
                     AppLang.T("Tarama tamamlandı: {0} olası kalıntı ({1}).", "Scan complete: {0} potential remnants ({1})."),
                     scanResult.Items.Count, CleanUpEngine.FormatBytes(scanResult.TotalSizeBytes));
+                TxtCurrentStep.Text = foundSummary;
+                TxtRemnantScanStatus.Text = foundSummary;
                 TxtStatusSummary.Text = AppLang.T("Kalıntı önizleme penceresi açık...", "Remnant review window is open...");
 
                 _isBusy = false;
+                BtnRemnantCleaner.Visibility = Visibility.Visible;
+                BtnStopRemnantScan.Visibility = Visibility.Collapsed;
+                RemnantProgressBar.Visibility = Visibility.Collapsed;
                 BtnStartCleanup.Visibility = Visibility.Visible;
                 BtnStopCleanup.Visibility = Visibility.Collapsed;
+
                 var reviewWindow = new RemnantReviewWindow(scanner, scanResult);
                 reviewWindow.Owner = this;
                 bool? cleaned = reviewWindow.ShowDialog();
@@ -1433,13 +1626,16 @@ namespace LuckyStrikeCleanUp
                         TxtFreedDisk.Text = string.Format(AppLang.T("Kazanılan: {0}", "Freed: {0}"), CleanUpEngine.FormatBytes(cr.FreedBytes));
                         FreedDiskBadge.Visibility = Visibility.Visible;
                     }
-                    TxtStatusSummary.Text = string.Format(
+                    string doneText = string.Format(
                         AppLang.T("Kalıntı temizliği tamamlandı: {0} klasör, {1} Registry silindi.",
                                   "Remnant cleanup complete: {0} folders, {1} Registry keys removed."),
                         cr.DeletedFolderCount, cr.DeletedRegistryCount);
+                    TxtRemnantLastResult.Text = doneText;
+                    TxtStatusSummary.Text = doneText;
                 }
                 else
                 {
+                    TxtRemnantLastResult.Text = foundSummary;
                     TxtStatusSummary.Text = string.Format(
                         AppLang.T("Kalıntı taraması tamamlandı ({0} öğe).", "Remnant scan complete ({0} items)."),
                         scanResult.Items.Count);
@@ -1449,6 +1645,7 @@ namespace LuckyStrikeCleanUp
             {
                 AddActivityLog("WARN", AppLang.T("Kalıntı taraması kullanıcı tarafından durduruldu.", "Remnant scan cancelled by user."));
                 TxtCurrentStep.Text = AppLang.T("Kalıntı taraması durduruldu.", "Remnant scan stopped.");
+                TxtRemnantScanStatus.Text = AppLang.T("Kalıntı taraması durduruldu.", "Remnant scan stopped.");
                 TxtStatusSummary.Text = AppLang.T("Kalıntı taraması durduruldu.", "Remnant scan stopped.");
                 AppSound.Play(AppSoundKind.Warning);
             }
@@ -1465,7 +1662,9 @@ namespace LuckyStrikeCleanUp
             {
                 _isBusy = false;
                 MainProgressBar.IsIndeterminate = false;
-                BtnStartCleanup.IsEnabled = true;
+                RemnantProgressBar.Visibility = Visibility.Collapsed;
+                BtnRemnantCleaner.Visibility = Visibility.Visible;
+                BtnStopRemnantScan.Visibility = Visibility.Collapsed;
                 BtnStartCleanup.Visibility = Visibility.Visible;
                 BtnStopCleanup.Visibility = Visibility.Collapsed;
                 SetToolsEnabled(true);
@@ -1488,38 +1687,212 @@ namespace LuckyStrikeCleanUp
             }
         }
 
-        private async void BtnRestorePoint_Click(object sender, RoutedEventArgs e)
+        private bool EnsureRestoreAdmin()
         {
+            bool isAdmin = CleanUpEngine.IsAdministrator();
+            RestoreAdminNotice.Visibility = isAdmin ? Visibility.Collapsed : Visibility.Visible;
+            return isAdmin;
+        }
+
+        public async Task RefreshRestorePointsAsync()
+        {
+            RestoreProgressBar.Visibility = Visibility.Visible;
+            TxtRestoreEmptyState.Visibility = Visibility.Collapsed;
+            EnsureRestoreAdmin();
+
+            try
+            {
+                var res = await SystemRestoreManager.LoadRestorePointsAsync();
+                RestorePoints.Clear();
+                if (res.RequiresAdmin)
+                {
+                    RestoreAdminNotice.Visibility = Visibility.Visible;
+                    TxtRestoreEmptyState.Text = res.ErrorMessage;
+                    TxtRestoreEmptyState.Visibility = Visibility.Visible;
+                    return;
+                }
+
+                RestoreAdminNotice.Visibility = Visibility.Collapsed;
+                if (res.Points != null)
+                {
+                    foreach (var p in res.Points)
+                        RestorePoints.Add(p);
+                }
+
+                TxtRestoreEmptyState.Visibility = RestorePoints.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (!res.Success && !string.IsNullOrWhiteSpace(res.ErrorMessage))
+                    TxtStatusSummary.Text = res.ErrorMessage;
+                else
+                    TxtStatusSummary.Text = string.Format(AppLang.T("{0} sistem geri yükleme noktası listelendi.", "{0} system restore points loaded."), RestorePoints.Count);
+            }
+            finally
+            {
+                RestoreProgressBar.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private void TxtRestorePointDesc_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            TxtRestoreDescPlaceholder.Visibility = string.IsNullOrEmpty(TxtRestorePointDesc.Text)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
+        private async void BtnRefreshRestorePoints_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            await RefreshRestorePointsAsync();
+        }
+
+        private async void BtnCreateRestorePoint_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            if (!EnsureRestoreAdmin())
+            {
+                AppDialog.ShowWarning(this,
+                    AppLang.T("Yönetici Yetkisi Gerekli", "Administrator Required"),
+                    AppLang.T("Geri Yükleme Noktası oluşturmak için Yönetici yetkisi gerekir.", "Administrator privileges are required to create a Restore Point."));
+                return;
+            }
+
             _isBusy = true;
-            BtnStartCleanup.IsEnabled = false;
             SetToolsEnabled(false);
+            RestoreProgressBar.Visibility = Visibility.Visible;
             TxtStatusSummary.Text = AppLang.T("Sistem Geri Yükleme Noktası oluşturuluyor...", "Creating System Restore Point...");
             AddActivityLog("INFO", AppLang.T("Sistem Geri Yükleme Noktası oluşturuluyor...", "Creating System Restore Point..."));
 
             try
             {
-                bool success = await _engine.CreateRestorePointAsync();
-                if (success)
+                var op = await SystemRestoreManager.CreateRestorePointAsync(TxtRestorePointDesc.Text);
+                if (op.Success)
                 {
-                    TxtStatusSummary.Text = AppLang.T("Geri Yükleme Noktası oluşturuldu.", "System Restore Point created.");
+                    TxtRestorePointDesc.Clear();
+                    AddActivityLog("SUCCESS", op.Message);
+                    TxtStatusSummary.Text = op.Message;
+                    AppSound.Play(AppSoundKind.Success);
+                    await RefreshRestorePointsAsync();
                     AppDialog.ShowSuccess(this,
                         AppLang.T("Geri Yükleme Noktası Oluşturuldu", "Restore Point Created"),
-                        AppLang.T("Windows Sistem Geri Yükleme Noktası başarıyla kaydedildi.", "Windows System Restore Point has been saved successfully."));
+                        op.Message);
                 }
                 else
                 {
+                    AddActivityLog("WARN", op.Message);
                     TxtStatusSummary.Text = AppLang.T("Geri yükleme noktası oluşturulamadı.", "Could not create Restore Point.");
+                    AppSound.Play(AppSoundKind.Warning);
                     AppDialog.ShowWarning(this,
                         AppLang.T("Oluşturulamadı", "Creation Failed"),
-                        AppLang.T("Sistem Geri Yükleme Noktası oluşturulamadı.", "Could not create Windows System Restore Point."),
-                        AppLang.T("Windows Sistem Korumasının açık olduğundan ve uygulamayı yönetici olarak çalıştırdığınızdan emin olun.",
-                                  "Make sure Windows System Protection is enabled and run the application as Administrator."));
+                        op.Message);
                 }
             }
             finally
             {
                 _isBusy = false;
-                BtnStartCleanup.IsEnabled = true;
+                RestoreProgressBar.Visibility = Visibility.Collapsed;
+                SetToolsEnabled(true);
+            }
+        }
+
+        private async void BtnApplyRestorePoint_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            var btn = sender as Button;
+            var item = btn != null ? btn.Tag as SystemRestorePointItem : null;
+            if (item == null) return;
+
+            if (!EnsureRestoreAdmin()) return;
+
+            string msg = string.Format(AppLang.T(
+                "Windows sistemi şu geri yükleme noktasına döndürülecektir:\n\n#{0} • {1} ({2})\n\nBilgisayar hemen yeniden başlatılacak ve geri yükleme başlayacaktır. Açık dosyalarınızı kaydettiğinizden emin olun.",
+                "Windows will restore to this point:\n\n#{0} • {1} ({2})\n\nYour PC will restart immediately to apply the restore. Save all open work before continuing."),
+                item.SequenceNumber, item.Description, item.CreationTimeFormatted);
+
+            if (!AppDialog.Confirm(this,
+                AppLang.T("Sistemi Geri Yükle", "Restore System"),
+                msg,
+                AppLang.T("⏪ Geri Yükle ve Yeniden Başlat", "⏪ Restore & Restart"),
+                AppLang.T("İptal", "Cancel"),
+                AppDialogTone.Warning))
+                return;
+
+            _isBusy = true;
+            SetToolsEnabled(false);
+            RestoreProgressBar.Visibility = Visibility.Visible;
+            TxtStatusSummary.Text = AppLang.T("Sistem geri yükleme başlatılıyor...", "Queueing system restore...");
+
+            try
+            {
+                var op = await SystemRestoreManager.StartRestoreAsync(item.SequenceNumber);
+                if (op.Success)
+                {
+                    AddActivityLog("SUCCESS", op.Message);
+                    TxtStatusSummary.Text = op.Message;
+                    try { Process.Start("shutdown", "/r /t 3"); } catch { }
+                    ForceShutdownForInstaller();
+                }
+                else
+                {
+                    AddActivityLog("ERROR", op.Message);
+                    TxtStatusSummary.Text = op.Message;
+                    AppDialog.ShowError(this, AppLang.T("Geri Yükleme Hatası", "Restore Failed"), op.Message);
+                }
+            }
+            finally
+            {
+                _isBusy = false;
+                RestoreProgressBar.Visibility = Visibility.Collapsed;
+                SetToolsEnabled(true);
+            }
+        }
+
+        private async void BtnDeleteRestorePoint_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            var btn = sender as Button;
+            var item = btn != null ? btn.Tag as SystemRestorePointItem : null;
+            if (item == null) return;
+
+            if (!EnsureRestoreAdmin()) return;
+
+            string msg = string.Format(AppLang.T(
+                "#{0} • '{1}' ({2}) geri yükleme noktası kalıcı olarak silinecektir.",
+                "Restore point #{0} • '{1}' ({2}) will be deleted permanently."),
+                item.SequenceNumber, item.Description, item.CreationTimeFormatted);
+
+            if (!AppDialog.Confirm(this,
+                AppLang.T("Geri Yükleme Noktasını Sil", "Delete Restore Point"),
+                msg,
+                AppLang.T("🗑️ Sil", "🗑️ Delete"),
+                AppLang.T("İptal", "Cancel"),
+                AppDialogTone.Warning))
+                return;
+
+            _isBusy = true;
+            SetToolsEnabled(false);
+            RestoreProgressBar.Visibility = Visibility.Visible;
+
+            try
+            {
+                var op = await SystemRestoreManager.DeleteRestorePointAsync(item.SequenceNumber);
+                if (op.Success)
+                {
+                    RestorePoints.Remove(item);
+                    TxtRestoreEmptyState.Visibility = RestorePoints.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                    AddActivityLog("SUCCESS", op.Message);
+                    TxtStatusSummary.Text = op.Message;
+                    AppSound.Play(AppSoundKind.Success);
+                }
+                else
+                {
+                    AddActivityLog("WARN", op.Message);
+                    AppSound.Play(AppSoundKind.Warning);
+                    AppDialog.ShowWarning(this, AppLang.T("Silinemedi", "Delete Failed"), op.Message);
+                }
+            }
+            finally
+            {
+                _isBusy = false;
+                RestoreProgressBar.Visibility = Visibility.Collapsed;
                 SetToolsEnabled(true);
             }
         }
@@ -1528,13 +1901,20 @@ namespace LuckyStrikeCleanUp
         {
             if (_isBusy) return;
             _isBusy = true;
+            BtnWinget.Visibility = Visibility.Collapsed;
+            BtnStopWinget.Visibility = Visibility.Visible;
+            WingetProgressBar.Visibility = Visibility.Visible;
             BtnStartCleanup.Visibility = Visibility.Collapsed;
             BtnStopCleanup.Visibility = Visibility.Visible;
             SetToolsEnabled(false);
             SetStepsSelectionEnabled(false);
+
+            string startMsg = AppLang.T("Winget uygulama güncellemeleri kontrol ediliyor...", "Checking Winget application updates...");
+            TxtWingetStatus.Text = startMsg;
             TxtStatusSummary.Text = AppLang.T("Winget uygulamaları güncelleniyor...", "Updating apps via Winget...");
 
-            AddActivityLog("INFO", AppLang.T("Winget uygulama güncellemeleri kontrol ediliyor...", "Checking Winget application updates..."));
+            AddActivityLog("INFO", startMsg);
+            WingetLogs.Add(ActivityLogEntry.Create("INFO", startMsg));
 
             _cts = new CancellationTokenSource();
 
@@ -1542,25 +1922,43 @@ namespace LuckyStrikeCleanUp
             {
                 await _engine.RunWingetUpgradeAsync(delegate(string line)
                 {
-                    Dispatcher.BeginInvoke(new Action(delegate { AddActivityLog("INFO", line); }));
+                    Dispatcher.BeginInvoke(new Action(delegate
+                    {
+                        AddActivityLog("INFO", line);
+                        if (WingetLogs.Count >= 400) WingetLogs.RemoveAt(0);
+                        var entry = ActivityLogEntry.Create("INFO", line);
+                        WingetLogs.Add(entry);
+                        try { WingetLogList.ScrollIntoView(entry); } catch { }
+                    }));
                 }, _cts.Token);
-                TxtStatusSummary.Text = AppLang.T("Winget güncelleme tamamlandı.", "Winget updates completed.");
+                string doneMsg = AppLang.T("Winget güncelleme tamamlandı.", "Winget updates completed.");
+                TxtWingetStatus.Text = doneMsg;
+                TxtStatusSummary.Text = doneMsg;
+                WingetLogs.Add(ActivityLogEntry.Create("SUCCESS", doneMsg));
                 AppSound.Play(AppSoundKind.Success);
             }
             catch (OperationCanceledException)
             {
-                AddActivityLog("WARN", AppLang.T("Winget güncellemesi kullanıcı tarafından durduruldu.", "Winget update cancelled by user."));
+                string stopMsg = AppLang.T("Winget güncellemesi kullanıcı tarafından durduruldu.", "Winget update cancelled by user.");
+                AddActivityLog("WARN", stopMsg);
+                WingetLogs.Add(ActivityLogEntry.Create("WARN", stopMsg));
+                TxtWingetStatus.Text = stopMsg;
                 TxtStatusSummary.Text = AppLang.T("Winget güncellemesi durduruldu.", "Winget update stopped.");
                 AppSound.Play(AppSoundKind.Warning);
             }
             catch (Exception ex)
             {
-                AddActivityLog("ERROR", AppLang.T("Winget hatası: ", "Winget error: ") + ex.Message);
+                string errMsg = AppLang.T("Winget hatası: ", "Winget error: ") + ex.Message;
+                AddActivityLog("ERROR", errMsg);
+                WingetLogs.Add(ActivityLogEntry.Create("ERROR", errMsg));
+                TxtWingetStatus.Text = errMsg;
             }
             finally
             {
                 _isBusy = false;
-                BtnStartCleanup.IsEnabled = true;
+                WingetProgressBar.Visibility = Visibility.Collapsed;
+                BtnWinget.Visibility = Visibility.Visible;
+                BtnStopWinget.Visibility = Visibility.Collapsed;
                 BtnStartCleanup.Visibility = Visibility.Visible;
                 BtnStopCleanup.Visibility = Visibility.Collapsed;
                 SetToolsEnabled(true);
@@ -1573,8 +1971,15 @@ namespace LuckyStrikeCleanUp
             }
         }
 
+        private void BtnClearWingetLog_Click(object sender, RoutedEventArgs e)
+        {
+            WingetLogs.Clear();
+            WingetLogs.Add(ActivityLogEntry.Create("INFO", AppLang.T("Winget günlüğü temizlendi.", "Winget log cleared.")));
+        }
+
         private void BtnRestartPC_Click(object sender, RoutedEventArgs e)
         {
+            PowerMenuPopup.IsOpen = false;
             if (AppDialog.Confirm(this,
                 AppLang.T("Bilgisayarı Yeniden Başlat", "Restart Computer"),
                 AppLang.T("Bilgisayarınız hemen yeniden başlatılacak. Tüm açık çalışmalarınızı kaydettiğinizden emin olun.",
@@ -1589,6 +1994,7 @@ namespace LuckyStrikeCleanUp
 
         private void BtnShutdownPC_Click(object sender, RoutedEventArgs e)
         {
+            PowerMenuPopup.IsOpen = false;
             if (AppDialog.Confirm(this,
                 AppLang.T("Bilgisayarı Kapat", "Shut Down Computer"),
                 AppLang.T("Bilgisayarınız hemen kapatılacak. Tüm açık çalışmalarınızı kaydettiğinizden emin olun.",
@@ -1652,8 +2058,9 @@ namespace LuckyStrikeCleanUp
         {
             try
             {
+                var source = (_activeNav == "winget" && WingetLogs != null && WingetLogs.Count > 0) ? WingetLogs : ActivityLogs;
                 var sb = new System.Text.StringBuilder();
-                foreach (var item in ActivityLogs)
+                foreach (var item in source)
                 {
                     sb.AppendLine(string.Format("[{0}] [{1}] {2}", item.TimeText, item.Level, item.Message));
                 }

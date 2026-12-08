@@ -134,9 +134,9 @@ namespace LuckyStrikeCleanUp
 
     public class StepRecToBrushConverter : IValueConverter
     {
-        private static readonly SolidColorBrush Recommended = FrozenBrushes.Create(0, 230, 118);
-        private static readonly SolidColorBrush Optional = FrozenBrushes.Create(0, 210, 255);
-        private static readonly SolidColorBrush Caution = FrozenBrushes.Create(255, 171, 0);
+        private static readonly SolidColorBrush Recommended = FrozenBrushes.Create(52, 211, 153);
+        private static readonly SolidColorBrush Optional = FrozenBrushes.Create(148, 163, 184);
+        private static readonly SolidColorBrush Caution = FrozenBrushes.Create(251, 191, 36);
 
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
@@ -160,9 +160,9 @@ namespace LuckyStrikeCleanUp
 
     public class StepRecToBgConverter : IValueConverter
     {
-        private static readonly SolidColorBrush Recommended = FrozenBrushes.Create(38, 0, 230, 118);
-        private static readonly SolidColorBrush Optional = FrozenBrushes.Create(38, 0, 210, 255);
-        private static readonly SolidColorBrush Caution = FrozenBrushes.Create(42, 255, 171, 0);
+        private static readonly SolidColorBrush Recommended = FrozenBrushes.Create(28, 16, 185, 129);
+        private static readonly SolidColorBrush Optional = FrozenBrushes.Create(28, 148, 163, 184);
+        private static readonly SolidColorBrush Caution = FrozenBrushes.Create(30, 245, 158, 11);
 
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
