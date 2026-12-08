@@ -6,21 +6,22 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Input;
+using System.Windows.Controls;
 
 namespace LuckyStrikeCleanUp
 {
-    public partial class SystemRepairWindow : Window
+    public partial class SystemRepairWindow : UserControl
     {
         private readonly CleanUpEngine _engine;
         private readonly ObservableCollection<ActivityLogEntry> _logs = new ObservableCollection<ActivityLogEntry>();
         private CancellationTokenSource _cts;
         private bool _isBusy = false;
 
+        public bool IsBusy { get { return _isBusy; } }
+
         public SystemRepairWindow(CleanUpEngine engine)
         {
             InitializeComponent();
-            MaxHeight = SystemParameters.WorkArea.Height + 12;
 
             _engine = engine;
             RepairLogList.ItemsSource = _logs;
@@ -32,10 +33,14 @@ namespace LuckyStrikeCleanUp
                 "System Repair Tools ready. Choose an operation above."));
         }
 
+        public void RefreshLocalization()
+        {
+            ApplyLocalization();
+        }
+
         private void ApplyLocalization()
         {
-            Title = AppLang.T("Sistem Onarım Araçları - CoreCare", "System Repair Tools - CoreCare");
-            TxtTitle.Text = AppLang.T("Sistem Onarım Araçları", "System Repair Tools");
+            TxtTitle.Text = AppLang.T("Sistem Onarım", "System Repair");
             TxtSubtitle.Text = AppLang.T(
                 "Windows sistem dosyalarını, imaj sağlığını ve ağ yığınını onarın",
                 "Repair Windows system files, image health, and network stack");
@@ -75,8 +80,8 @@ namespace LuckyStrikeCleanUp
             BtnCopyLog.ToolTip = AppLang.T("Onarım günlüğünü kopyala", "Copy repair log");
             BtnClearLog.ToolTip = AppLang.T("Günlüğü temizle", "Clear log");
             BtnStop.Content = AppLang.T("⏹ Durdur", "⏹ Stop");
-            BtnClose.Content = AppLang.T("Kapat", "Close");
-            TxtStatusSummary.Text = AppLang.T("Hazır.", "Ready.");
+            if (!_isBusy)
+                TxtStatusSummary.Text = AppLang.T("Hazır.", "Ready.");
         }
 
         private void AddLog(string level, string msg)
@@ -100,7 +105,6 @@ namespace LuckyStrikeCleanUp
             BtnRunSfc.IsEnabled = !busy;
             BtnRunRestoreHealth.IsEnabled = !busy;
             BtnRunNetworkReset.IsEnabled = !busy;
-            BtnClose.IsEnabled = !busy;
             RepairProgressBar.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
             BtnStop.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -108,7 +112,7 @@ namespace LuckyStrikeCleanUp
         private bool EnsureAdmin()
         {
             if (CleanUpEngine.IsAdministrator()) return true;
-            AppDialog.ShowWarning(this,
+            AppDialog.ShowWarning(Window.GetWindow(this),
                 AppLang.T("Yönetici Yetkisi Gerekli", "Administrator Required"),
                 AppLang.T("SFC, DISM ve Ağ Sıfırlama araçları Yönetici yetkisi gerektirir.",
                           "SFC, DISM, and Network Reset tools require Administrator privileges."),
@@ -158,7 +162,7 @@ namespace LuckyStrikeCleanUp
         private async void BtnRunRestoreHealth_Click(object sender, RoutedEventArgs e)
         {
             if (_isBusy || !EnsureAdmin()) return;
-            if (!AppDialog.Confirm(this,
+            if (!AppDialog.Confirm(Window.GetWindow(this),
                 AppLang.T("DISM Görüntü Onarımı", "DISM Image Repair"),
                 AppLang.T("Bu işlem internet bağlantısı ve Windows Update servisi gerektirir ve 3–10 dakika sürebilir. Başlatılsın mı?",
                           "This operation requires an internet connection and Windows Update service, and may take 3–10 minutes. Start now?"),
@@ -206,7 +210,7 @@ namespace LuckyStrikeCleanUp
                     TxtStatusSummary.Text = AppLang.T("Ağ sıfırlama tamamlandı (yeniden başlatma önerilir).", "Network reset finished (restart recommended).");
                     AppSound.Play(AppSoundKind.Success);
 
-                    if (AppDialog.Confirm(this,
+                    if (AppDialog.Confirm(Window.GetWindow(this),
                         AppLang.T("Yeniden Başlatma Önerilir", "Restart Recommended"),
                         AppLang.T("Winsock, TCP/IP ve DNS yığını sıfırlandı. Değişikliklerin tam etkili olması için bilgisayarı şimdi yeniden başlatmak ister misiniz?",
                                   "Winsock, TCP/IP, and DNS stack have been reset. Would you like to restart your PC now for full effect?"),
@@ -401,7 +405,7 @@ namespace LuckyStrikeCleanUp
             }
             catch (Exception ex)
             {
-                AppDialog.ShowError(this, AppLang.T("Kopyalama Hatası", "Copy Error"), ex.Message);
+                AppDialog.ShowError(Window.GetWindow(this), AppLang.T("Kopyalama Hatası", "Copy Error"), ex.Message);
             }
         }
 
@@ -410,50 +414,6 @@ namespace LuckyStrikeCleanUp
             if (_isBusy) return;
             _logs.Clear();
             AddLog("INFO", AppLang.T("Onarım günlüğü temizlendi.", "Repair log cleared."));
-        }
-
-        private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
-        {
-            if (e.ClickCount == 2) ToggleMaximize();
-            else if (e.ChangedButton == MouseButton.Left && e.LeftButton == MouseButtonState.Pressed)
-            {
-                try { DragMove(); } catch { }
-            }
-        }
-
-        private void BtnMaximize_Click(object sender, RoutedEventArgs e) { ToggleMaximize(); }
-
-        private void ToggleMaximize()
-        {
-            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-        }
-
-        private void Window_StateChanged(object sender, EventArgs e)
-        {
-            bool isMax = WindowState == WindowState.Maximized;
-            RootWindowBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(12);
-            TitleBarBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(12, 12, 0, 0);
-            FooterBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(0, 0, 12, 12);
-            BtnMaximize.Content = isMax ? "🗗" : "🗖";
-        }
-
-        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
-        {
-            if (_isBusy)
-            {
-                e.Cancel = true;
-                AppDialog.ShowWarning(this,
-                    AppLang.T("Onarım Devam Ediyor", "Repair In Progress"),
-                    AppLang.T("Sistem onarımı devam ederken pencere kapatılamaz.", "Cannot close window while system repair is running."),
-                    AppLang.T("Lütfen işlemin bitmesini bekleyin veya önce 'Durdur'a basın.", "Please wait for completion or click 'Stop' first."));
-                return;
-            }
-            base.OnClosing(e);
-        }
-
-        private void BtnClose_Click(object sender, RoutedEventArgs e)
-        {
-            if (!_isBusy) Close();
         }
     }
 }

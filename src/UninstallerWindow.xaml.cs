@@ -13,7 +13,7 @@ using System.Windows.Media;
 
 namespace LuckyStrikeCleanUp
 {
-    public partial class UninstallerWindow : Window
+    public partial class UninstallerWindow : UserControl
     {
         private readonly CleanUpEngine _cleanEngine;
         private readonly ProgramUninstallerEngine _uninstallerEngine;
@@ -27,11 +27,13 @@ namespace LuckyStrikeCleanUp
         private InstalledProgramItem _activeTargetApp;
         private string _leftoverFilter = "ALL";
         private bool _isBusy = false;
+        private bool _hasLoadedOnce = false;
+
+        public bool IsBusy { get { return _isBusy; } }
 
         public UninstallerWindow(CleanUpEngine cleanEngine)
         {
             InitializeComponent();
-            MaxHeight = SystemParameters.WorkArea.Height + 12;
 
             _cleanEngine = cleanEngine;
             _uninstallerEngine = new ProgramUninstallerEngine(cleanEngine);
@@ -44,13 +46,21 @@ namespace LuckyStrikeCleanUp
 
             Loaded += async delegate
             {
+                if (_hasLoadedOnce) return;
+                _hasLoadedOnce = true;
                 await RefreshProgramsListAsync();
             };
         }
 
+        public void RefreshLocalization()
+        {
+            ApplyLocalization();
+            ApplyProgramFilterAndSort();
+            ApplyLeftoverFilter();
+        }
+
         private void ApplyLocalization()
         {
-            Title = AppLang.T("Program Kaldırıcı - CoreCare", "Program Uninstaller - CoreCare");
             TxtTitle.Text = AppLang.T("Program Kaldırıcı", "Program Uninstaller");
             TxtSubtitle.Text = AppLang.T(
                 "Uygulama kaldırma, derin kalıntı ve Registry temizliği",
@@ -88,7 +98,6 @@ namespace LuckyStrikeCleanUp
             BtnBackToPrograms.Content = AppLang.T("← Programlara Dön", "← Back to Programs");
             BtnRescanLeftovers.Content = AppLang.T("🔄 Yeniden Tara", "🔄 Rescan");
             BtnCleanLeftovers.Content = AppLang.T("🗑️ Seçilen Artıkları Temizle", "🗑️ Clean Selected Leftovers");
-            BtnClose.Content = AppLang.T("Kapat", "Close");
 
             TxtActionHint.Text = AppLang.T(
                 "🛡️ Silinen Registry anahtarları otomatik yedeklenir • Dosya/klasörler kalıcı silinir.",
@@ -106,8 +115,6 @@ namespace LuckyStrikeCleanUp
             ChkRestorePointBeforeUninstall.IsEnabled = !busy;
             BtnBackToPrograms.IsEnabled = !busy;
             BtnRescanLeftovers.IsEnabled = !busy;
-            BtnClose.IsEnabled = !busy;
-            BtnTitleClose.IsEnabled = !busy;
             UpdateLeftoverSelectionSummary();
         }
 
@@ -252,7 +259,7 @@ namespace LuckyStrikeCleanUp
                 "The built-in uninstaller for '{0}' will be launched, followed by a deep scan for leftover files, shortcuts, services, and Registry keys."),
                 app.DisplayName);
 
-            if (!AppDialog.Confirm(this,
+            if (!AppDialog.Confirm(Window.GetWindow(this),
                 AppLang.T("Program Kaldırma Onayı", "Confirm Uninstall"),
                 msg,
                 AppLang.T("🗑️ Kaldırmayı Başlat", "🗑️ Start Uninstall"),
@@ -265,7 +272,7 @@ namespace LuckyStrikeCleanUp
             {
                 if (!CleanUpEngine.IsAdministrator())
                 {
-                    AppDialog.ShowWarning(this,
+                    AppDialog.ShowWarning(Window.GetWindow(this),
                         AppLang.T("Yönetici Yetkisi Gerekli", "Administrator Required"),
                         AppLang.T("Sistem Geri Yükleme Noktası oluşturmak için Yönetici yetkisi gerekir.",
                                   "Administrator privileges are required to create a System Restore Point."));
@@ -279,7 +286,7 @@ namespace LuckyStrikeCleanUp
 
                 if (!rpOk)
                 {
-                    if (!AppDialog.Confirm(this,
+                    if (!AppDialog.Confirm(Window.GetWindow(this),
                         AppLang.T("Geri Yükleme Noktası Başarısız", "Restore Point Failed"),
                         AppLang.T("Sistem Geri Yükleme Noktası oluşturulamadı. Yine de program kaldırma işlemine devam edilsin mi?",
                                   "Could not create System Restore Point. Continue uninstalling anyway?"),
@@ -301,7 +308,7 @@ namespace LuckyStrikeCleanUp
             }
             catch (Exception ex)
             {
-                AppDialog.ShowWarning(this,
+                AppDialog.ShowWarning(Window.GetWindow(this),
                     AppLang.T("Kaldırıcı Uyarısı", "Uninstaller Notice"),
                     AppLang.T("Programın yerleşik kaldırıcısı başlatılamadı veya hata ile kapandı; artık taramasına yine de devam edebilirsiniz.",
                               "Built-in uninstaller could not run or exited with an error; you can still run a leftover scan."),
@@ -516,7 +523,7 @@ namespace LuckyStrikeCleanUp
 
             if (needsAdmin && !CleanUpEngine.IsAdministrator())
             {
-                AppDialog.ShowWarning(this,
+                AppDialog.ShowWarning(Window.GetWindow(this),
                     AppLang.T("Yönetici Yetkisi Gerekli", "Administrator Required"),
                     AppLang.T("HKLM Registry kayıtlarını, servisleri veya zamanlanmış görevleri silmek için Yönetici yetkisi gerekir.",
                               "Administrator privileges are required to remove HKLM Registry entries, Services, or Scheduled Tasks."));
@@ -538,7 +545,7 @@ namespace LuckyStrikeCleanUp
             if (regCount > 0)
                 detail += string.Format(AppLang.T("🛡️ {0} Registry öğesi silinmeden önce otomatik .reg dosyasına yedeklenecektir.", "🛡️ {0} Registry entries will be backed up to .reg before deletion."), regCount);
 
-            if (!AppDialog.Confirm(this,
+            if (!AppDialog.Confirm(Window.GetWindow(this),
                 AppLang.T("Artık Temizliği Onayı", "Confirm Leftover Cleanup"),
                 msg,
                 AppLang.T("🗑️ Kalıcı Sil", "🗑️ Delete Permanently"),
@@ -581,7 +588,7 @@ namespace LuckyStrikeCleanUp
                     : null;
 
                 AppSound.Play(AppSoundKind.Success);
-                AppDialog.ShowSuccess(this,
+                AppDialog.ShowSuccess(Window.GetWindow(this),
                     AppLang.T("Kalıntı Temizliği Tamamlandı", "Leftover Cleanup Completed"),
                     summary,
                     backupInfo);
@@ -592,52 +599,12 @@ namespace LuckyStrikeCleanUp
             }
             catch (Exception ex)
             {
-                AppDialog.ShowError(this, AppLang.T("Temizlik Hatası", "Cleanup Error"), ex.Message);
+                AppDialog.ShowError(Window.GetWindow(this), AppLang.T("Temizlik Hatası", "Cleanup Error"), ex.Message);
             }
             finally
             {
                 SetBusy(false);
             }
-        }
-
-        private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
-        {
-            if (e.ClickCount == 2) ToggleMaximize();
-            else if (e.ChangedButton == MouseButton.Left && e.LeftButton == MouseButtonState.Pressed)
-            {
-                try { DragMove(); } catch { }
-            }
-        }
-
-        private void BtnMaximize_Click(object sender, RoutedEventArgs e) { ToggleMaximize(); }
-
-        private void ToggleMaximize()
-        {
-            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-        }
-
-        private void Window_StateChanged(object sender, EventArgs e)
-        {
-            bool isMax = WindowState == WindowState.Maximized;
-            RootWindowBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(12);
-            TitleBarBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(12, 12, 0, 0);
-            FooterBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(0, 0, 12, 12);
-            BtnMaximize.Content = isMax ? "🗗" : "🗖";
-        }
-
-        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
-        {
-            if (_isBusy)
-            {
-                e.Cancel = true;
-                return;
-            }
-            base.OnClosing(e);
-        }
-
-        private void BtnClose_Click(object sender, RoutedEventArgs e)
-        {
-            if (!_isBusy) Close();
         }
     }
 }

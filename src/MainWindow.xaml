@@ -355,10 +355,13 @@
                                 </Button>
 
                                 <Button x:Name="NavUninstaller" Tag="uninstaller" Click="Nav_Click" Style="{StaticResource SidebarNavBtnStyle}" Margin="0,0,0,2">
-                                    <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
-                                        <TextBlock Text="📦" FontSize="13" Margin="0,0,9,0" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="TxtNavUninstaller" Text="Program Kaldırıcı" VerticalAlignment="Center"/>
-                                    </StackPanel>
+                                    <Grid>
+                                        <Border x:Name="NavBarUninstaller" Width="3" CornerRadius="2" Background="#00D2FF" HorizontalAlignment="Left" Margin="-6,1,0,1" Visibility="Collapsed"/>
+                                        <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
+                                            <TextBlock Text="📦" FontSize="13" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="TxtNavUninstaller" Text="Program Kaldırıcı" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Grid>
                                 </Button>
 
                                 <!-- Divider + Group 2: System Tools -->
@@ -366,31 +369,43 @@
                                 <TextBlock x:Name="TxtNavGroupTools" Text="SİSTEM ARAÇLARI" Foreground="#64748B" FontSize="10.5" FontWeight="Bold" Margin="10,0,8,6"/>
 
                                 <Button x:Name="NavDebloat" Tag="debloat" Click="Nav_Click" Style="{StaticResource SidebarNavBtnStyle}" Margin="0,0,0,2">
-                                    <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
-                                        <TextBlock Text="✨" FontSize="13" Margin="0,0,9,0" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="TxtNavDebloat" Text="Windows Arındırma" VerticalAlignment="Center"/>
-                                    </StackPanel>
+                                    <Grid>
+                                        <Border x:Name="NavBarDebloat" Width="3" CornerRadius="2" Background="#00D2FF" HorizontalAlignment="Left" Margin="-6,1,0,1" Visibility="Collapsed"/>
+                                        <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
+                                            <TextBlock Text="✨" FontSize="13" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="TxtNavDebloat" Text="Windows Arındırma" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Grid>
                                 </Button>
 
                                 <Button x:Name="NavLargeFiles" Tag="largefiles" Click="Nav_Click" Style="{StaticResource SidebarNavBtnStyle}" Margin="0,0,0,2">
-                                    <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
-                                        <TextBlock Text="📂" FontSize="13" Margin="0,0,9,0" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="TxtNavLargeFiles" Text="Büyük Dosya Bulucu" VerticalAlignment="Center"/>
-                                    </StackPanel>
+                                    <Grid>
+                                        <Border x:Name="NavBarLargeFiles" Width="3" CornerRadius="2" Background="#00D2FF" HorizontalAlignment="Left" Margin="-6,1,0,1" Visibility="Collapsed"/>
+                                        <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
+                                            <TextBlock Text="📂" FontSize="13" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="TxtNavLargeFiles" Text="Büyük Dosya Bulucu" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Grid>
                                 </Button>
 
                                 <Button x:Name="NavSystemRepair" Tag="repair" Click="Nav_Click" Style="{StaticResource SidebarNavBtnStyle}" Margin="0,0,0,2">
-                                    <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
-                                        <TextBlock Text="🔧" FontSize="13" Margin="0,0,9,0" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="TxtNavSystemRepair" Text="Sistem Onarım" VerticalAlignment="Center"/>
-                                    </StackPanel>
+                                    <Grid>
+                                        <Border x:Name="NavBarSystemRepair" Width="3" CornerRadius="2" Background="#00D2FF" HorizontalAlignment="Left" Margin="-6,1,0,1" Visibility="Collapsed"/>
+                                        <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
+                                            <TextBlock Text="🔧" FontSize="13" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="TxtNavSystemRepair" Text="Sistem Onarım" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Grid>
                                 </Button>
 
                                 <Button x:Name="NavSchedule" Tag="schedule" Click="Nav_Click" Style="{StaticResource SidebarNavBtnStyle}" Margin="0,0,0,2">
-                                    <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
-                                        <TextBlock Text="⏰" FontSize="13" Margin="0,0,9,0" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="TxtNavSchedule" Text="Otomatik Bakım" VerticalAlignment="Center"/>
-                                    </StackPanel>
+                                    <Grid>
+                                        <Border x:Name="NavBarSchedule" Width="3" CornerRadius="2" Background="#00D2FF" HorizontalAlignment="Left" Margin="-6,1,0,1" Visibility="Collapsed"/>
+                                        <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
+                                            <TextBlock Text="⏰" FontSize="13" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="TxtNavSchedule" Text="Otomatik Bakım" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Grid>
                                 </Button>
 
                                 <Button x:Name="NavRestorePoints" Tag="restorepoints" Click="Nav_Click" Style="{StaticResource SidebarNavBtnStyle}" Margin="0,0,0,2">
@@ -695,7 +710,7 @@
                         </Grid>
                     </Grid>
 
-                    <!-- VIEW 2: BELLEK YÖNETİMİ (STANDBY RAM) -->
+                    <!-- VIEW 2: GÖREV & BELLEK YÖNETİCİSİ (RAM + GPU/VRAM CACHE + CANLI İŞLEM TABLOSU) -->
                     <Grid x:Name="ViewRam" Visibility="Collapsed" Margin="16,14">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -704,129 +719,336 @@
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
 
-                        <Border Grid.Row="0" BorderBrush="#1D2337" BorderThickness="0,0,0,1" Padding="0,0,0,12" Margin="0,0,0,14">
+                        <!-- Header -->
+                        <Border Grid.Row="0" BorderBrush="#1D2337" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock x:Name="TxtRamViewTitle" Text="Bellek Yönetimi (Standby RAM)" Foreground="White" FontSize="17" FontWeight="Bold"/>
-                                    <TextBlock x:Name="TxtRamViewDesc" Text="Çalışan uygulamalara ve pagefile.sys dosyasına dokunmadan yalnızca beklemedeki Standby RAM listesini boşaltır." Foreground="#7D89A6" FontSize="11.5" Margin="0,3,0,0"/>
+                                <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                    <TextBlock x:Name="TxtRamViewTitle" Text="Bellek Yönetimi &amp; Görev Yöneticisi" Foreground="White" FontSize="17" FontWeight="Bold"/>
+                                    <TextBlock x:Name="TxtRamViewDesc" Text="Çalışan işlemleri canlı izleyin, sıralayıp sonlandırın; Standby RAM ve GPU shader önbelleğini tek tıkla temizleyin." Foreground="#7D89A6" FontSize="11.5" Margin="0,3,0,0"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button x:Name="BtnRefreshRam" Click="BtnRefreshRam_Click" Style="{StaticResource SecondaryBtnStyle}" Content="🔄 Yenile" Margin="0,0,8,0"/>
-                                    <Button x:Name="BtnPurgeRam" Click="BtnPurgeRam_Click" Style="{StaticResource PrimaryBtnStyle}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="🧠" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="TxtPurgeRam" Text="Standby RAM'i Boşalt" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Button>
+                                    <Button x:Name="BtnToggleLiveMonitor" Click="BtnToggleLiveMonitor_Click" Style="{StaticResource SecondaryBtnStyle}" Content="⏸ Duraklat" Padding="11,6" Margin="0,0,6,0"/>
+                                    <Button x:Name="BtnRefreshRam" Click="BtnRefreshRam_Click" Style="{StaticResource SecondaryBtnStyle}" Content="🔄" Padding="10,6" Margin="0,0,8,0"/>
+                                    <Button x:Name="BtnEndSelectedTasks" Click="BtnEndSelectedTasks_Click" Style="{StaticResource DangerBtnStyle}" Content="⏹ Görevi Sonlandır" Padding="13,6" IsEnabled="False"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
 
-                        <!-- 3 Metric Cards -->
-                        <Grid Grid.Row="1" Margin="0,0,0,14">
+                        <!-- Compact Dual Hardware Strip: Left = RAM/Standby | Right = GPU/VRAM -->
+                        <Grid Grid.Row="1" Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="12"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="10"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <Border Grid.Column="0" Background="#121624" BorderBrush="#1E253A" BorderThickness="1" CornerRadius="10" Padding="16">
+                            <!-- Left Card: RAM & Standby Purge -->
+                            <Border Grid.Column="0" Background="#121624" BorderBrush="#1E253A" BorderThickness="1" CornerRadius="10" Padding="13,10">
                                 <StackPanel>
-                                    <TextBlock x:Name="TxtRamCard1Label" Text="Aktif Kullanılan Bellek" Foreground="#7D89A6" FontSize="12"/>
-                                    <TextBlock x:Name="TxtRamActiveValue" Text="0 GB" Foreground="White" FontSize="22" FontWeight="Bold" Margin="0,6,0,4"/>
-                                    <TextBlock x:Name="TxtRamCard1Sub" Text="Çalışan uygulamalar kesilmez" Foreground="#34D399" FontSize="11.5"/>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" x:Name="TxtRamCardHeader" Text="SİSTEM BELLEĞİ (RAM)" Foreground="#94A3B8" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" x:Name="TxtRamTotalSummary" Text="0 GB / 0 GB (%0)" Foreground="#00D2FF" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <ProgressBar x:Name="RamUsageBar" Height="5" Minimum="0" Maximum="100" Value="0" Foreground="#00D2FF" Background="#1C2236" BorderThickness="0" Margin="0,0,0,8"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" x:Name="TxtRamStandbyLine" Text="Standby: 0 GB  •  Boş: 0 GB" Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
+                                        <Button Grid.Column="1" x:Name="BtnPurgeRam" Click="BtnPurgeRam_Click" Style="{StaticResource PrimaryBtnStyle}" Padding="11,5" FontSize="11.5">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="🧠" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="TxtPurgeRam" Text="RAM Boşalt" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 
-                            <Border Grid.Column="2" Background="#121624" BorderBrush="#263B59" BorderThickness="1" CornerRadius="10" Padding="16">
+                            <!-- Right Card: GPU & VRAM Cache Clean -->
+                            <Border Grid.Column="2" Background="#121624" BorderBrush="#1E253A" BorderThickness="1" CornerRadius="10" Padding="13,10">
                                 <StackPanel>
-                                    <TextBlock x:Name="TxtRamCard2Label" Text="Beklemedeki (Standby) Önbellek" Foreground="#7DD3FC" FontSize="12"/>
-                                    <TextBlock x:Name="TxtRamStandbyValue" Text="0 GB" Foreground="#00D2FF" FontSize="22" FontWeight="Bold" Margin="0,6,0,4"/>
-                                    <TextBlock x:Name="TxtRamCard2Sub" Text="Tek tıkla serbest bırakılabilir" Foreground="#94A3B8" FontSize="11.5"/>
-                                </StackPanel>
-                            </Border>
-
-                            <Border Grid.Column="4" Background="#121624" BorderBrush="#1E253A" BorderThickness="1" CornerRadius="10" Padding="16">
-                                <StackPanel>
-                                    <TextBlock x:Name="TxtRamCard3Label" Text="Kullanılabilir Fiziksel RAM" Foreground="#7D89A6" FontSize="12"/>
-                                    <TextBlock x:Name="TxtRamFreeValue" Text="0 GB" Foreground="White" FontSize="22" FontWeight="Bold" Margin="0,6,0,4"/>
-                                    <TextBlock x:Name="TxtRamCard3Sub" Text="Windows bellek havuzu" Foreground="#94A3B8" FontSize="11.5"/>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" x:Name="TxtGpuName" Text="EKRAN KARTI (GPU / VRAM)" Foreground="#94A3B8" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                        <TextBlock Grid.Column="1" x:Name="TxtGpuVramSummary" Text="0 GB / 0 GB (%0)" Foreground="#00D2FF" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <ProgressBar x:Name="GpuVramBar" Height="5" Minimum="0" Maximum="100" Value="0" Foreground="#00D2FF" Background="#1C2236" BorderThickness="0" Margin="0,0,0,8"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" x:Name="TxtGpuLoadLine" Text="GPU Kullanımı: %0  •  Shader önbellek hazır" Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
+                                        <Button Grid.Column="1" x:Name="BtnCleanGpuCache" Click="BtnCleanGpuCache_Click" Style="{StaticResource SecondaryBtnStyle}" BorderBrush="#264C6E" Padding="11,5" FontSize="11.5">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="🧹" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="TxtCleanGpuCache" Text="GPU Önbellek" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
                         </Grid>
 
-                        <!-- Physical RAM Usage Bar -->
-                        <Border Grid.Row="2" Background="#121624" BorderBrush="#1E253A" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,14">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,8">
-                                    <TextBlock x:Name="TxtRamBarLabel" Text="Fiziksel Bellek Kullanımı" Foreground="White" FontSize="13" FontWeight="SemiBold"/>
-                                    <TextBlock x:Name="TxtRamTotalSummary" Text="0 GB / 0 GB (%0)" Foreground="#00D2FF" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
-                                </Grid>
-                                <ProgressBar x:Name="RamUsageBar" Height="9" Minimum="0" Maximum="100" Value="0" Foreground="#00D2FF" Background="#1C2236" BorderThickness="0"/>
-                            </StackPanel>
-                        </Border>
+                        <!-- Filter / Selection Toolbar -->
+                        <Grid Grid.Row="2" Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="260"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
 
-                        <!-- Info & Last Result Card -->
-                        <Border Grid.Row="3" Background="#121624" BorderBrush="#1E253A" BorderThickness="1" CornerRadius="10" Padding="18">
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock x:Name="TxtRamSafetyNote" Text="🛡️ ISLC Uyumlu NT Çekirdek Çağrısı: Yalnızca MemoryPurgeStandbyList komutu çalıştırılır; Working Set küçültülmez." Foreground="#CBD5E1" FontSize="12.5" TextWrapping="Wrap"/>
-                                <TextBlock x:Name="TxtRamLastResult" Text="Hazır." Foreground="#7D89A6" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap"/>
-                            </StackPanel>
+                            <Border Grid.Column="0" Background="#121624" BorderBrush="#242C44" BorderThickness="1" CornerRadius="7" Padding="9,5">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" x:Name="TxtProcessSearchPlaceholder" Text="🔍 İşlem adı ara..." Foreground="#5E657B" FontSize="11.5" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                    <TextBox Grid.Column="0" x:Name="TxtProcessSearch" TextChanged="TxtProcessSearch_TextChanged" Background="Transparent" Foreground="White" BorderThickness="0" CaretBrush="#00D2FF" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" x:Name="BtnClearProcessSearch" Click="BtnClearProcessSearch_Click" Visibility="Collapsed" Content="✕" Width="18" Height="18" Background="Transparent" BorderThickness="0" Foreground="#8A92A6" FontSize="11" Cursor="Hand"/>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock Grid.Column="1" x:Name="TxtProcessCountBadge" Text="0 uygulama grubu" Foreground="#7D89A6" FontSize="11.5" VerticalAlignment="Center" Margin="12,0,0,0"/>
+
+                            <Button Grid.Column="2" x:Name="BtnClearProcessSelection" Click="BtnClearProcessSelection_Click" Visibility="Collapsed" Style="{StaticResource ToolBtnStyle}" Content="Seçimi Temizle" Padding="9,4" FontSize="11"/>
+                        </Grid>
+
+                        <!-- Sortable Process Table Card -->
+                        <Border Grid.Row="3" Background="#121624" BorderBrush="#1E253A" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Sortable Header Row with Live System Totals -->
+                                <Border Grid.Row="0" Background="#161C2E" BorderBrush="#222B45" BorderThickness="0,0,0,1" Padding="10,7,24,7">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="32"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="74"/>
+                                            <ColumnDefinition Width="96"/>
+                                            <ColumnDefinition Width="86"/>
+                                            <ColumnDefinition Width="86"/>
+                                            <ColumnDefinition Width="72"/>
+                                            <ColumnDefinition Width="84"/>
+                                            <ColumnDefinition Width="32"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <CheckBox Grid.Column="0" x:Name="ChkSelectAllProcesses" Click="ChkSelectAllProcesses_Click" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+
+                                        <Button Grid.Column="1" Click="ProcessHeader_Click" Tag="name" Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalContentAlignment="Left" VerticalAlignment="Bottom" Padding="4,2">
+                                            <TextBlock x:Name="TxtHdrNameLabel" Text="Ad" Foreground="#CBD5E1" FontSize="11.5" FontWeight="SemiBold"/>
+                                        </Button>
+
+                                        <Button Grid.Column="2" Click="ProcessHeader_Click" Tag="cpu" Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalContentAlignment="Right" Padding="4,0">
+                                            <StackPanel HorizontalAlignment="Right">
+                                                <TextBlock x:Name="TxtHdrCpuTotal" Text="%0" Foreground="White" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                <TextBlock x:Name="TxtHdrCpuLabel" Text="CPU" Foreground="#7D89A6" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Grid.Column="3" Click="ProcessHeader_Click" Tag="ram" Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalContentAlignment="Right" Padding="4,0">
+                                            <StackPanel HorizontalAlignment="Right">
+                                                <TextBlock x:Name="TxtHdrRamTotal" Text="%0" Foreground="#00D2FF" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                <TextBlock x:Name="TxtHdrRamLabel" Text="Bellek ▾" Foreground="#00D2FF" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Grid.Column="4" Click="ProcessHeader_Click" Tag="disk" Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalContentAlignment="Right" Padding="4,0">
+                                            <StackPanel HorizontalAlignment="Right">
+                                                <TextBlock x:Name="TxtHdrDiskTotal" Text="0 MB/sn" Foreground="White" FontSize="12" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                <TextBlock x:Name="TxtHdrDiskLabel" Text="Disk" Foreground="#7D89A6" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Grid.Column="5" Click="ProcessHeader_Click" Tag="net" Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalContentAlignment="Right" Padding="4,0">
+                                            <StackPanel HorizontalAlignment="Right">
+                                                <TextBlock x:Name="TxtHdrNetTotal" Text="0 KB/sn" Foreground="White" FontSize="12" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                <TextBlock x:Name="TxtHdrNetLabel" Text="Ağ / I/O" Foreground="#7D89A6" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Grid.Column="6" Click="ProcessHeader_Click" Tag="gpu" Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalContentAlignment="Right" Padding="4,0">
+                                            <StackPanel HorizontalAlignment="Right">
+                                                <TextBlock x:Name="TxtHdrGpuTotal" Text="%0" Foreground="White" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                <TextBlock x:Name="TxtHdrGpuLabel" Text="GPU" Foreground="#7D89A6" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Grid.Column="7" Click="ProcessHeader_Click" Tag="vram" Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalContentAlignment="Right" Padding="4,0">
+                                            <StackPanel HorizontalAlignment="Right">
+                                                <TextBlock x:Name="TxtHdrVramTotal" Text="0 GB" Foreground="White" FontSize="12" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                <TextBlock x:Name="TxtHdrVramLabel" Text="VRAM" Foreground="#7D89A6" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <TextBlock Grid.Column="8" Text="" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Virtualized Process List -->
+                                <ListBox Grid.Row="1" x:Name="ProcessesListBox" Background="Transparent" BorderThickness="0"
+                                         HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                         Padding="6,4">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Padding" Value="0"/>
+                                            <Setter Property="Margin" Value="0"/>
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Setter Property="Focusable" Value="False"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListBoxItem">
+                                                        <ContentPresenter/>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Height="34" Padding="4,0" BorderBrush="#192033" BorderThickness="0,0,0,1" Cursor="Hand"
+                                                    MouseLeftButtonUp="ProcessRow_MouseLeftButtonUp">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="Transparent"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="Background" Value="#17243A"/>
+                                                            </DataTrigger>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#1A2236"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="32"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="74"/>
+                                                        <ColumnDefinition Width="96"/>
+                                                        <ColumnDefinition Width="86"/>
+                                                        <ColumnDefinition Width="86"/>
+                                                        <ColumnDefinition Width="72"/>
+                                                        <ColumnDefinition Width="84"/>
+                                                        <ColumnDefinition Width="32"/>
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}"
+                                                              Click="ProcessCheckBox_Click" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,8,0">
+                                                        <TextBlock Text="🛡️" Visibility="{Binding IsProtectedSystem, Converter={StaticResource BoolVisConv}}"
+                                                                   FontSize="10.5" Foreground="#64748B" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="{Binding ProtectedTooltip}"/>
+                                                        <TextBlock Text="{Binding DisplayTitle}" Foreground="#E2E8F0" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+
+                                                    <Border Grid.Column="2" Background="{Binding CpuCellBg}" Margin="1,3" CornerRadius="4" Padding="0,0,6,0">
+                                                        <TextBlock Text="{Binding CpuText}" Foreground="#E2E8F0" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                    </Border>
+
+                                                    <Border Grid.Column="3" Background="{Binding MemCellBg}" Margin="1,3" CornerRadius="4" Padding="0,0,6,0">
+                                                        <TextBlock Text="{Binding MemoryText}" Foreground="White" FontWeight="SemiBold" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                    </Border>
+
+                                                    <TextBlock Grid.Column="4" Text="{Binding DiskText}" Foreground="#94A3B8" FontSize="11.2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <TextBlock Grid.Column="5" Text="{Binding NetText}" Foreground="#94A3B8" FontSize="11.2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0"/>
+
+                                                    <Border Grid.Column="6" Background="{Binding GpuCellBg}" Margin="1,3" CornerRadius="4" Padding="0,0,6,0">
+                                                        <TextBlock Text="{Binding GpuText}" Foreground="#CBD5E1" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                    </Border>
+
+                                                    <TextBlock Grid.Column="7" Text="{Binding VramText}" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="11.2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0"/>
+
+                                                    <Button Grid.Column="8" Click="BtnKillSingleProcess_Click" Tag="{Binding}"
+                                                            Visibility="{Binding CanSelect, Converter={StaticResource BoolVisConv}}"
+                                                            ToolTip="{Binding ProtectedTooltip}"
+                                                            Width="24" Height="24" Background="Transparent" BorderThickness="0" Foreground="#F87171" FontSize="11" FontWeight="Bold" Content="✕" Cursor="Hand"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <!-- Compact Action Log / Result Strip -->
+                                <Border Grid.Row="2" Background="#111522" BorderBrush="#1D2337" BorderThickness="0,1,0,0" Padding="12,6">
+                                    <TextBlock x:Name="TxtRamLastResult" Text="Canlı izleme aktif (2 sn aralıkla güncellenir). Çoklu seçim yapıp 'Görevi Sonlandır' veya satır sonundaki ✕ ile kapatabilirsiniz."
+                                               Foreground="#7D89A6" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                </Border>
+                            </Grid>
                         </Border>
                     </Grid>
 
-                    <!-- VIEW 3: KALINTI TARAYICI -->
-                    <Grid x:Name="ViewRemnants" Visibility="Collapsed" Margin="16,14">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
+                    <!-- VIEW 3: KALINTI TARAYICI (INLINE LANDING + EMBEDDED REVIEW) -->
+                    <Grid x:Name="ViewRemnants" Visibility="Collapsed">
+                        <Grid x:Name="RemnantLandingPanel" Visibility="Visible" Margin="16,14">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
 
-                        <Border Grid.Row="0" BorderBrush="#1D2337" BorderThickness="0,0,0,1" Padding="0,0,0,12" Margin="0,0,0,14">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock x:Name="TxtRemnantsViewTitle" Text="Kalıntı Tarayıcı" Foreground="White" FontSize="17" FontWeight="Bold"/>
-                                    <TextBlock x:Name="TxtRemnantsViewDesc" Text="Kaldırılmış oyun ve programların geride bıraktığı klasör, önbellek ve Registry artıkları tam sistem envanteriyle doğrulanır." Foreground="#7D89A6" FontSize="11.5" Margin="0,3,0,0"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button x:Name="BtnOpenIgnoreList" Click="BtnOpenIgnoreList_Click" Style="{StaticResource SecondaryBtnStyle}" Content="🚫 Hariç Tutulanlar" Margin="0,0,8,0"/>
-                                    <Button x:Name="BtnRemnantCleaner" Click="BtnRemnantCleaner_Click" Style="{StaticResource PrimaryBtnStyle}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="🔍" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="TxtRemnantCleaner" Text="Kalıntı Taraması Başlat" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Button>
-                                    <Button x:Name="BtnStopRemnantScan" Click="BtnStopCleanup_Click" Style="{StaticResource DangerBtnStyle}" Visibility="Collapsed" Margin="8,0,0,0">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="⏹" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="TxtStopRemnantScan" Text="Durdur" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Button>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
+                            <Border Grid.Row="0" BorderBrush="#1D2337" BorderThickness="0,0,0,1" Padding="0,0,0,12" Margin="0,0,0,14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock x:Name="TxtRemnantsViewTitle" Text="Kalıntı Tarayıcı" Foreground="White" FontSize="17" FontWeight="Bold"/>
+                                        <TextBlock x:Name="TxtRemnantsViewDesc" Text="Kaldırılmış oyun ve programların geride bıraktığı klasör, önbellek ve Registry artıkları tam sistem envanteriyle doğrulanır." Foreground="#7D89A6" FontSize="11.5" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="BtnOpenIgnoreList" Click="BtnOpenIgnoreList_Click" Style="{StaticResource SecondaryBtnStyle}" Content="🚫 Hariç Tutulanlar" Margin="0,0,8,0"/>
+                                        <Button x:Name="BtnRemnantCleaner" Click="BtnRemnantCleaner_Click" Style="{StaticResource PrimaryBtnStyle}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="🔍" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="TxtRemnantCleaner" Text="Kalıntı Taraması Başlat" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="BtnStopRemnantScan" Click="BtnStopCleanup_Click" Style="{StaticResource DangerBtnStyle}" Visibility="Collapsed" Margin="8,0,0,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="⏹" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="TxtStopRemnantScan" Text="Durdur" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
 
-                        <Border Grid.Row="1" Background="#121624" BorderBrush="#1E253A" BorderThickness="1" CornerRadius="10" Padding="24">
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="580">
-                                <TextBlock Text="🧩" FontSize="36" HorizontalAlignment="Center" Margin="0,0,0,10"/>
-                                <TextBlock x:Name="TxtRemnantInfoTitle" Text="Envanter Korumalı Derin Tarama &amp; Doğrudan Kalıcı Silme" Foreground="White" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                                <TextBlock x:Name="TxtRemnantInfoBody" Text="Tarama salt okunur çalışır. Steam/Epic kütüphaneleri, kurulu uygulamalar, taşınabilir klasörler ve kısayollar koruma altına alınır; onayladığınız Registry anahtarları otomatik .reg olarak yedeklenip klasörler doğrudan kalıcı silinir."
-                                           Foreground="#8A96B8" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" LineHeight="19" Margin="0,0,0,16"/>
-                                <ProgressBar x:Name="RemnantProgressBar" Height="6" IsIndeterminate="True" Visibility="Collapsed" Background="#1C2236" Foreground="#00D2FF" BorderThickness="0" Margin="0,0,0,10"/>
-                                <TextBlock x:Name="TxtRemnantScanStatus" Text="Taramaya hazır." Foreground="#38BDF8" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                <TextBlock x:Name="TxtRemnantLastResult" Text="" Foreground="#7D89A6" FontSize="11.5" HorizontalAlignment="Center" Margin="0,6,0,0"/>
-                            </StackPanel>
-                        </Border>
+                            <Border Grid.Row="1" Background="#121624" BorderBrush="#1E253A" BorderThickness="1" CornerRadius="10" Padding="24">
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="580">
+                                    <TextBlock Text="🧩" FontSize="36" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                                    <TextBlock x:Name="TxtRemnantInfoTitle" Text="Envanter Korumalı Derin Tarama &amp; Doğrudan Kalıcı Silme" Foreground="White" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                    <TextBlock x:Name="TxtRemnantInfoBody" Text="Tarama salt okunur çalışır. Steam/Epic kütüphaneleri, kurulu uygulamalar, taşınabilir klasörler ve kısayollar koruma altına alınır; onayladığınız Registry anahtarları otomatik .reg olarak yedeklenip klasörler doğrudan kalıcı silinir."
+                                               Foreground="#8A96B8" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" LineHeight="19" Margin="0,0,0,16"/>
+                                    <ProgressBar x:Name="RemnantProgressBar" Height="6" IsIndeterminate="True" Visibility="Collapsed" Background="#1C2236" Foreground="#00D2FF" BorderThickness="0" Margin="0,0,0,10"/>
+                                    <TextBlock x:Name="TxtRemnantScanStatus" Text="Taramaya hazır." Foreground="#38BDF8" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtRemnantLastResult" Text="" Foreground="#7D89A6" FontSize="11.5" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <ContentControl x:Name="RemnantReviewHost" Visibility="Collapsed"/>
                     </Grid>
 
                     <!-- VIEW 4: UYGULAMA GÜNCELLEME (WINGET) -->
@@ -1043,6 +1265,13 @@
                             </Grid>
                         </Border>
                     </Grid>
+
+                    <!-- EMBEDDED VIEWS 6-10 (ZERO POP-UPS) -->
+                    <ContentControl x:Name="ViewUninstaller" Visibility="Collapsed"/>
+                    <ContentControl x:Name="ViewDebloat" Visibility="Collapsed"/>
+                    <ContentControl x:Name="ViewLargeFiles" Visibility="Collapsed"/>
+                    <ContentControl x:Name="ViewSystemRepair" Visibility="Collapsed"/>
+                    <ContentControl x:Name="ViewSchedule" Visibility="Collapsed"/>
 
                 </Grid>
             </Grid>

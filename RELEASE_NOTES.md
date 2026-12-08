@@ -1,37 +1,34 @@
-# 🛡️ CoreCare v2.0.0 — Yeni Monokrom Kenar Çubuğu Arayüzü & Geri Yükleme Noktası Yöneticisi / Unified Sidebar UI & Restore Point Manager
+# 🛡️ CoreCare v2.1.0 — Tek Pencere Deneyimi & Canlı Görev, Bellek ve GPU Yöneticisi / Unified Single-Window UI & Live Task/Memory/GPU Manager
 
-> **CoreCare v2.0.0**, gökkuşağı renk karmaşasını ortadan kaldıran koyu arduvaz + camgöbeği (`#00D2FF`) kenar çubuğu mimarisi, sabit 2 satırlı standart modül kartları, başlık çubuğunda net **`⏻ Güç`** menüsü ve bilgisayardaki mevcut Windows Geri Yükleme Noktalarını listeleyip tek tıkla **geri döndürebilen / silebilen** tam **Sistem Geri Yükleme Noktası Yöneticisi** ile uygulamayı tamamen baştan tasarlar.
+> **CoreCare v2.1.0**, tüm araçların yalnızca ana pencere içinde gömülü açıldığı eksiksiz **tek pencere mimarisi** ve Standby RAM + GPU Shader Önbellek temizliğini **canlı, sıralanabilir Görev Yöneticisi** ile birleştiren **Bellek Yönetimi & Görev Yöneticisi** sunar.
 
 ---
 
-## 🇹🇷 Türkçe — v2.0.0 Yenilikleri
+## 🇹🇷 Türkçe — v2.1.0 Yenilikleri
 
-### 🎨 Arayüz Yeniden Tasarımı
-* **📐 Tek Tip Sol Navigasyon Menüsü:**
-  * **Ana Bakım:** `Sistem Temizliği` → `Bellek Yönetimi` → `Kalıntı Tarayıcı` → `Uygulama Güncelleme` → `Program Kaldırıcı`
-  * **Sistem Araçları:** `Windows Arındırma`, `Büyük Dosya Bulucu`, `Sistem Onarım`, `Otomatik Bakım`, `Geri Yükleme Noktaları`
-* **🎯 Sadeleştirilmiş Aksiyonda Yalnızca 2 Net Buton:** `Sistem Temizliği` altında **`🔍 Ön Analiz`** ve **`▶ Bakımı Başlat`** butonları; anlaşılır **`Tümünü Seç` / `Seçimi Temizle` / `Varsayılan Seçim`** kontrolleri.
-* **🃏 Sabit 2 Satır Standart Kartlar:** Tüm modül kartları tek tip yüksekliğe sabitlendi; ek notlar başlık yanındaki **`ⓘ`** ipucuna taşındı ve sağdaki **`Önerilen` / `İsteğe Bağlı`** etiketleri sabit `92px` genişlikte hizalandı.
-* **⏻ Başlık Çubuğunda Güç Menüsü & Uygulama İçi Görünümler:** *Yeniden Başlat* ve *Kapat* araçlardan ayrılıp üst başlıkta **`⏻ Güç`** menüsüne alındı; Standby RAM, Kalıntı Tarayıcı, Winget ve Geri Yükleme Noktaları doğrudan ana pencere içine gömüldü.
+### 🧠 Yeni Özellik: Canlı Görev Yöneticisi + RAM & GPU/VRAM Önbellek Merkezi
+* **Dual Donanım Şeridi:** Üst bölümdeki kompakt iki kartta anlık **Sistem RAM & Standby Önbellek** durumu (`🧠 RAM Boşalt`) ve **GPU Adı, VRAM Kullanımı & GPU Yükü** (`🧹 GPU Önbellek`) tek tık temizleme butonlarıyla birlikte gösterilir.
+* **Canlı Sıralanabilir İşlem Tablosu:** Açık uygulamalar Windows Görev Yöneticisi tarzında gruplanır (`Ad`, `CPU %`, `Bellek`, `Disk`, `Ağ / I/O`, `GPU %`, `VRAM`). Tüm sütun başlıkları artan/azalan sıralama destekler ve üstünde anlık toplam sistem kullanımını gösterir.
+* **Tekli / Çoklu Görev Sonlandırma & Koruma:** Arama kutusu, `⏸ Canlı İzlemesini Duraklat` düğmesi, onay kutuları veya satır sonu `✕` ile güvenli şekilde işlem kapatma; kritik Windows sistem süreçleri ve CoreCare otomatik koruma altındadır.
+* **Sıfır Arka Plan Yükü:** Canlı işlem zamanlayıcısı yalnızca `Bellek Yönetimi` sekmesi açıkken çalışır.
 
-### 🛡️ Yeni Özellik: Sistem Geri Yükleme Noktası Yöneticisi
-* **Tam Yaşam Döngüsü:** Bilgisayardaki tüm mevcut Windows Geri Yükleme Noktalarını (WMI `root\default:SystemRestore` üzerinden sıra numarası, açıklama, tür ve tarihle) listeler.
-* **Oluştur / Geri Yükle / Sil:** Özel açıklamayla yeni geri yükleme noktası oluşturma, seçilen noktaya doğrudan geri yükleme (`SystemRestore.Restore`) başlatma veya eski noktaları native `srclient.dll` (`SRRemoveRestorePoint`) ile kalıcı silme desteği sunar.
+### 🪟 Tamamıyla Tek Pencere Mimarisi (Sıfır Açılır Pencere)
+* **Tüm Sekmeler Gömülü:** Önceden ayrı açılır pencere olarak açılan `Program Kaldırıcı`, `Windows Arındırma`, `Büyük Dosya Bulucu`, `Sistem Onarım`, `Otomatik Bakım` ve `Kalıntı Önizleme` görünümleri ana CoreCare çerçevesinin içine doğrudan entegre edildi.
+* **Tutarlı Görünüm & Canlı Dil Senkronizasyonu:** Çift pencere kenarlığı ve üst üste binen modal akışlar kaldırıldı; `TR / EN` dil değişimi gömülü görünümlerin tamamını anlık günceller.
 
 ---
 
 ## 🇬🇧 English — Release Highlights
 
-### 🎨 Unified Desktop UI Redesign
-* **📐 Monochrome Sidebar Navigation:** Eliminates multi-colored top buttons in favor of an obsidian-slate sidebar with a single `#00D2FF` active indicator bar (`System Cleanup`, `Memory Manager`, `Remnant Scanner`, `App Updates`, `Uninstaller` + `System Tools`).
-* **🎯 Focused Cleanup Workspace:** Clean 2-button header (`Dry-Run` & `Start Maintenance`), clear selection controls (`Select All`, `Clear Selection`, `Default Selection`), uniform 2-line module cards with `ⓘ` detail tooltips, and aligned `92px` category badges.
-* **⏻ Title-Bar Power Menu & Inline Views:** Restart and Shut Down live cleanly in the header `Power` menu, while Memory Manager (live physical/standby metrics), Remnant Scanner, Winget Updates, and Restore Points run natively inside the main shell.
+### 🧠 Live Task Manager + RAM & GPU/VRAM Cache Hub
+* **Dual Hardware Telemetry Cards:** Side-by-side compact cards display live **Physical RAM / Standby Cache** (`Purge RAM`) and **GPU Name / VRAM Usage / GPU Load** (`GPU Cache` cleaner for DirectX, NVIDIA, AMD, and Intel shader caches).
+* **Sortable Live Process Table:** Groups running processes cleanly (`Name`, `CPU`, `Memory`, `Disk`, `Net / I/O`, `GPU`, `VRAM`) with clickable column headers, live system totals, search filtering, pause/resume toggle, and protected single/multi-select `End Task`.
 
-### 🛡️ System Restore Point Manager
-* **Inspect, Create, Roll Back & Delete:** Queries existing Windows Restore Points via WMI, creates named checkpoints, initiates rollbacks cleanly, and deletes unneeded restore points via native `srclient.dll` (`SRRemoveRestorePoint`).
+### 🪟 Unified Single-Window Architecture
+* **Zero Tool Pop-ups:** `Program Uninstaller`, `Windows Debloat & Startup`, `Large File Finder`, `System Repair`, `Scheduled Maintenance`, and `Remnant Review` now render natively inside the single main window viewport with synchronized live `TR / EN` switching.
 
 ---
 
 ## 📦 İndirme Dosyaları / Release Assets
-* **`CoreCare_v2.0.0_Setup.msi`** — 64-bit Windows Kurulum Paketi (`C:\Program Files\CoreCare`)
-* **`CoreCare_v2.0.0_Portable.exe`** — Tek Dosya Taşınabilir Sürüm (Kurulum Gerektirmez)
+* **`CoreCare_v2.1.0_Setup.msi`** — 64-bit Windows Kurulum Paketi (`C:\Program Files\CoreCare`)
+* **`CoreCare_v2.1.0_Portable.exe`** — Tek Dosya Taşınabilir Sürüm (Kurulum Gerektirmez)

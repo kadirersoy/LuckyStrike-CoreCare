@@ -95,7 +95,7 @@ namespace LuckyStrikeCleanUp
         }
     }
 
-    public partial class LargeFileFinderWindow : Window
+    public partial class LargeFileFinderWindow : UserControl
     {
         private class DriveChoice
         {
@@ -119,16 +119,24 @@ namespace LuckyStrikeCleanUp
         private CancellationTokenSource _cts;
         private bool _isScanning = false;
 
+        public bool IsBusy { get { return _isScanning; } }
+
         public LargeFileFinderWindow(CleanUpEngine engine)
         {
             InitializeComponent();
-            MaxHeight = SystemParameters.WorkArea.Height + 12;
 
             _engine = engine;
             FilesListBox.ItemsSource = _filteredFiles;
 
             PopulatePickers();
             ApplyLocalization();
+        }
+
+        public void RefreshLocalization()
+        {
+            ApplyLocalization();
+            if (_allFiles != null && _allFiles.Count > 0)
+                FilesListBox.Items.Refresh();
         }
 
         private void PopulatePickers()
@@ -168,11 +176,10 @@ namespace LuckyStrikeCleanUp
 
         private void ApplyLocalization()
         {
-            Title = AppLang.T("Büyük Dosya Bulucu - CoreCare", "Large File Finder - CoreCare");
             TxtTitle.Text = AppLang.T("Büyük Dosya Bulucu", "Large File Finder");
             TxtSubtitle.Text = AppLang.T(
-                "Disk alanını tüketen büyük dosyaları hızla bulun ve doğrudan silin",
-                "Quickly find and permanently remove space-hogging large files");
+                "Disk alanını tüketen büyük dosyaları hızla bulun ve doğrudan silin.",
+                "Quickly find and permanently remove space-hogging large files.");
 
             LblDrive.Text = AppLang.T("Sürücü:", "Drive:");
             LblMinSize.Text = AppLang.T("En Az:", "Min Size:");
@@ -187,13 +194,15 @@ namespace LuckyStrikeCleanUp
             BtnStop.Content = AppLang.T("⏹ Durdur", "⏹ Stop");
             TxtSearchPlaceholder.Text = AppLang.T("🔍 Dosya veya klasör ara...", "🔍 Search file or folder...");
             BtnClearSearch.ToolTip = AppLang.T("Aramayı temizle", "Clear search");
-            TxtEmptyState.Text = AppLang.T(
-                "Taramayı başlatmak için sürücü ve boyut seçip 'Tara' butonuna tıklayın.",
-                "Select a drive and minimum size, then click 'Scan' to find large files.");
-            TxtStatusSummary.Text = AppLang.T("Taramaya hazır.", "Ready to scan.");
+            if (_allFiles.Count == 0 && !_isScanning)
+            {
+                TxtEmptyState.Text = AppLang.T(
+                    "Taramayı başlatmak için sürücü ve boyut seçip 'Tara' butonuna tıklayın.",
+                    "Select a drive and minimum size, then click 'Scan' to find large files.");
+                TxtStatusSummary.Text = AppLang.T("Taramaya hazır.", "Ready to scan.");
+            }
             BtnSelectAll.Content = AppLang.T("Tümü", "All");
             BtnDeselectAll.Content = AppLang.T("Temizle", "Clear");
-            BtnClose.Content = AppLang.T("Kapat", "Close");
             UpdateSelectionFooter();
         }
 
@@ -567,7 +576,7 @@ namespace LuckyStrikeCleanUp
                           "'{0}' ({1}) will be permanently deleted directly (bypassing Recycle Bin).\n\nLocation:\n{2}"),
                 item.FileName, item.SizeFormatted, item.FullPath);
 
-            if (!AppDialog.Confirm(this,
+            if (!AppDialog.Confirm(Window.GetWindow(this),
                 AppLang.T("Kalıcı Silme Onayı", "Confirm Permanent Deletion"),
                 msg,
                 AppLang.T("🗑️ Kalıcı Sil", "🗑️ Delete Permanently"),
@@ -593,7 +602,7 @@ namespace LuckyStrikeCleanUp
             }
             else
             {
-                AppDialog.ShowWarning(this,
+                AppDialog.ShowWarning(Window.GetWindow(this),
                     AppLang.T("Silinemedi", "Deletion Failed"),
                     AppLang.T("Dosya başka bir program tarafından kullanılıyor veya yönetici yetkisi gerektiriyor.",
                               "File may be locked by another process or require Administrator permissions."),
@@ -613,7 +622,7 @@ namespace LuckyStrikeCleanUp
                           "{0} selected large files ({1} total) will be permanently deleted directly (bypassing Recycle Bin). This action cannot be undone."),
                 selected.Count, CleanUpEngine.FormatBytes(totalBytes));
 
-            if (!AppDialog.Confirm(this,
+            if (!AppDialog.Confirm(Window.GetWindow(this),
                 AppLang.T("Toplu Kalıcı Silme Onayı", "Confirm Bulk Permanent Deletion"),
                 msg,
                 AppLang.T("🗑️ Kalıcı Sil", "🗑️ Delete Permanently"),
@@ -662,51 +671,12 @@ namespace LuckyStrikeCleanUp
 
             if (failedCount > 0)
             {
-                AppDialog.ShowWarning(this,
+                AppDialog.ShowWarning(Window.GetWindow(this),
                     AppLang.T("Kısmi Tamamlandı", "Partially Completed"),
                     TxtStatusSummary.Text,
                     AppLang.T("Bazı dosyalar kullanımda veya yönetici izni gerektiriyor olabilir.",
                               "Some files may be in use or require Administrator permissions."));
             }
-        }
-
-        private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
-        {
-            if (e.ClickCount == 2) ToggleMaximize();
-            else if (e.ChangedButton == MouseButton.Left && e.LeftButton == MouseButtonState.Pressed)
-            {
-                try { DragMove(); } catch { }
-            }
-        }
-
-        private void BtnMaximize_Click(object sender, RoutedEventArgs e) { ToggleMaximize(); }
-
-        private void ToggleMaximize()
-        {
-            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-        }
-
-        private void Window_StateChanged(object sender, EventArgs e)
-        {
-            bool isMax = WindowState == WindowState.Maximized;
-            RootWindowBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(12);
-            TitleBarBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(12, 12, 0, 0);
-            FooterBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(0, 0, 12, 12);
-            BtnMaximize.Content = isMax ? "🗗" : "🗖";
-        }
-
-        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
-        {
-            if (_isScanning && _cts != null)
-            {
-                try { _cts.Cancel(); } catch { }
-            }
-            base.OnClosing(e);
-        }
-
-        private void BtnClose_Click(object sender, RoutedEventArgs e)
-        {
-            Close();
         }
     }
 }

@@ -12,7 +12,7 @@ using System.Windows.Media;
 
 namespace LuckyStrikeCleanUp
 {
-    public partial class RemnantReviewWindow : Window
+    public partial class RemnantReviewWindow : UserControl
     {
         private readonly RemnantScanner _scanner;
         private readonly List<RemnantItem> _allItems;
@@ -22,14 +22,16 @@ namespace LuckyStrikeCleanUp
         private bool _isCleaning = false;
         private bool _isRescanning = false;
 
-        private bool IsBusy { get { return _isCleaning || _isRescanning; } }
+        public bool IsBusy { get { return _isCleaning || _isRescanning; } }
 
         public RemnantCleanResult CleanResult { get; private set; }
+
+        public event EventHandler CloseRequested;
+        public event Action<RemnantCleanResult> CleanupCompleted;
 
         public RemnantReviewWindow(RemnantScanner scanner, RemnantScanResult scanResult)
         {
             InitializeComponent();
-            MaxHeight = SystemParameters.WorkArea.Height + 12;
 
             _scanner = scanner;
             _allItems = scanResult != null && scanResult.Items != null
@@ -66,10 +68,16 @@ namespace LuckyStrikeCleanUp
             UpdateSelectionSummary();
         }
 
+        public void RefreshLocalization()
+        {
+            ApplyLocalization();
+            ApplyFilters();
+            UpdateSelectionSummary();
+        }
+
         private void ApplyLocalization()
         {
-            Title = AppLang.T("Kalıntı Temizleyici - Önizleme ve Onay", "Remnant Cleaner - Preview & Confirm");
-            TxtTitleMain.Text = AppLang.T("Kalıntı Temizleyici", "Remnant Cleaner");
+            TxtTitleMain.Text = AppLang.T("Kalıntı Tarayıcı", "Remnant Scanner");
             TxtTitleSub.Text = AppLang.T("Önizleme & Onay", "Preview & Confirm");
             BtnSelectSafe.Content = AppLang.T("✓ Güvenli Seç", "✓ Select Safe");
             BtnSelectSafe.ToolTip = AppLang.T("Belgeler ve Saved Games hariç klasör/cache kalıntılarını seçer", "Selects folder/cache remnants excluding Documents and Saved Games");
@@ -94,7 +102,7 @@ namespace LuckyStrikeCleanUp
             BtnRescan.Content = AppLang.T("🔄 Yeniden Tara", "🔄 Rescan");
             BtnIgnoreSelected.Content = AppLang.T("🚫 Seçilenleri Hariç Tut", "🚫 Ignore Selected");
             BtnCleanSelected.Content = AppLang.T("🗑️ Seçilenleri Temizle", "🗑️ Clean Selected");
-            BtnCancel.Content = AppLang.T("Kapat", "Close");
+            BtnCancel.Content = AppLang.T("← Taramaya Dön", "← Back");
         }
 
         private void UpdateIgnoreListButton()
@@ -271,7 +279,8 @@ namespace LuckyStrikeCleanUp
         {
             if (IsBusy) return;
             var dlg = new RemnantIgnoreListWindow();
-            dlg.Owner = this;
+            Window ownerWin = Window.GetWindow(this);
+            if (ownerWin != null) dlg.Owner = ownerWin;
             dlg.ShowDialog();
 
             if (dlg.WasModified)
@@ -338,7 +347,6 @@ namespace LuckyStrikeCleanUp
             BtnIgnoreSelected.IsEnabled = false;
             BtnIgnoreList.IsEnabled = false;
             BtnCancel.IsEnabled = false;
-            BtnTitleClose.IsEnabled = false;
             RescanProgressBar.Visibility = Visibility.Visible;
             TxtActionHint.Text = "Sistem envanteri ve kalıntılar yeniden taranıyor...";
 
@@ -377,8 +385,8 @@ namespace LuckyStrikeCleanUp
             }
             catch (Exception ex)
             {
-                TxtActionHint.Text = "Yeniden tarama sırasında hata oluştu.";
-                AppDialog.ShowError(this, "Tarama Hatası", "Kalıntılar yeniden taranırken bir hata oluştu.", ex.Message);
+                TxtActionHint.Text = AppLang.T("Yeniden tarama sırasında hata oluştu.", "Error while rescanning remnants.");
+                AppDialog.ShowError(Window.GetWindow(this), AppLang.T("Tarama Hatası", "Scan Error"), AppLang.T("Kalıntılar yeniden taranırken bir hata oluştu.", "An error occurred during remnant rescan."), ex.Message);
             }
             finally
             {
@@ -386,7 +394,6 @@ namespace LuckyStrikeCleanUp
                 RescanProgressBar.Visibility = Visibility.Collapsed;
                 BtnIgnoreList.IsEnabled = true;
                 BtnCancel.IsEnabled = true;
-                BtnTitleClose.IsEnabled = true;
                 UpdateSelectionSummary();
             }
         }
@@ -446,7 +453,7 @@ namespace LuckyStrikeCleanUp
                     "🛡️ {0} Registry kaydı silinmeden önce otomatik .reg dosyasına yedeklenecektir.",
                     "🛡️ {0} Registry keys will be backed up to .reg files before deletion."), regCount);
 
-            if (!AppDialog.Confirm(this,
+            if (!AppDialog.Confirm(Window.GetWindow(this),
                 AppLang.T("Kalıntı Temizliği Onayı", "Confirm Remnant Cleanup"),
                 confirmMsg,
                 AppLang.T("🗑️ Kalıcı Sil", "🗑️ Delete Permanently"),
@@ -463,7 +470,6 @@ namespace LuckyStrikeCleanUp
             BtnIgnoreSelected.IsEnabled = false;
             BtnIgnoreList.IsEnabled = false;
             BtnCancel.IsEnabled = false;
-            BtnTitleClose.IsEnabled = false;
 
             bool shouldClose = false;
             try
@@ -496,67 +502,31 @@ namespace LuckyStrikeCleanUp
                     ? (AppLang.T("🛡️ Registry Yedek Konumu:\n", "🛡️ Registry Backup Location:\n") + CleanResult.RegistryBackupFolder)
                     : null;
 
-                AppDialog.ShowSuccess(this, AppLang.T("Kalıntı Temizliği Tamamlandı", "Remnant Cleanup Completed"), summary, backupDetail);
+                AppDialog.ShowSuccess(Window.GetWindow(this), AppLang.T("Kalıntı Temizliği Tamamlandı", "Remnant Cleanup Completed"), summary, backupDetail);
                 shouldClose = true;
             }
             catch (Exception ex)
             {
-                AppDialog.ShowError(this, AppLang.T("Temizlik Hatası", "Cleanup Error"), AppLang.T("Kalıntı temizliği sırasında bir hata oluştu.", "An error occurred during remnant cleanup."), ex.Message);
+                AppDialog.ShowError(Window.GetWindow(this), AppLang.T("Temizlik Hatası", "Cleanup Error"), AppLang.T("Kalıntı temizliği sırasında bir hata oluştu.", "An error occurred during remnant cleanup."), ex.Message);
             }
             finally
             {
                 _isCleaning = false;
                 BtnIgnoreList.IsEnabled = true;
                 BtnCancel.IsEnabled = true;
-                BtnTitleClose.IsEnabled = true;
                 UpdateSelectionSummary();
             }
 
-            if (shouldClose)
+            if (shouldClose && CleanupCompleted != null)
             {
-                DialogResult = true;
-                Close();
+                CleanupCompleted(CleanResult);
             }
-        }
-
-        private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
-        {
-            if (e.ClickCount == 2) ToggleMaximize();
-            else if (e.ChangedButton == MouseButton.Left && e.LeftButton == MouseButtonState.Pressed)
-            {
-                try { DragMove(); } catch { }
-            }
-        }
-
-        private void BtnMaximize_Click(object sender, RoutedEventArgs e) { ToggleMaximize(); }
-
-        private void ToggleMaximize()
-        {
-            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-        }
-
-        private void Window_StateChanged(object sender, EventArgs e)
-        {
-            bool isMax = WindowState == WindowState.Maximized;
-            RootWindowBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(12);
-            TitleBarBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(12, 12, 0, 0);
-            FooterBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(0, 0, 12, 12);
-            BtnMaximize.Content = isMax ? "🗗" : "🗖";
-        }
-
-        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
-        {
-            if (IsBusy)
-            {
-                e.Cancel = true;
-                return;
-            }
-            base.OnClosing(e);
         }
 
         private void BtnClose_Click(object sender, RoutedEventArgs e)
         {
-            if (!IsBusy) Close();
+            if (!IsBusy && CloseRequested != null)
+                CloseRequested(this, EventArgs.Empty);
         }
     }
 }

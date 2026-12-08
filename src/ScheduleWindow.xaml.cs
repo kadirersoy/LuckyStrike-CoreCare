@@ -10,12 +10,15 @@ using System.Xml;
 
 namespace LuckyStrikeCleanUp
 {
-    public partial class ScheduleWindow : Window
+    public partial class ScheduleWindow : UserControl
     {
         public const string TaskName = "CoreCare_AutoMaintenance";
         private readonly CleanUpEngine _engine;
         private bool _taskExists = false;
         private bool _isBusy = false;
+        private bool _hasLoadedOnce = false;
+
+        public bool IsBusy { get { return _isBusy; } }
 
         private static readonly string[] DayCodes = { "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN" };
 
@@ -64,10 +67,32 @@ namespace LuckyStrikeCleanUp
             CmbMinute.SelectedIndex = 0;
         }
 
+        public void RefreshLocalization()
+        {
+            int prevFreq = CmbFrequency.SelectedIndex;
+            int prevDow = CmbDayOfWeek.SelectedIndex;
+            int prevDom = CmbDayOfMonth.SelectedIndex;
+            int prevHour = CmbHour.SelectedIndex;
+            int prevMin = CmbMinute.SelectedIndex;
+
+            PopulatePickers();
+
+            if (prevFreq >= 0 && prevFreq < CmbFrequency.Items.Count) CmbFrequency.SelectedIndex = prevFreq;
+            if (prevDow >= 0 && prevDow < CmbDayOfWeek.Items.Count) CmbDayOfWeek.SelectedIndex = prevDow;
+            if (prevDom >= 0 && prevDom < CmbDayOfMonth.Items.Count) CmbDayOfMonth.SelectedIndex = prevDom;
+            if (prevHour >= 0 && prevHour < CmbHour.Items.Count) CmbHour.SelectedIndex = prevHour;
+            if (prevMin >= 0 && prevMin < CmbMinute.Items.Count) CmbMinute.SelectedIndex = prevMin;
+
+            ApplyLocalization();
+            var _ignored = RefreshTaskStatusAsync();
+        }
+
         private void ApplyLocalization()
         {
-            Title = AppLang.T("Otomatik Sessiz Bakım - CoreCare", "Scheduled Silent Maintenance - CoreCare");
             TxtTitle.Text = AppLang.T("Otomatik Sessiz Bakım", "Scheduled Silent Maintenance");
+            TxtSubtitle.Text = AppLang.T(
+                "Windows Görev Zamanlayıcı ile sıfır RAM tüketimli periyodik sessiz bakım planlayın.",
+                "Schedule periodic silent maintenance via native Windows Task Scheduler with 0 MB background RAM.");
             TxtTaskStatusTitle.Text = AppLang.T("Windows Görev Zamanlayıcı Durumu", "Windows Task Scheduler Status");
             LblFrequency.Text = AppLang.T("Bakım Sıklığı:", "Frequency:");
             LblDayOfWeek.Text = AppLang.T("Haftanın Günü:", "Day of Week:");
@@ -77,12 +102,13 @@ namespace LuckyStrikeCleanUp
                 "• Windows Görev Zamanlayıcı'yı kullanır — arka planda çalışan servis yoktur (0 MB RAM).\n• Kayıtlı modül tercihlerinizle (--silent) sessiz çalışır ve masaüstünü kesmemek için Explorer simge yenilemesini atlar.",
                 "• Uses native Windows Task Scheduler — zero background service (0 MB RAM).\n• Runs silently (--silent) with your saved module preferences and skips Explorer icon refresh to avoid desktop interruption.");
             BtnRemoveSchedule.Content = AppLang.T("🗑️ Görevi Kaldır", "🗑️ Remove Task");
-            BtnClose.Content = AppLang.T("Kapat", "Close");
             BtnSaveSchedule.Content = AppLang.T("✓ Görevi Kaydet", "✓ Save Schedule");
         }
 
         private async void ScheduleWindow_Loaded(object sender, RoutedEventArgs e)
         {
+            if (_hasLoadedOnce) return;
+            _hasLoadedOnce = true;
             await RefreshTaskStatusAsync();
         }
 
@@ -285,7 +311,7 @@ namespace LuckyStrikeCleanUp
             if (_isBusy) return;
             if (!CleanUpEngine.IsAdministrator())
             {
-                AppDialog.ShowWarning(this,
+                AppDialog.ShowWarning(Window.GetWindow(this),
                     AppLang.T("Yönetici Yetkisi Gerekli", "Administrator Required"),
                     AppLang.T("Zamanlanmış bakım görevi oluşturmak için CoreCare'i Yönetici olarak çalıştırın.",
                               "Please run CoreCare as Administrator to register a scheduled maintenance task."));
@@ -328,14 +354,14 @@ namespace LuckyStrikeCleanUp
                     _engine.WriteLog("SUCCESS", string.Format(AppLang.T(
                         "Otomatik bakım görevi kaydedildi: {0} ({1} {2})",
                         "Scheduled maintenance task saved: {0} ({1} {2})"), TaskName, schedulePart, timeArg));
-                    AppDialog.ShowSuccess(this,
+                    AppDialog.ShowSuccess(Window.GetWindow(this),
                         AppLang.T("Otomatik Bakım Kaydedildi", "Schedule Saved"),
                         AppLang.T("Zamanlanmış sessiz bakım görevi Windows Görev Zamanlayıcı'ya başarıyla eklendi.",
                                   "Scheduled silent maintenance task has been registered in Windows Task Scheduler."));
                 }
                 else
                 {
-                    AppDialog.ShowError(this,
+                    AppDialog.ShowError(Window.GetWindow(this),
                         AppLang.T("Görev Kaydedilemedi", "Failed to Save Schedule"),
                         string.Format(AppLang.T("Windows Görev Zamanlayıcı hata kodu döndürdü: {0}", "Windows Task Scheduler returned error code: {0}"), code));
                 }
@@ -349,7 +375,7 @@ namespace LuckyStrikeCleanUp
         private async void BtnRemoveSchedule_Click(object sender, RoutedEventArgs e)
         {
             if (_isBusy || !_taskExists) return;
-            if (!AppDialog.Confirm(this,
+            if (!AppDialog.Confirm(Window.GetWindow(this),
                 AppLang.T("Otomatik Bakımı Kaldır", "Remove Scheduled Maintenance"),
                 AppLang.T("CoreCare_AutoMaintenance zamanlanmış görevi Windows Görev Zamanlayıcı'dan kaldırılacak.",
                           "The CoreCare_AutoMaintenance task will be removed from Windows Task Scheduler."),
@@ -367,13 +393,13 @@ namespace LuckyStrikeCleanUp
                 if (code == 0)
                 {
                     _engine.WriteLog("INFO", AppLang.T("Otomatik bakım görevi kaldırıldı: ", "Scheduled maintenance task removed: ") + TaskName);
-                    AppDialog.ShowSuccess(this,
+                    AppDialog.ShowSuccess(Window.GetWindow(this),
                         AppLang.T("Görev Kaldırıldı", "Schedule Removed"),
                         AppLang.T("Otomatik sessiz bakım görevi başarıyla kaldırıldı.", "Scheduled silent maintenance task removed."));
                 }
                 else
                 {
-                    AppDialog.ShowWarning(this,
+                    AppDialog.ShowWarning(Window.GetWindow(this),
                         AppLang.T("Kaldırılamadı", "Remove Failed"),
                         string.Format(AppLang.T("Görev kaldırılamadı (kod: {0}).", "Could not remove task (code: {0})."), code));
                 }
@@ -389,31 +415,12 @@ namespace LuckyStrikeCleanUp
             _isBusy = busy;
             BtnSaveSchedule.IsEnabled = !busy;
             BtnRemoveSchedule.IsEnabled = !busy && _taskExists;
-            BtnClose.IsEnabled = !busy;
         }
 
         private static string GetCurrentExecutablePath()
         {
             try { return Process.GetCurrentProcess().MainModule.FileName; }
             catch { return System.Reflection.Assembly.GetExecutingAssembly().Location; }
-        }
-
-        private void Window_KeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.Key == Key.Escape && !_isBusy) Close();
-        }
-
-        private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
-        {
-            if (e.ChangedButton == MouseButton.Left && e.LeftButton == MouseButtonState.Pressed)
-            {
-                try { DragMove(); } catch { }
-            }
-        }
-
-        private void BtnClose_Click(object sender, RoutedEventArgs e)
-        {
-            if (!_isBusy) Close();
         }
     }
 }

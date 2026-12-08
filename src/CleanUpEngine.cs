@@ -42,6 +42,14 @@ namespace LuckyStrikeCleanUp
         public bool WasCancelled { get; set; }
     }
 
+    public class GpuCacheCleanResult
+    {
+        public long FreedBytes { get; set; }
+        public int ClearedDirCount { get; set; }
+        public bool HasWarnings { get; set; }
+        public string Message { get; set; }
+    }
+
     public class CleanStepItem : INotifyPropertyChanged
     {
         private int _id;
@@ -2131,6 +2139,42 @@ namespace LuckyStrikeCleanUp
         public RemnantScanner CreateRemnantScanner()
         {
             return new RemnantScanner(this);
+        }
+
+        public async Task<GpuCacheCleanResult> CleanGpuShaderCachesAsync()
+        {
+            return await Task.Run(() =>
+            {
+                var result = new GpuCacheCleanResult();
+                var dirs = GetGpuShaderCacheDirs();
+                long bytesBefore = 0;
+                int filesBefore = 0;
+                MeasureDirectories(dirs, ref bytesBefore, ref filesBefore, CancellationToken.None, 80000);
+
+                bool hasWarning = false;
+                int touchedDirs = 0;
+                foreach (var dir in dirs)
+                {
+                    if (!Directory.Exists(dir)) continue;
+                    touchedDirs++;
+                    SmartDeleteDirectory(dir, ref hasWarning, CancellationToken.None);
+                }
+
+                long bytesAfter = 0;
+                int filesAfter = 0;
+                MeasureDirectories(dirs, ref bytesAfter, ref filesAfter, CancellationToken.None, 80000);
+
+                long freed = Math.Max(0L, bytesBefore - bytesAfter);
+                result.FreedBytes = freed;
+                result.ClearedDirCount = touchedDirs;
+                result.HasWarnings = hasWarning;
+                result.Message = freed > 0
+                    ? string.Format(AppLang.T("GPU önbelleği temizlendi ({0} serbest bırakıldı).", "GPU shader cache cleared ({0} freed)."), FormatBytes(freed))
+                    : AppLang.T("DirectX ve GPU shader önbelleği temizlendi (kilitli aktif dosyalar korundu).", "DirectX and GPU shader cache cleared (locked active files skipped).");
+
+                WriteLog(hasWarning ? "WARN" : "SUCCESS", result.Message);
+                return result;
+            });
         }
 
         public static bool IsNoisyWingetLine(string raw)

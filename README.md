@@ -23,8 +23,8 @@
 ## 📸 Ekran Görüntüleri / Screenshots
 
 ### 🚀 1. Sistem Temizliği, Monokrom Kenar Çubuğu & Ön Analiz / Unified Sidebar & Dry-Run Analysis
-* 🇹🇷 Gökkuşağı butonlardan arındırılmış tek tip monokrom sol menü (`Sistem Temizliği` → `Bellek Yönetimi` → `Kalıntı Tarayıcı` → `Uygulama Güncelleme` → `Program Kaldırıcı` + `Sistem Araçları`), sabit 2 satırlı standart modül kartları (`ⓘ` ipucu ve hizalı `Önerilen` / `İsteğe Bağlı` etiketleri), yalnızca **`🔍 Ön Analiz`** & **`▶ Bakımı Başlat`** butonları ve üst başlıkta **`⏻ Güç`** menüsü.
-* 🇬🇧 Cohesive obsidian-slate sidebar navigation (`System Cleanup` → `Memory Manager` → `Remnant Scanner` → `App Updates` → `Uninstaller` + `System Tools`), strictly uniform 2-line module cards with `ⓘ` tooltips and aligned `Recommended` / `Optional` badges, focused 2-button action header (`Dry-Run` & `Start Maintenance`), and a clean title-bar **`⏻ Power`** menu.
+* 🇹🇷 Tüm araçlar **tek ana pencere** içinde açılır (ayrı açılır pencere karmaşası yoktur). Tek tip monokrom sol menü (`Sistem Temizliği` → `Bellek & Görev Yöneticisi` → `Kalıntı Tarayıcı` → `Uygulama Güncelleme` → `Program Kaldırıcı` + `Sistem Araçları`), sabit 2 satırlı standart modül kartları (`ⓘ` ipucu ve hizalı `Önerilen` / `İsteğe Bağlı` etiketleri) ve üst başlıkta **`⏻ Güç`** menüsü.
+* 🇬🇧 Every tool embeds natively inside **one unified window** with zero modal pop-up clutter: cohesive obsidian-slate sidebar (`System Cleanup` → `Memory & Task Manager` → `Remnant Scanner` → `App Updates` → `Uninstaller` + `System Tools`), strictly uniform 2-line module cards with `ⓘ` tooltips and aligned `Recommended` / `Optional` badges, and a clean title-bar **`⏻ Power`** menu.
 
 <p align="center">
   <img src="docs/images/corecare_main.png" alt="CoreCare Ana Ekran / Main Window" width="95%" />
@@ -32,7 +32,17 @@
 
 ---
 
-### ✨ 2. Windows Arındırma (Çift Yönlü Debloat) / Reversible Windows Debloat
+### 🧠 2. Bellek Yönetimi & Canlı Görev Yöneticisi (RAM + GPU/VRAM) / Live Task Manager & Cache Hub
+* 🇹🇷 Üst kartlarda canlı **RAM / Standby** (`🧠 RAM Boşalt`) ve **GPU Adı / VRAM / GPU Yükü** (`🧹 GPU Önbellek`) bilgileri; altta ise `Ad`, `CPU`, `Bellek`, `Disk`, `Ağ / I/O`, `GPU` ve `VRAM` sütunlarına göre sıralanabilir, arama kutulu, duraklatılabilir ve kritik sistem süreçlerini koruyarak tekli/çoklu **Görevi Sonlandır** destekli canlı işlem tablosu.
+* 🇬🇧 Dual compact hardware cards for live **RAM / Standby** (`Purge RAM`) and **GPU Name / VRAM / Load** (`GPU Cache` cleaner) paired with a live sortable process table (`Name`, `CPU`, `Memory`, `Disk`, `Net / I/O`, `GPU`, `VRAM`), search filtering, pause toggle, and protected single/multi-select `End Task`.
+
+<p align="center">
+  <img src="docs/images/corecare_taskmgr.png" alt="CoreCare Bellek Yönetimi ve Canlı Görev Yöneticisi / Memory & Task Manager" width="95%" />
+</p>
+
+---
+
+### ✨ 3. Windows Arındırma (Çift Yönlü Debloat) / Reversible Windows Debloat
 * 🇹🇷 Telemetri, yapay zeka (Copilot / Recall / Click to Do), Başlat & Arama gizliliği, Görev Çubuğu / Gezgin, oyun performansı ve önceden kurulu bloatware uygulamalarını canlı durum tespiti, otomatik `.reg` yedeği ve tek tıkla geri alma (`↺`) ile güvenle yönetin.
 * 🇬🇧 Manage Telemetry, AI features (Copilot / Recall / Click to Do), Start & Search privacy, Taskbar & Explorer tweaks, gaming optimizations, and preinstalled apps with live state detection, automatic `.reg` backups, and one-click undo (`↺`).
 
@@ -42,7 +52,7 @@
 
 ---
 
-### ⚡ 3. Başlangıç Uygulamaları Yöneticisi / Startup Apps Manager
+### ⚡ 4. Başlangıç Uygulamaları Yöneticisi / Startup Apps Manager
 * 🇹🇷 `HKCU/HKLM Run`, `WOW6432Node\Run`, Başlangıç klasörleri ve Microsoft dışı oturum açma Zamanlanmış Görevlerini tek ekranda görüntüleyin; Windows Görev Yöneticisi (`StartupApproved`) ile %100 senkronize tek tıkla etkinleştirin veya devre dışı bırakın.
 * 🇬🇧 Manage `HKCU/HKLM Run`, `WOW6432Node\Run`, Startup folders, and non-Microsoft logon Scheduled Tasks — 100% synced with Windows Task Manager via `StartupApproved`.
 
@@ -52,7 +62,7 @@
 
 ---
 
-### 🧹 4. Akıllı Kalıntı Temizleyici & 📦 Program Kaldırıcı / Smart Remnant Cleaner & Program Uninstaller
+### 🧹 5. Akıllı Kalıntı Temizleyici & 📦 Program Kaldırıcı / Smart Remnant Cleaner & Program Uninstaller
 * 🇹🇷 Kurulu programları kendi kaldırıcısıyla kaldırıp geride kalan klasör, kısayol, zamanlanmış görev, Windows servisi ve Registry artıklarını tarar; doğrudan kalıcı siler ve Registry anahtarlarını otomatik `.reg` olarak yedekler. Bağımsız Kalıntı Temizleyici ise tam sistem envanteriyle doğrulanmış **Hariç Tutulanlar** ve **Yeniden Tara** sunar.
 * 🇬🇧 Runs built-in uninstallers followed by deep scans for leftover folders, shortcuts, tasks, Windows services, and Registry keys with automatic `.reg` backups and direct deletion; the standalone Remnant Cleaner adds full inventory protection, persistent **Ignore List**, and in-place **Rescan**.
 
@@ -73,8 +83,8 @@ Download the latest release from the official **[GitHub Releases](https://github
 
 | Paket / Package | Dosya / File | Açıklama / Description |
 | :--- | :--- | :--- |
-| **🚀 Windows Kurulum Paketi** / Setup MSI (x64) | `CoreCare_v2.0.0_Setup.msi` | `C:\Program Files\CoreCare` dizinine kurulum, yükseltmede açık uygulamayı sıfır uyarıyla otomatik kapatma, akıllı kısayol & simge senkronizasyonu.<br>Native 64-bit MSI installation with silent automatic app shutdown on upgrade and smart shortcut & icon synchronization. |
-| **⚡ Taşınabilir Sürüm** / Portable EXE (x64) | `CoreCare_v2.0.0_Portable.exe` | Sıfır kurulum, sıfır DLL bağımlılığı — tek `.exe` dosyasıyla her Windows 10/11 PC'de doğrudan çalışır (`--silent` CLI destekli).<br>Zero-dependency standalone binary — runs directly on any Windows 10/11 PC (`--silent` CLI supported). |
+| **🚀 Windows Kurulum Paketi** / Setup MSI (x64) | `CoreCare_v2.1.0_Setup.msi` | `C:\Program Files\CoreCare` dizinine kurulum, yükseltmede açık uygulamayı sıfır uyarıyla otomatik kapatma, akıllı kısayol & simge senkronizasyonu.<br>Native 64-bit MSI installation with silent automatic app shutdown on upgrade and smart shortcut & icon synchronization. |
+| **⚡ Taşınabilir Sürüm** / Portable EXE (x64) | `CoreCare_v2.1.0_Portable.exe` | Sıfır kurulum, sıfır DLL bağımlılığı — tek `.exe` dosyasıyla her Windows 10/11 PC'de doğrudan çalışır (`--silent` CLI destekli).<br>Zero-dependency standalone binary — runs directly on any Windows 10/11 PC (`--silent` CLI supported). |
 
 > [!TIP]
 > 🇹🇷 **Yönetici Yetkisi:** Standby RAM boşaltma, Windows Update / DISM temizliği, sistem servisleri, Başlangıç Görevleri ve Kayıt Defteri işlemleri için uygulamanın **Yönetici Olarak Çalıştır** yetkisiyle açılması gerekir.  

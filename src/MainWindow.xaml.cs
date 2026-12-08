@@ -12,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace LuckyStrikeCleanUp
 {
@@ -128,10 +129,28 @@ namespace LuckyStrikeCleanUp
         private HwndSource _hwndSource;
         private UpdateCheckResult _availableUpdate;
         private Window _updateDialog;
+        private readonly TaskMonitorEngine _taskMonitor;
+        private readonly DispatcherTimer _taskMonitorTimer;
+        private bool _isTaskMonitorPaused = false;
+        private bool _isTaskSampling = false;
+        private string _taskSortColumn = "ram";
+        private bool _taskSortDescending = true;
+        private readonly HashSet<string> _selectedProcessNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private List<ProcessGroupItem> _allProcesses = new List<ProcessGroupItem>();
+        private TaskMonitorSnapshot _lastTaskSnapshot;
+
+        private UninstallerWindow _uninstallerView;
+        private DebloatWindow _debloatView;
+        private LargeFileFinderWindow _largeFilesView;
+        private SystemRepairWindow _systemRepairView;
+        private ScheduleWindow _scheduleView;
+        private RemnantReviewWindow _remnantReviewView;
+
         public ObservableCollection<CleanStepItem> Steps { get; set; }
         public ObservableCollection<ActivityLogEntry> ActivityLogs { get; private set; }
         public ObservableCollection<ActivityLogEntry> WingetLogs { get; private set; }
         public ObservableCollection<SystemRestorePointItem> RestorePoints { get; private set; }
+        public ObservableCollection<ProcessGroupItem> Processes { get; private set; }
 
         public MainWindow()
         {
@@ -139,6 +158,7 @@ namespace LuckyStrikeCleanUp
             MaxHeight = SystemParameters.WorkArea.Height + 12;
 
             _engine = new CleanUpEngine();
+            _taskMonitor = new TaskMonitorEngine();
 
             Steps = new ObservableCollection<CleanStepItem>(CleanUpEngine.CreateDefaultSteps());
             bool loadedSavedPrefs = _engine.LoadStepPreferences(Steps);
@@ -154,12 +174,23 @@ namespace LuckyStrikeCleanUp
             RestorePoints = new ObservableCollection<SystemRestorePointItem>();
             RestorePointsListBox.ItemsSource = RestorePoints;
 
+            Processes = new ObservableCollection<ProcessGroupItem>();
+            ProcessesListBox.ItemsSource = Processes;
+
+            _taskMonitorTimer = new DispatcherTimer();
+            _taskMonitorTimer.Interval = TimeSpan.FromSeconds(2);
+            _taskMonitorTimer.Tick += async delegate
+            {
+                if (_activeNav == "ram" && !_isTaskMonitorPaused && !_isBusy)
+                    await RefreshTaskMonitorAsync();
+            };
+
             AppLang.LanguageChanged += OnLanguageChanged;
 
             WireEngineCallbacks();
             ApplyLocalization();
             SetActiveNav("cleanup");
-            RefreshRamSnapshot();
+            var _initTaskSnap = RefreshTaskMonitorAsync();
 
             if (loadedSavedPrefs)
             {
@@ -341,23 +372,23 @@ namespace LuckyStrikeCleanUp
             BtnCopyLogs.ToolTip = AppLang.T("Günlüğü kopyala", "Copy activity log");
             BtnClearConsole.ToolTip = AppLang.T("Günlüğü temizle", "Clear activity log");
 
-            // View 2: Memory Manager
-            TxtRamViewTitle.Text = AppLang.T("Bellek Yönetimi (Standby RAM)", "Memory Manager (Standby RAM)");
+            // View 2: Task & Memory Manager (RAM + GPU/VRAM + Process Table)
+            TxtRamViewTitle.Text = AppLang.T("Bellek Yönetimi & Görev Yöneticisi", "Memory & Task Manager");
             TxtRamViewDesc.Text = AppLang.T(
-                "Çalışan uygulamalara ve pagefile.sys dosyasına dokunmadan yalnızca beklemedeki Standby RAM listesini boşaltır.",
-                "Flushes only cached Standby RAM without touching active working sets or pagefile.sys.");
-            BtnRefreshRam.Content = AppLang.T("🔄 Yenile", "🔄 Refresh");
-            TxtPurgeRam.Text = AppLang.T("Standby RAM'i Boşalt", "Purge Standby RAM");
-            TxtRamCard1Label.Text = AppLang.T("Aktif Kullanılan Bellek", "Active Used Memory");
-            TxtRamCard1Sub.Text = AppLang.T("Çalışan uygulamalar kesilmez", "Running apps are untouched");
-            TxtRamCard2Label.Text = AppLang.T("Beklemedeki (Standby) Önbellek", "Cached Standby Memory");
-            TxtRamCard2Sub.Text = AppLang.T("Tek tıkla serbest bırakılabilir", "Reclaimable with one click");
-            TxtRamCard3Label.Text = AppLang.T("Kullanılabilir Fiziksel RAM", "Free Physical RAM");
-            TxtRamCard3Sub.Text = AppLang.T("Windows bellek havuzu", "Windows physical pool");
-            TxtRamBarLabel.Text = AppLang.T("Fiziksel Bellek Kullanımı", "Physical Memory Usage");
-            TxtRamSafetyNote.Text = AppLang.T(
-                "🛡️ ISLC Uyumlu NT Çekirdek Çağrısı: Yalnızca MemoryPurgeStandbyList komutu çalıştırılır; Working Set küçültülmez.",
-                "🛡️ ISLC-Compatible NT Kernel Call: Runs only MemoryPurgeStandbyList; active working sets are never trimmed.");
+                "Çalışan işlemleri canlı izleyin, sıralayıp sonlandırın; Standby RAM ve GPU shader önbelleğini tek tıkla temizleyin.",
+                "Monitor, sort, and terminate running processes live; flush Standby RAM and GPU shader caches in one click.");
+            TxtRamCardHeader.Text = AppLang.T("SİSTEM BELLEĞİ (RAM)", "SYSTEM MEMORY (RAM)");
+            TxtPurgeRam.Text = AppLang.T("RAM Boşalt", "Purge RAM");
+            TxtCleanGpuCache.Text = AppLang.T("GPU Önbellek", "GPU Cache");
+            BtnToggleLiveMonitor.Content = _isTaskMonitorPaused
+                ? AppLang.T("▶ Canlı İzle", "▶ Resume Live")
+                : AppLang.T("⏸ Duraklat", "⏸ Pause Live");
+            BtnRefreshRam.ToolTip = AppLang.T("Bellek ve işlem listesini şimdi yenile", "Refresh memory and process list now");
+            BtnEndSelectedTasks.Content = AppLang.T("⏹ Görevi Sonlandır", "⏹ End Task");
+            TxtProcessSearchPlaceholder.Text = AppLang.T("🔍 İşlem adı ara...", "🔍 Search process...");
+            BtnClearProcessSearch.ToolTip = AppLang.T("Aramayı temizle", "Clear search");
+            BtnClearProcessSelection.Content = AppLang.T("Seçimi Temizle", "Clear Selection");
+            UpdateProcessHeaderLabels();
 
             // View 3: Remnant Scanner
             TxtRemnantsViewTitle.Text = AppLang.T("Kalıntı Tarayıcı", "Remnant Scanner");
@@ -408,9 +439,20 @@ namespace LuckyStrikeCleanUp
             }
 
             CheckAdminPrivileges();
-            RefreshRamSnapshot();
+            if (_lastTaskSnapshot != null)
+            {
+                RenderTaskMonitorSnapshot(_lastTaskSnapshot);
+                ApplyProcessFilterAndSort();
+            }
             if (RestorePoints != null && RestorePoints.Count > 0)
                 RestorePointsListBox.Items.Refresh();
+
+            if (_uninstallerView != null) _uninstallerView.RefreshLocalization();
+            if (_debloatView != null) _debloatView.RefreshLocalization();
+            if (_largeFilesView != null) _largeFilesView.RefreshLocalization();
+            if (_systemRepairView != null) _systemRepairView.RefreshLocalization();
+            if (_scheduleView != null) _scheduleView.RefreshLocalization();
+            if (_remnantReviewView != null) _remnantReviewView.RefreshLocalization();
 
             if (Steps != null)
             {
@@ -930,6 +972,46 @@ namespace LuckyStrikeCleanUp
             }
         }
 
+        private bool IsAnyEmbeddedViewBusy()
+        {
+            if (_uninstallerView != null && _uninstallerView.IsBusy) return true;
+            if (_debloatView != null && _debloatView.IsBusy) return true;
+            if (_largeFilesView != null && _largeFilesView.IsBusy) return true;
+            if (_systemRepairView != null && _systemRepairView.IsBusy) return true;
+            if (_scheduleView != null && _scheduleView.IsBusy) return true;
+            if (_remnantReviewView != null && _remnantReviewView.IsBusy) return true;
+            return false;
+        }
+
+        private void EnsureEmbeddedView(string navKey)
+        {
+            if (navKey == "uninstaller" && _uninstallerView == null)
+            {
+                _uninstallerView = new UninstallerWindow(_engine);
+                ViewUninstaller.Content = _uninstallerView;
+            }
+            else if (navKey == "debloat" && _debloatView == null)
+            {
+                _debloatView = new DebloatWindow(_engine);
+                ViewDebloat.Content = _debloatView;
+            }
+            else if (navKey == "largefiles" && _largeFilesView == null)
+            {
+                _largeFilesView = new LargeFileFinderWindow(_engine);
+                ViewLargeFiles.Content = _largeFilesView;
+            }
+            else if (navKey == "repair" && _systemRepairView == null)
+            {
+                _systemRepairView = new SystemRepairWindow(_engine);
+                ViewSystemRepair.Content = _systemRepairView;
+            }
+            else if (navKey == "schedule" && _scheduleView == null)
+            {
+                _scheduleView = new ScheduleWindow(_engine);
+                ViewSchedule.Content = _scheduleView;
+            }
+        }
+
         public void SwitchNav(string navKey)
         {
             SetActiveNav(navKey);
@@ -938,6 +1020,7 @@ namespace LuckyStrikeCleanUp
         private void SetActiveNav(string navKey)
         {
             if (string.IsNullOrEmpty(navKey)) navKey = "cleanup";
+            EnsureEmbeddedView(navKey);
             _activeNav = navKey;
 
             ViewCleanup.Visibility = navKey == "cleanup" ? Visibility.Visible : Visibility.Collapsed;
@@ -945,16 +1028,30 @@ namespace LuckyStrikeCleanUp
             ViewRemnants.Visibility = navKey == "remnants" ? Visibility.Visible : Visibility.Collapsed;
             ViewWinget.Visibility = navKey == "winget" ? Visibility.Visible : Visibility.Collapsed;
             ViewRestorePoints.Visibility = navKey == "restorepoints" ? Visibility.Visible : Visibility.Collapsed;
+            ViewUninstaller.Visibility = navKey == "uninstaller" ? Visibility.Visible : Visibility.Collapsed;
+            ViewDebloat.Visibility = navKey == "debloat" ? Visibility.Visible : Visibility.Collapsed;
+            ViewLargeFiles.Visibility = navKey == "largefiles" ? Visibility.Visible : Visibility.Collapsed;
+            ViewSystemRepair.Visibility = navKey == "repair" ? Visibility.Visible : Visibility.Collapsed;
+            ViewSchedule.Visibility = navKey == "schedule" ? Visibility.Visible : Visibility.Collapsed;
 
             NavBarCleanup.Visibility = navKey == "cleanup" ? Visibility.Visible : Visibility.Collapsed;
             NavBarRam.Visibility = navKey == "ram" ? Visibility.Visible : Visibility.Collapsed;
             NavBarRemnants.Visibility = navKey == "remnants" ? Visibility.Visible : Visibility.Collapsed;
             NavBarWinget.Visibility = navKey == "winget" ? Visibility.Visible : Visibility.Collapsed;
             NavBarRestorePoints.Visibility = navKey == "restorepoints" ? Visibility.Visible : Visibility.Collapsed;
+            NavBarUninstaller.Visibility = navKey == "uninstaller" ? Visibility.Visible : Visibility.Collapsed;
+            NavBarDebloat.Visibility = navKey == "debloat" ? Visibility.Visible : Visibility.Collapsed;
+            NavBarLargeFiles.Visibility = navKey == "largefiles" ? Visibility.Visible : Visibility.Collapsed;
+            NavBarSystemRepair.Visibility = navKey == "repair" ? Visibility.Visible : Visibility.Collapsed;
+            NavBarSchedule.Visibility = navKey == "schedule" ? Visibility.Visible : Visibility.Collapsed;
 
             var activeBg = new SolidColorBrush(Color.FromRgb(23, 33, 53));
-            Button[] inlineNavs = new Button[] { NavCleanup, NavRam, NavRemnants, NavWinget, NavRestorePoints };
-            foreach (var b in inlineNavs)
+            Button[] allNavs = new Button[]
+            {
+                NavCleanup, NavRam, NavRemnants, NavWinget, NavUninstaller,
+                NavDebloat, NavLargeFiles, NavSystemRepair, NavSchedule, NavRestorePoints
+            };
+            foreach (var b in allNavs)
             {
                 if (b == null) continue;
                 bool isSel = string.Equals(b.Tag as string, navKey, StringComparison.OrdinalIgnoreCase);
@@ -964,10 +1061,20 @@ namespace LuckyStrikeCleanUp
             }
 
             if (navKey == "ram")
-                RefreshRamSnapshot();
-            else if (navKey == "restorepoints")
             {
-                var _ignored = RefreshRestorePointsAsync();
+                if (!_isTaskMonitorPaused && !_taskMonitorTimer.IsEnabled)
+                    _taskMonitorTimer.Start();
+                var _ignoredSnap = RefreshTaskMonitorAsync();
+            }
+            else
+            {
+                if (_taskMonitorTimer.IsEnabled)
+                    _taskMonitorTimer.Stop();
+
+                if (navKey == "restorepoints")
+                {
+                    var _ignoredRp = RefreshRestorePointsAsync();
+                }
             }
         }
 
@@ -977,22 +1084,14 @@ namespace LuckyStrikeCleanUp
             if (btn == null) return;
             string key = btn.Tag as string;
             if (string.IsNullOrEmpty(key)) return;
-
-            if (key == "cleanup" || key == "ram" || key == "remnants" || key == "winget" || key == "restorepoints")
+            if (_isBusy || IsAnyEmbeddedViewBusy())
             {
-                if (_isBusy) return;
-                SetActiveNav(key);
+                TxtStatusSummary.Text = AppLang.T(
+                    "Aktif işlem devam ederken sekme değiştirilemez.",
+                    "Cannot switch tabs while an active operation is running.");
+                return;
             }
-            else if (key == "uninstaller")
-                BtnUninstaller_Click(sender, e);
-            else if (key == "debloat")
-                BtnWindowsDebloat_Click(sender, e);
-            else if (key == "largefiles")
-                BtnLargeFiles_Click(sender, e);
-            else if (key == "repair")
-                BtnSystemRepair_Click(sender, e);
-            else if (key == "schedule")
-                BtnSchedule_Click(sender, e);
+            SetActiveNav(key);
         }
 
         private void BtnPowerMenu_Click(object sender, RoutedEventArgs e)
@@ -1282,24 +1381,6 @@ namespace LuckyStrikeCleanUp
             }
         }
 
-        private void BtnSchedule_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy) return;
-            try
-            {
-                var dlg = new ScheduleWindow(_engine);
-                dlg.Owner = this;
-                dlg.ShowDialog();
-            }
-            catch (Exception ex)
-            {
-                AppDialog.ShowError(this,
-                    AppLang.T("Pencere Hatası", "Window Error"),
-                    AppLang.T("Otomatik Bakım penceresi açılırken hata oluştu.", "Could not open Scheduled Maintenance window."),
-                    ex.Message);
-            }
-        }
-
         private void SetToolsEnabled(bool enabled)
         {
             NavCleanup.IsEnabled = enabled;
@@ -1315,8 +1396,14 @@ namespace LuckyStrikeCleanUp
 
             BtnAnalyze.IsEnabled = enabled;
             BtnStartCleanup.IsEnabled = enabled;
+            BtnToggleLiveMonitor.IsEnabled = enabled;
             BtnRefreshRam.IsEnabled = enabled;
             BtnPurgeRam.IsEnabled = enabled;
+            BtnCleanGpuCache.IsEnabled = enabled;
+            if (!enabled)
+                BtnEndSelectedTasks.IsEnabled = false;
+            else
+                UpdateProcessSelectionState();
             BtnOpenIgnoreList.IsEnabled = enabled;
             BtnRemnantCleaner.IsEnabled = enabled;
             BtnWinget.IsEnabled = enabled;
@@ -1324,117 +1411,388 @@ namespace LuckyStrikeCleanUp
             BtnCreateRestorePoint.IsEnabled = enabled;
         }
 
-        private void BtnUninstaller_Click(object sender, RoutedEventArgs e)
+        private async Task RefreshTaskMonitorAsync()
+        {
+            if (_isTaskSampling || _taskMonitor == null) return;
+            _isTaskSampling = true;
+            try
+            {
+                TaskMonitorSnapshot snap = await Task.Run(() => _taskMonitor.Sample());
+                _lastTaskSnapshot = snap;
+                RenderTaskMonitorSnapshot(snap);
+                _allProcesses = snap != null && snap.Processes != null ? snap.Processes : new List<ProcessGroupItem>();
+                ApplyProcessFilterAndSort();
+            }
+            catch { }
+            finally
+            {
+                _isTaskSampling = false;
+            }
+        }
+
+        private void RenderTaskMonitorSnapshot(TaskMonitorSnapshot snap)
+        {
+            if (snap == null || TxtRamTotalSummary == null) return;
+
+            var mem = snap.Memory ?? new MemorySnapshot();
+            RamUsageBar.Value = mem.UsedPercent;
+            TxtRamTotalSummary.Text = AppLang.IsEnglish
+                ? string.Format("{0} / {1} ({2}%)", CleanUpEngine.FormatBytes(mem.UsedBytes), CleanUpEngine.FormatBytes(mem.TotalBytes), mem.UsedPercent)
+                : string.Format("{0} / {1} (%{2})", CleanUpEngine.FormatBytes(mem.UsedBytes), CleanUpEngine.FormatBytes(mem.TotalBytes), mem.UsedPercent);
+
+            TxtRamStandbyLine.Text = string.Format(
+                AppLang.T("Standby: {0}  •  Boş: {1}", "Standby: {0}  •  Free: {1}"),
+                CleanUpEngine.FormatBytes(mem.StandbyCacheBytes),
+                CleanUpEngine.FormatBytes(mem.FreeBytes));
+
+            var gpu = snap.Gpu ?? new GpuTelemetrySnapshot();
+            TxtGpuName.Text = !string.IsNullOrEmpty(gpu.GpuName) ? gpu.GpuName : AppLang.T("EKRAN KARTI (GPU)", "GRAPHICS ADAPTER");
+            if (gpu.DedicatedTotalBytes > 0)
+            {
+                GpuVramBar.Value = gpu.UsedPercent;
+                TxtGpuVramSummary.Text = AppLang.IsEnglish
+                    ? string.Format("{0} / {1} ({2}%)", CleanUpEngine.FormatBytes(gpu.DedicatedUsedBytes), CleanUpEngine.FormatBytes(gpu.DedicatedTotalBytes), gpu.UsedPercent)
+                    : string.Format("{0} / {1} (%{2})", CleanUpEngine.FormatBytes(gpu.DedicatedUsedBytes), CleanUpEngine.FormatBytes(gpu.DedicatedTotalBytes), gpu.UsedPercent);
+            }
+            else
+            {
+                GpuVramBar.Value = Math.Min(100, gpu.GpuUtilizationPercent);
+                TxtGpuVramSummary.Text = gpu.DedicatedUsedBytes > 0 ? CleanUpEngine.FormatBytes(gpu.DedicatedUsedBytes) : "—";
+            }
+
+            TxtGpuLoadLine.Text = AppLang.IsEnglish
+                ? string.Format("GPU Load: {0:0}%  •  Shader cache ready", gpu.GpuUtilizationPercent)
+                : string.Format("GPU Yükü: %{0:0}  •  Shader önbellek hazır", gpu.GpuUtilizationPercent);
+
+            TxtHdrCpuTotal.Text = AppLang.IsEnglish
+                ? string.Format("{0:0}%", snap.TotalCpuPercent)
+                : string.Format("%{0:0}", snap.TotalCpuPercent);
+            TxtHdrRamTotal.Text = AppLang.IsEnglish
+                ? string.Format("{0}%", mem.UsedPercent)
+                : string.Format("%{0}", mem.UsedPercent);
+            TxtHdrDiskTotal.Text = TaskMonitorEngine.FormatRateMB(snap.TotalDiskBytesPerSec);
+            TxtHdrNetTotal.Text = TaskMonitorEngine.FormatRateKB(snap.TotalNetBytesPerSec);
+            TxtHdrGpuTotal.Text = AppLang.IsEnglish
+                ? string.Format("{0:0}%", snap.TotalGpuPercent)
+                : string.Format("%{0:0}", snap.TotalGpuPercent);
+            TxtHdrVramTotal.Text = snap.TotalVramBytes > 0 ? CleanUpEngine.FormatBytes(snap.TotalVramBytes) : "0 MB";
+        }
+
+        private void ApplyProcessFilterAndSort()
+        {
+            if (Processes == null) return;
+            string query = TxtProcessSearch != null ? (TxtProcessSearch.Text ?? "").Trim() : "";
+
+            IEnumerable<ProcessGroupItem> list = _allProcesses ?? new List<ProcessGroupItem>();
+            if (!string.IsNullOrEmpty(query))
+            {
+                list = list.Where(p => p.ProcessName != null && p.ProcessName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+            }
+
+            IOrderedEnumerable<ProcessGroupItem> ordered;
+            switch (_taskSortColumn)
+            {
+                case "name":
+                    ordered = _taskSortDescending
+                        ? list.OrderByDescending(p => p.ProcessName, StringComparer.OrdinalIgnoreCase)
+                        : list.OrderBy(p => p.ProcessName, StringComparer.OrdinalIgnoreCase);
+                    break;
+                case "cpu":
+                    ordered = _taskSortDescending
+                        ? list.OrderByDescending(p => p.CpuPercent).ThenByDescending(p => p.MemoryBytes)
+                        : list.OrderBy(p => p.CpuPercent).ThenBy(p => p.MemoryBytes);
+                    break;
+                case "disk":
+                    ordered = _taskSortDescending
+                        ? list.OrderByDescending(p => p.DiskBytesPerSec).ThenByDescending(p => p.MemoryBytes)
+                        : list.OrderBy(p => p.DiskBytesPerSec).ThenBy(p => p.MemoryBytes);
+                    break;
+                case "net":
+                    ordered = _taskSortDescending
+                        ? list.OrderByDescending(p => p.NetIoBytesPerSec).ThenByDescending(p => p.MemoryBytes)
+                        : list.OrderBy(p => p.NetIoBytesPerSec).ThenBy(p => p.MemoryBytes);
+                    break;
+                case "gpu":
+                    ordered = _taskSortDescending
+                        ? list.OrderByDescending(p => p.GpuPercent).ThenByDescending(p => p.VramBytes)
+                        : list.OrderBy(p => p.GpuPercent).ThenBy(p => p.VramBytes);
+                    break;
+                case "vram":
+                    ordered = _taskSortDescending
+                        ? list.OrderByDescending(p => p.VramBytes).ThenByDescending(p => p.GpuPercent)
+                        : list.OrderBy(p => p.VramBytes).ThenBy(p => p.GpuPercent);
+                    break;
+                default: // "ram"
+                    ordered = _taskSortDescending
+                        ? list.OrderByDescending(p => p.MemoryBytes).ThenByDescending(p => p.CpuPercent)
+                        : list.OrderBy(p => p.MemoryBytes).ThenBy(p => p.CpuPercent);
+                    break;
+            }
+
+            var materialized = ordered.ToList();
+            Processes.Clear();
+            foreach (var item in materialized)
+            {
+                if (!item.IsProtectedSystem && _selectedProcessNames.Contains(item.ProcessName ?? ""))
+                    item.IsSelected = true;
+                Processes.Add(item);
+            }
+
+            UpdateProcessSelectionState();
+        }
+
+        private void UpdateProcessHeaderLabels()
+        {
+            if (TxtHdrNameLabel == null) return;
+            string arrow = _taskSortDescending ? " ▾" : " ▴";
+
+            TxtHdrNameLabel.Text = AppLang.T("Ad", "Name") + (_taskSortColumn == "name" ? arrow : "");
+            TxtHdrCpuLabel.Text = "CPU" + (_taskSortColumn == "cpu" ? arrow : "");
+            TxtHdrRamLabel.Text = AppLang.T("Bellek", "Memory") + (_taskSortColumn == "ram" ? arrow : "");
+            TxtHdrDiskLabel.Text = "Disk" + (_taskSortColumn == "disk" ? arrow : "");
+            TxtHdrNetLabel.Text = AppLang.T("Ağ / I/O", "Net / I/O") + (_taskSortColumn == "net" ? arrow : "");
+            TxtHdrGpuLabel.Text = "GPU" + (_taskSortColumn == "gpu" ? arrow : "");
+            TxtHdrVramLabel.Text = "VRAM" + (_taskSortColumn == "vram" ? arrow : "");
+
+            var activeBrush = new SolidColorBrush(Color.FromRgb(0, 210, 255));
+            var mutedBrush = new SolidColorBrush(Color.FromRgb(125, 137, 166));
+            var nameDefault = new SolidColorBrush(Color.FromRgb(203, 213, 225));
+
+            TxtHdrNameLabel.Foreground = _taskSortColumn == "name" ? activeBrush : nameDefault;
+            TxtHdrCpuLabel.Foreground = _taskSortColumn == "cpu" ? activeBrush : mutedBrush;
+            TxtHdrRamLabel.Foreground = _taskSortColumn == "ram" ? activeBrush : mutedBrush;
+            TxtHdrDiskLabel.Foreground = _taskSortColumn == "disk" ? activeBrush : mutedBrush;
+            TxtHdrNetLabel.Foreground = _taskSortColumn == "net" ? activeBrush : mutedBrush;
+            TxtHdrGpuLabel.Foreground = _taskSortColumn == "gpu" ? activeBrush : mutedBrush;
+            TxtHdrVramLabel.Foreground = _taskSortColumn == "vram" ? activeBrush : mutedBrush;
+        }
+
+        private void UpdateProcessSelectionState()
+        {
+            if (Processes == null || TxtProcessCountBadge == null) return;
+            int selGroups = Processes.Count(p => p.IsSelected);
+            int totalRaw = _lastTaskSnapshot != null ? _lastTaskSnapshot.RawProcessCount : Processes.Sum(p => p.ProcessCount);
+
+            TxtProcessCountBadge.Text = selGroups > 0
+                ? string.Format(AppLang.T("{0} grup ({1} işlem)  •  {2} seçili", "{0} apps ({1} processes)  •  {2} selected"), Processes.Count, totalRaw, selGroups)
+                : string.Format(AppLang.T("{0} uygulama ({1} işlem)", "{0} apps ({1} processes)"), Processes.Count, totalRaw);
+
+            BtnClearProcessSelection.Visibility = selGroups > 0 ? Visibility.Visible : Visibility.Collapsed;
+            BtnEndSelectedTasks.IsEnabled = !_isBusy && selGroups > 0;
+            BtnEndSelectedTasks.Content = selGroups > 0
+                ? string.Format(AppLang.T("⏹ Görevi Sonlandır ({0})", "⏹ End Task ({0})"), selGroups)
+                : AppLang.T("⏹ Görevi Sonlandır", "⏹ End Task");
+
+            if (ChkSelectAllProcesses != null)
+            {
+                int selectable = Processes.Count(p => p.CanSelect);
+                ChkSelectAllProcesses.IsChecked = selectable > 0 && selGroups == selectable;
+            }
+        }
+
+        private void ProcessHeader_Click(object sender, RoutedEventArgs e)
+        {
+            var btn = sender as Button;
+            string col = btn != null ? (btn.Tag as string) : null;
+            if (string.IsNullOrEmpty(col)) return;
+
+            if (string.Equals(_taskSortColumn, col, StringComparison.OrdinalIgnoreCase))
+            {
+                _taskSortDescending = !_taskSortDescending;
+            }
+            else
+            {
+                _taskSortColumn = col;
+                _taskSortDescending = col != "name";
+            }
+
+            UpdateProcessHeaderLabels();
+            ApplyProcessFilterAndSort();
+        }
+
+        private void BtnToggleLiveMonitor_Click(object sender, RoutedEventArgs e)
+        {
+            _isTaskMonitorPaused = !_isTaskMonitorPaused;
+            if (_isTaskMonitorPaused)
+            {
+                _taskMonitorTimer.Stop();
+                BtnToggleLiveMonitor.Content = AppLang.T("▶ Canlı İzle", "▶ Resume Live");
+                TxtRamLastResult.Text = AppLang.T("Canlı işlem izleme duraklatıldı (sıralama ve seçim daha rahat yapılabilir).", "Live refresh paused.");
+            }
+            else
+            {
+                if (_activeNav == "ram") _taskMonitorTimer.Start();
+                BtnToggleLiveMonitor.Content = AppLang.T("⏸ Duraklat", "⏸ Pause Live");
+                TxtRamLastResult.Text = AppLang.T("Canlı işlem izleme yeniden başlatıldı.", "Live refresh resumed.");
+                var _ignored = RefreshTaskMonitorAsync();
+            }
+        }
+
+        private void TxtProcessSearch_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            bool empty = string.IsNullOrEmpty(TxtProcessSearch.Text);
+            TxtProcessSearchPlaceholder.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+            BtnClearProcessSearch.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+            ApplyProcessFilterAndSort();
+        }
+
+        private void BtnClearProcessSearch_Click(object sender, RoutedEventArgs e)
+        {
+            TxtProcessSearch.Clear();
+            TxtProcessSearch.Focus();
+        }
+
+        private void ChkSelectAllProcesses_Click(object sender, RoutedEventArgs e)
+        {
+            bool check = ChkSelectAllProcesses.IsChecked == true;
+            foreach (var p in Processes)
+            {
+                if (!p.CanSelect) continue;
+                p.IsSelected = check;
+                if (check) _selectedProcessNames.Add(p.ProcessName ?? "");
+                else _selectedProcessNames.Remove(p.ProcessName ?? "");
+            }
+            UpdateProcessSelectionState();
+        }
+
+        private void ProcessCheckBox_Click(object sender, RoutedEventArgs e)
+        {
+            var cb = sender as System.Windows.Controls.CheckBox;
+            var item = cb != null ? cb.DataContext as ProcessGroupItem : null;
+            if (item != null)
+            {
+                if (item.IsSelected) _selectedProcessNames.Add(item.ProcessName ?? "");
+                else _selectedProcessNames.Remove(item.ProcessName ?? "");
+            }
+            UpdateProcessSelectionState();
+        }
+
+        private void ProcessRow_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            var dep = e.OriginalSource as DependencyObject;
+            while (dep != null)
+            {
+                if (dep is System.Windows.Controls.CheckBox || dep is Button) return;
+                dep = VisualTreeHelper.GetParent(dep);
+            }
+            var fe = sender as FrameworkElement;
+            var item = fe != null ? fe.DataContext as ProcessGroupItem : null;
+            if (item != null && item.CanSelect)
+            {
+                item.IsSelected = !item.IsSelected;
+                if (item.IsSelected) _selectedProcessNames.Add(item.ProcessName ?? "");
+                else _selectedProcessNames.Remove(item.ProcessName ?? "");
+                UpdateProcessSelectionState();
+            }
+        }
+
+        private void BtnClearProcessSelection_Click(object sender, RoutedEventArgs e)
+        {
+            _selectedProcessNames.Clear();
+            foreach (var p in Processes) p.IsSelected = false;
+            UpdateProcessSelectionState();
+        }
+
+        private async void BtnEndSelectedTasks_Click(object sender, RoutedEventArgs e)
         {
             if (_isBusy) return;
-            BtnStartCleanup.IsEnabled = false;
-            SetToolsEnabled(false);
+            var targets = Processes.Where(p => p.IsSelected && p.CanSelect).ToList();
+            if (targets.Count == 0) return;
 
-            AddActivityLog("INFO", AppLang.T("Program Kaldırıcı penceresi açıldı.", "Program Uninstaller window opened."));
-            TxtStatusSummary.Text = AppLang.T("Program Kaldırıcı penceresi açık...", "Program Uninstaller window is open...");
+            int pidCount = targets.Sum(t => t.ProcessCount);
+            string listPreview = string.Join(", ", targets.Take(8).Select(t => t.DisplayTitle).ToArray());
+            if (targets.Count > 8) listPreview += string.Format(" (+{0})", targets.Count - 8);
+
+            string msg = string.Format(
+                AppLang.T("Seçilen {0} uygulama grubu (toplam {1} işlem) hemen sonlandırılacaktır.\nKaydedilmemiş veriler kaybolabilir.",
+                          "{0} selected app groups ({1} processes total) will be terminated immediately.\nUnsaved data may be lost."),
+                targets.Count, pidCount);
+
+            if (!AppDialog.Confirm(this,
+                AppLang.T("Görevi Sonlandır", "End Selected Tasks"),
+                msg,
+                AppLang.T("⏹ Görevi Sonlandır", "⏹ End Task"),
+                AppLang.T("İptal", "Cancel"),
+                AppDialogTone.Warning,
+                listPreview))
+                return;
+
+            var summary = await Task.Run(() => _taskMonitor.KillProcessGroups(targets));
+            foreach (var t in targets) _selectedProcessNames.Remove(t.ProcessName ?? "");
+
+            TxtRamLastResult.Text = summary.SummaryMessage;
+            TxtStatusSummary.Text = summary.SummaryMessage;
+            AddActivityLog(summary.FailedCount > 0 ? "WARN" : "INFO", summary.SummaryMessage);
+            AppSound.Play(summary.KilledCount > 0 ? AppSoundKind.Success : AppSoundKind.Warning);
+            await RefreshTaskMonitorAsync();
+        }
+
+        private async void BtnKillSingleProcess_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            var btn = sender as Button;
+            var target = btn != null ? btn.Tag as ProcessGroupItem : null;
+            if (target == null || target.IsProtectedSystem) return;
+
+            string msg = string.Format(
+                AppLang.T("'{0}' ({1} işlem) hemen sonlandırılacaktır.", "'{0}' ({1} process(es)) will be terminated immediately."),
+                target.DisplayTitle, target.ProcessCount);
+
+            if (!AppDialog.Confirm(this,
+                AppLang.T("Görevi Sonlandır", "End Task"),
+                msg,
+                AppLang.T("⏹ Sonlandır", "⏹ End Task"),
+                AppLang.T("İptal", "Cancel"),
+                AppDialogTone.Warning))
+                return;
+
+            var summary = await Task.Run(() => _taskMonitor.KillProcessGroups(new List<ProcessGroupItem> { target }));
+            _selectedProcessNames.Remove(target.ProcessName ?? "");
+
+            TxtRamLastResult.Text = summary.SummaryMessage;
+            TxtStatusSummary.Text = summary.SummaryMessage;
+            AddActivityLog(summary.FailedCount > 0 ? "WARN" : "INFO", summary.SummaryMessage);
+            AppSound.Play(summary.KilledCount > 0 ? AppSoundKind.Success : AppSoundKind.Warning);
+            await RefreshTaskMonitorAsync();
+        }
+
+        private async void BtnRefreshRam_Click(object sender, RoutedEventArgs e)
+        {
+            await RefreshTaskMonitorAsync();
+            TxtRamLastResult.Text = AppLang.T("RAM, GPU/VRAM ve işlem listesi güncellendi.", "RAM, GPU/VRAM, and process metrics refreshed.");
+        }
+
+        private async void BtnCleanGpuCache_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            _isBusy = true;
+            SetToolsEnabled(false);
+            TxtStatusSummary.Text = AppLang.T("GPU shader önbelleği temizleniyor...", "Cleaning GPU shader caches...");
+            TxtRamLastResult.Text = AppLang.T("DirectX, NVIDIA, AMD ve Intel shader önbellekleri temizleniyor...", "Cleaning DirectX, NVIDIA, AMD, and Intel shader caches...");
 
             try
             {
-                var win = new UninstallerWindow(_engine);
-                win.Owner = this;
-                win.ShowDialog();
+                var res = await _engine.CleanGpuShaderCachesAsync();
+                await RefreshTaskMonitorAsync();
+                TxtRamLastResult.Text = res.Message;
+                TxtStatusSummary.Text = res.Message;
+                if (res.FreedBytes > 0)
+                {
+                    TxtFreedDisk.Text = string.Format(AppLang.T("GPU Önbellek: {0}", "GPU Cache: {0}"), CleanUpEngine.FormatBytes(res.FreedBytes));
+                    FreedDiskBadge.Visibility = Visibility.Visible;
+                }
+                AppSound.Play(res.HasWarnings ? AppSoundKind.Warning : AppSoundKind.Success);
             }
             catch (Exception ex)
             {
-                AddActivityLog("ERROR", AppLang.T("Program Kaldırıcı açılamadı: ", "Failed to open Program Uninstaller: ") + ex.Message);
-                AppDialog.ShowError(this,
-                    AppLang.T("Pencere Hatası", "Window Error"),
-                    AppLang.T("Program Kaldırıcı penceresi açılırken hata oluştu.", "An error occurred while opening Program Uninstaller."),
-                    ex.Message);
+                AddActivityLog("ERROR", AppLang.T("GPU önbellek temizleme hatası: ", "GPU cache cleanup error: ") + ex.Message);
+                AppDialog.ShowError(this, AppLang.T("Hata", "Error"), AppLang.T("GPU shader önbelleği temizlenirken hata oluştu.", "Error while cleaning GPU shader caches."), ex.Message);
             }
             finally
             {
-                BtnStartCleanup.IsEnabled = true;
+                _isBusy = false;
                 SetToolsEnabled(true);
-                TxtStatusSummary.Text = AppLang.T("Hazır.", "Ready.");
             }
-        }
-
-        private void BtnLargeFiles_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy) return;
-            BtnStartCleanup.IsEnabled = false;
-            SetToolsEnabled(false);
-
-            AddActivityLog("INFO", AppLang.T("Büyük Dosya Bulucu penceresi açıldı.", "Large File Finder window opened."));
-            TxtStatusSummary.Text = AppLang.T("Büyük Dosya Bulucu penceresi açık...", "Large File Finder window is open...");
-
-            try
-            {
-                var win = new LargeFileFinderWindow(_engine);
-                win.Owner = this;
-                win.ShowDialog();
-            }
-            catch (Exception ex)
-            {
-                AddActivityLog("ERROR", AppLang.T("Büyük Dosya Bulucu açılamadı: ", "Failed to open Large File Finder: ") + ex.Message);
-                AppDialog.ShowError(this,
-                    AppLang.T("Pencere Hatası", "Window Error"),
-                    AppLang.T("Büyük Dosya Bulucu açılırken hata oluştu.", "An error occurred while opening Large File Finder."),
-                    ex.Message);
-            }
-            finally
-            {
-                BtnStartCleanup.IsEnabled = true;
-                SetToolsEnabled(true);
-                TxtStatusSummary.Text = AppLang.T("Hazır.", "Ready.");
-            }
-        }
-
-        private void BtnSystemRepair_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy) return;
-            BtnStartCleanup.IsEnabled = false;
-            SetToolsEnabled(false);
-
-            AddActivityLog("INFO", AppLang.T("Sistem Onarım Araçları penceresi açıldı.", "System Repair Tools window opened."));
-            TxtStatusSummary.Text = AppLang.T("Sistem Onarım Araçları penceresi açık...", "System Repair Tools window is open...");
-
-            try
-            {
-                var win = new SystemRepairWindow(_engine);
-                win.Owner = this;
-                win.ShowDialog();
-            }
-            catch (Exception ex)
-            {
-                AddActivityLog("ERROR", AppLang.T("Sistem Onarım Araçları açılamadı: ", "Failed to open System Repair Tools: ") + ex.Message);
-                AppDialog.ShowError(this,
-                    AppLang.T("Pencere Hatası", "Window Error"),
-                    AppLang.T("Sistem Onarım Araçları açılırken hata oluştu.", "An error occurred while opening System Repair Tools."),
-                    ex.Message);
-            }
-            finally
-            {
-                BtnStartCleanup.IsEnabled = true;
-                SetToolsEnabled(true);
-                TxtStatusSummary.Text = AppLang.T("Hazır.", "Ready.");
-            }
-        }
-
-        private void RefreshRamSnapshot()
-        {
-            var snap = MemoryOptimizer.GetMemorySnapshot();
-            if (TxtRamActiveValue == null) return;
-            TxtRamActiveValue.Text = CleanUpEngine.FormatBytes(snap.UsedBytes);
-            TxtRamStandbyValue.Text = CleanUpEngine.FormatBytes(snap.StandbyCacheBytes);
-            TxtRamFreeValue.Text = CleanUpEngine.FormatBytes(snap.FreeBytes);
-            RamUsageBar.Value = snap.UsedPercent;
-            TxtRamTotalSummary.Text = string.Format("{0} / {1} (%{2})",
-                CleanUpEngine.FormatBytes(snap.UsedBytes),
-                CleanUpEngine.FormatBytes(snap.TotalBytes),
-                snap.UsedPercent);
-        }
-
-        private void BtnRefreshRam_Click(object sender, RoutedEventArgs e)
-        {
-            RefreshRamSnapshot();
-            TxtRamLastResult.Text = AppLang.T("Bellek değerleri güncellendi.", "Memory metrics refreshed.");
         }
 
         private async void BtnPurgeRam_Click(object sender, RoutedEventArgs e)
@@ -1448,7 +1806,7 @@ namespace LuckyStrikeCleanUp
             try
             {
                 var res = await _engine.PurgeStandbyMemoryAsync();
-                RefreshRamSnapshot();
+                await RefreshTaskMonitorAsync();
                 if (res.Success)
                 {
                     TxtStatusSummary.Text = AppLang.T("Standby RAM temizlendi.", "Standby RAM cleared.");
@@ -1519,36 +1877,6 @@ namespace LuckyStrikeCleanUp
             }
         }
 
-        private void BtnWindowsDebloat_Click(object sender, RoutedEventArgs e)
-        {
-            BtnStartCleanup.IsEnabled = false;
-            SetToolsEnabled(false);
-
-            AddActivityLog("INFO", AppLang.T("Windows Arındırma penceresi açıldı.", "Windows Debloat window opened."));
-            TxtStatusSummary.Text = AppLang.T("Windows Arındırma penceresi açık...", "Windows Debloat window is open...");
-
-            try
-            {
-                var debloatWindow = new DebloatWindow(_engine);
-                debloatWindow.Owner = this;
-                debloatWindow.ShowDialog();
-            }
-            catch (Exception ex)
-            {
-                AddActivityLog("ERROR", AppLang.T("Windows Arındırma açılamadı: ", "Failed to open Windows Debloat: ") + ex.Message);
-                AppDialog.ShowError(this,
-                    AppLang.T("Pencere Hatası", "Window Error"),
-                    AppLang.T("Windows Arındırma penceresi açılırken hata oluştu.", "An error occurred while opening Windows Debloat."),
-                    ex.Message);
-            }
-            finally
-            {
-                BtnStartCleanup.IsEnabled = true;
-                SetToolsEnabled(true);
-                TxtStatusSummary.Text = AppLang.T("Hazır.", "Ready.");
-            }
-        }
-
         private void BtnOpenIgnoreList_Click(object sender, RoutedEventArgs e)
         {
             try
@@ -1605,41 +1933,43 @@ namespace LuckyStrikeCleanUp
                     scanResult.Items.Count, CleanUpEngine.FormatBytes(scanResult.TotalSizeBytes));
                 TxtCurrentStep.Text = foundSummary;
                 TxtRemnantScanStatus.Text = foundSummary;
-                TxtStatusSummary.Text = AppLang.T("Kalıntı önizleme penceresi açık...", "Remnant review window is open...");
+                TxtStatusSummary.Text = foundSummary;
 
-                _isBusy = false;
-                BtnRemnantCleaner.Visibility = Visibility.Visible;
-                BtnStopRemnantScan.Visibility = Visibility.Collapsed;
-                RemnantProgressBar.Visibility = Visibility.Collapsed;
-                BtnStartCleanup.Visibility = Visibility.Visible;
-                BtnStopCleanup.Visibility = Visibility.Collapsed;
-
-                var reviewWindow = new RemnantReviewWindow(scanner, scanResult);
-                reviewWindow.Owner = this;
-                bool? cleaned = reviewWindow.ShowDialog();
-
-                if (cleaned == true && reviewWindow.CleanResult != null)
+                var reviewControl = new RemnantReviewWindow(scanner, scanResult);
+                reviewControl.CloseRequested += delegate
                 {
-                    var cr = reviewWindow.CleanResult;
-                    if (cr.FreedBytes > 0)
+                    RemnantReviewHost.Visibility = Visibility.Collapsed;
+                    RemnantReviewHost.Content = null;
+                    _remnantReviewView = null;
+                    RemnantLandingPanel.Visibility = Visibility.Visible;
+                    TxtStatusSummary.Text = AppLang.T("Hazır.", "Ready.");
+                };
+                reviewControl.CleanupCompleted += delegate(RemnantCleanResult cr)
+                {
+                    if (cr != null)
                     {
-                        TxtFreedDisk.Text = string.Format(AppLang.T("Kazanılan: {0}", "Freed: {0}"), CleanUpEngine.FormatBytes(cr.FreedBytes));
-                        FreedDiskBadge.Visibility = Visibility.Visible;
+                        if (cr.FreedBytes > 0)
+                        {
+                            TxtFreedDisk.Text = string.Format(AppLang.T("Kazanılan: {0}", "Freed: {0}"), CleanUpEngine.FormatBytes(cr.FreedBytes));
+                            FreedDiskBadge.Visibility = Visibility.Visible;
+                        }
+                        string doneText = string.Format(
+                            AppLang.T("Kalıntı temizliği tamamlandı: {0} klasör, {1} Registry silindi.",
+                                      "Remnant cleanup complete: {0} folders, {1} Registry keys removed."),
+                            cr.DeletedFolderCount, cr.DeletedRegistryCount);
+                        TxtRemnantLastResult.Text = doneText;
+                        TxtStatusSummary.Text = doneText;
                     }
-                    string doneText = string.Format(
-                        AppLang.T("Kalıntı temizliği tamamlandı: {0} klasör, {1} Registry silindi.",
-                                  "Remnant cleanup complete: {0} folders, {1} Registry keys removed."),
-                        cr.DeletedFolderCount, cr.DeletedRegistryCount);
-                    TxtRemnantLastResult.Text = doneText;
-                    TxtStatusSummary.Text = doneText;
-                }
-                else
-                {
-                    TxtRemnantLastResult.Text = foundSummary;
-                    TxtStatusSummary.Text = string.Format(
-                        AppLang.T("Kalıntı taraması tamamlandı ({0} öğe).", "Remnant scan complete ({0} items)."),
-                        scanResult.Items.Count);
-                }
+                    RemnantReviewHost.Visibility = Visibility.Collapsed;
+                    RemnantReviewHost.Content = null;
+                    _remnantReviewView = null;
+                    RemnantLandingPanel.Visibility = Visibility.Visible;
+                };
+
+                _remnantReviewView = reviewControl;
+                RemnantReviewHost.Content = reviewControl;
+                RemnantLandingPanel.Visibility = Visibility.Collapsed;
+                RemnantReviewHost.Visibility = Visibility.Visible;
             }
             catch (OperationCanceledException)
             {
@@ -2110,7 +2440,7 @@ namespace LuckyStrikeCleanUp
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
-            if (_isBusy && !_isForceShuttingDown)
+            if ((_isBusy || IsAnyEmbeddedViewBusy()) && !_isForceShuttingDown)
             {
                 e.Cancel = true;
                 AppDialog.ShowWarning(this,
@@ -2124,6 +2454,14 @@ namespace LuckyStrikeCleanUp
 
         protected override void OnClosed(EventArgs e)
         {
+            if (_taskMonitorTimer != null)
+            {
+                try { _taskMonitorTimer.Stop(); } catch { }
+            }
+            if (_taskMonitor != null)
+            {
+                try { _taskMonitor.Dispose(); } catch { }
+            }
             if (_updateDialog != null)
             {
                 try { _updateDialog.Close(); } catch { }
