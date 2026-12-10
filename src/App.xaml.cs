@@ -4,6 +4,8 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
 
 namespace LuckyStrikeCleanUp
 {
@@ -23,6 +25,7 @@ namespace LuckyStrikeCleanUp
         protected override async void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
 
             // Kullanıcı dil tercihini yükle
             AppLang.Load();

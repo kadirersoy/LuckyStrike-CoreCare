@@ -1,26 +1,27 @@
-# 🛡️ CoreCare v2.1.1 — Çoklu Monitör Yenileme / Titreme Düzeltmesi & Liste Görünümü İyileştirmesi / Multi-Monitor Refresh Fix & Dark ListBox Hotfix
+# 🛡️ CoreCare v2.1.2 — VRR / G-Sync & Çift Monitör Titreme Çözümü / Software Rendering & Multi-Monitor Maximize Fix
 
-> **CoreCare v2.1.1**, çoklu monitör / VRR (G-SYNC/FreeSync) kurulumlarında sürekli ekran tazelenmesine yol açan şeffaf katman (`AllowsTransparency`) yapısını donanım hızlandırmalı yerel `WindowChrome` mimarisine geçirir ve bakım sırasında modül listesinin arkasında beliren beyaz alan hatasını kalıcı olarak giderir.
-
----
-
-## 🇹🇷 Türkçe — v2.1.1 Düzeltmeleri
-
-* **🖥️ Çoklu Monitör / Ekran Yenileme & Titreme Düzeltmesi:**
-  * Ana penceredeki `AllowsTransparency="True"` (`WS_EX_LAYERED`) katmanı kaldırılarak standart donanım hızlandırmalı `WindowChrome` + yerel Windows 11 DWM yuvarlatılmış köşe (`DwmSetWindowAttribute`) desteğine geçildi.
-  * Uygulama açıkken veya arka plan ilerleme/görev monitörü güncellenirken oluşan çoklu ekran yenileme ve titreme sorunları giderildi.
-* **🎨 Modül Listesi Beyaz Arka Plan Hatası Giderildi:**
-  * Temizlik veya ön analiz çalışırken devre dışı bırakılan `ListBox` kontrollerinin varsayılan Aero2 teması yüzünden beyaz arka plana dönmesini engelleyen global karanlık `ListBox` şablonu (`App.xaml`) eklendi ve bakım sırasında modül listesi kaydırılabilir bırakıldı.
+> **CoreCare v2.1.2**, yüksek Hz / G-Sync (VRR) / QD-OLED ve çoklu monitör kurulumlarında DirectX 9Ex donanım swapchain'inin yol açtığı ekran titremesini tüm pencerelerde yazılım çizimine (`RenderMode.SoftwareOnly`) geçerek kökten çözer ve `WM_GETMINMAXINFO` desteğiyle çerçevesiz tam ekran boyutlandırmasını her monitörün çalışma alanına tam oturtur.
 
 ---
 
-## 🇬🇧 English — Hotfix Highlights
+## 🇹🇷 Türkçe — v2.1.2 Yenilikleri
 
-* **🖥️ Fixed Multi-Monitor Refresh / VRR Flicker:** Replaced `AllowsTransparency="True"` (`WS_EX_LAYERED`) on `MainWindow` with hardware-accelerated `WindowChrome` and native Windows 11 DWM rounded corners (`DwmSetWindowAttribute`), eliminating display mode/MPO refresh blinks.
-* **🎨 Fixed Disabled ListBox White Background Glitch:** Added a global dark-safe `ListBox` `ControlTemplate` in `App.xaml` and kept `StepsListControl` scrollable during execution so module lists never flash white.
+* **🖥️ VRR / G-Sync / OLED Ekran Titremesi Kökten Çözüldü (`SoftwareOnly`):**
+  * [App.xaml.cs](file:///D:/_Antigravity/CoreCare/src/App.xaml.cs) başlangıcında `RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly` etkinleştirildi.
+  * WPF'nin DirectX 9 GPU swapchain oluşturması engellendiği için G-Sync pencereli mod, DWM MPO ve DirectFlip tüm ana/modal pencerelerde (`AppDialog`, `DebloatConfirmDialog`, `RemnantIgnoreListWindow` dahil) devre dışı kalır ve yenileme dalgalanması ortadan kalkar.
+* **🪟 Çift Monitör Tam Ekran (`WM_GETMINMAXINFO`) Düzeltmesi:**
+  * Çerçevesiz `WindowChrome` penceresine Win32 `WM_GETMINMAXINFO` (`MonitorFromWindow` / `GetMonitorInfo`) ve DPI uyumlu `ptMinTrackSize` eklendi.
+  * `Maximized` durumda pencere artık aktif monitörün `rcWork` sınırlarına tam oturur; görev çubuğunu örtme, komşu ekrana taşma veya kenar kırpılma oluşmaz.
+
+---
+
+## 🇬🇧 English — Release Highlights
+
+* **🖥️ Root-Cause Fix for High-Hz / G-Sync / VRR / QD-OLED Flicker:** Enabled `RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly` in `App.OnStartup`, preventing WPF DirectX 9 GPU swapchain / MPO / DirectFlip triggers across `MainWindow` and all modal dialogs.
+* **🪟 Accurate Multi-Monitor Maximized Bounds (`WM_GETMINMAXINFO`):** Added `MonitorFromWindow` / `GetMonitorInfo` handling with DPI-aware `ptMinTrackSize` in `MainWindow.WndProc` so maximized borderless windows stay strictly within the active monitor work area.
 
 ---
 
 ## 📦 İndirme Dosyaları / Release Assets
-* **`CoreCare_v2.1.1_Setup.msi`** — 64-bit Windows Kurulum Paketi (`C:\Program Files\CoreCare`)
-* **`CoreCare_v2.1.1_Portable.exe`** — Tek Dosya Taşınabilir Sürüm (Kurulum Gerektirmez)
+* **`CoreCare_v2.1.2_Setup.msi`** — 64-bit Windows Kurulum Paketi (`C:\Program Files\CoreCare`)
+* **`CoreCare_v2.1.2_Portable.exe`** — Tek Dosya Taşınabilir Sürüm (Kurulum Gerektirmez)

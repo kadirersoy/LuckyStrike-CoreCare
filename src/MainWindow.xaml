@@ -434,7 +434,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <Ellipse Grid.Column="0" x:Name="VersionDot" Width="7" Height="7" Fill="#34D399" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="1" x:Name="TxtVersionPill" Text="v2.0.0" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" x:Name="TxtVersionPill" Text="v2.1.2" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Column="2" Text="↻" Foreground="#64748B" FontSize="12" VerticalAlignment="Center"/>
                             </Grid>
                         </Button>
@@ -537,6 +537,7 @@
                                                 <Setter Property="Margin" Value="0"/>
                                                 <Setter Property="Background" Value="Transparent"/>
                                                 <Setter Property="Focusable" Value="False"/>
+                                                <Setter Property="Width" Value="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollContentPresenter}}"/>
                                                 <Setter Property="Template">
                                                     <Setter.Value>
                                                         <ControlTemplate TargetType="ListBoxItem">
@@ -548,7 +549,7 @@
                                         </ListBox.ItemContainerStyle>
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Margin="0,0,0,5" MinHeight="56" CornerRadius="8" Padding="11,8" BorderThickness="1" Cursor="Hand"
+                                                <Border Margin="0,0,4,5" MinHeight="56" CornerRadius="8" Padding="11,8" BorderThickness="1" Cursor="Hand"
                                                         Visibility="{Binding IsVisibleInList, Converter={StaticResource BoolVisConv}}"
                                                         ToolTip="{Binding CombinedInfoTooltip}"
                                                         MouseLeftButtonUp="StepCard_MouseLeftButtonUp">
@@ -1292,7 +1293,7 @@
                         <TextBlock x:Name="TxtStatusSummary" Text="Hazır." Foreground="#8E98B3" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
 
-                    <TextBlock Grid.Column="1" x:Name="TxtFooterBrand" Text="CoreCare v2.0.0  •  Powered by LuckyStrike" Foreground="#64748B" FontSize="11" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" x:Name="TxtFooterBrand" Text="CoreCare v2.1.2  •  Powered by LuckyStrike" Foreground="#64748B" FontSize="11" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
         </Grid>
