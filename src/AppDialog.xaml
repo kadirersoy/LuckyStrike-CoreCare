@@ -8,12 +8,15 @@
         MaxHeight="580"
         WindowStartupLocation="CenterOwner"
         WindowStyle="None"
-        AllowsTransparency="True"
-        Background="Transparent"
+        Background="#10131E"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
         KeyDown="Window_KeyDown"
         FontFamily="Segoe UI, Segoe UI Variable, Arial">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="0" CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
 
     <Window.Resources>
         <Style x:Key="PrimaryBtn" TargetType="Button">
@@ -71,10 +74,10 @@
         </Style>
     </Window.Resources>
 
-    <Border x:Name="RootBorder" Background="#10131E" CornerRadius="12" BorderBrush="#2E3554" BorderThickness="1.3">
+    <Border x:Name="RootBorder" Background="#10131E" CornerRadius="0" BorderBrush="#2E3554" BorderThickness="1">
         <StackPanel>
             <!-- Top Accent Bar + Title -->
-            <Border Background="#151928" CornerRadius="12,12,0,0" Padding="18,13" MouseLeftButtonDown="TitleBar_MouseDown" BorderBrush="#22273E" BorderThickness="0,0,0,1">
+            <Border Background="#151928" CornerRadius="0" Padding="18,13" MouseLeftButtonDown="TitleBar_MouseDown" BorderBrush="#22273E" BorderThickness="0,0,0,1">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -104,7 +107,7 @@
             </StackPanel>
 
             <!-- Footer -->
-            <Border Background="#151928" CornerRadius="0,0,12,12" Padding="18,11" BorderBrush="#22273E" BorderThickness="0,1,0,0">
+            <Border Background="#151928" CornerRadius="0" Padding="18,11" BorderBrush="#22273E" BorderThickness="0,1,0,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button x:Name="BtnCancel" Click="BtnCancel_Click" Visibility="Collapsed" Style="{StaticResource SecondaryBtn}" Content="İptal" Margin="0,0,8,0"/>
                     <Button x:Name="BtnOk" Click="BtnOk_Click" Style="{StaticResource PrimaryBtn}" Background="#00B4D8" Content="Tamam"/>

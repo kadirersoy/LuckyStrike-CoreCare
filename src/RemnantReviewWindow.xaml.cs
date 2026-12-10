@@ -348,7 +348,7 @@ namespace LuckyStrikeCleanUp
             BtnIgnoreList.IsEnabled = false;
             BtnCancel.IsEnabled = false;
             RescanProgressBar.Visibility = Visibility.Visible;
-            TxtActionHint.Text = "Sistem envanteri ve kalıntılar yeniden taranıyor...";
+            TxtActionHint.Text = AppLang.T("Sistem envanteri ve kalıntılar yeniden taranıyor...", "Rescanning system inventory and remnants...");
 
             try
             {
@@ -368,9 +368,10 @@ namespace LuckyStrikeCleanUp
                 {
                     var inv = newResult.Inventory;
                     int totalProtected = inv.InstalledProgramCount + inv.SteamGameCount + inv.EpicGameCount + inv.PortableAndShortcutCount;
-                    TxtInventorySummary.Text = string.Format("🛡️ {0} aktif öğe koruma altında", totalProtected);
+                    TxtInventorySummary.Text = string.Format(AppLang.T("🛡️ {0} aktif öğe koruma altında", "🛡️ {0} active items protected"), totalProtected);
                     TxtInventorySummary.ToolTip = string.Format(
-                        "Kurulu program: {0} • Steam: {1} • Epic: {2} • Portable & Kısayol: {3}",
+                        AppLang.T("Kurulu program: {0} • Steam: {1} • Epic: {2} • Portable & Kısayol: {3}",
+                                  "Installed apps: {0} • Steam: {1} • Epic: {2} • Portable & Shortcuts: {3}"),
                         inv.InstalledProgramCount, inv.SteamGameCount, inv.EpicGameCount, inv.PortableAndShortcutCount);
                 }
 
@@ -379,8 +380,12 @@ namespace LuckyStrikeCleanUp
 
                 int skipped = newResult != null ? newResult.IgnoredSkippedCount : 0;
                 TxtActionHint.Text = skipped > 0
-                    ? string.Format("✓ Yeniden tarama tamamlandı: {0} olası kalıntı bulundu ({1} öğe Hariç Tutulanlar nedeniyle gizlendi).", _allItems.Count, skipped)
-                    : string.Format("✓ Yeniden tarama tamamlandı: {0} olası kalıntı bulundu.", _allItems.Count);
+                    ? string.Format(AppLang.T(
+                        "✓ Yeniden tarama tamamlandı: {0} olası kalıntı bulundu ({1} öğe Hariç Tutulanlar nedeniyle gizlendi).",
+                        "✓ Rescan completed: {0} potential remnants found ({1} hidden by Ignore List)."), _allItems.Count, skipped)
+                    : string.Format(AppLang.T(
+                        "✓ Yeniden tarama tamamlandı: {0} olası kalıntı bulundu.",
+                        "✓ Rescan completed: {0} potential remnants found."), _allItems.Count);
                 AppSound.Play(AppSoundKind.Info);
             }
             catch (Exception ex)

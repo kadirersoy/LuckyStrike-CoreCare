@@ -8,12 +8,15 @@
         MaxHeight="640"
         WindowStartupLocation="CenterOwner"
         WindowStyle="None"
-        AllowsTransparency="True"
-        Background="Transparent"
+        Background="#0F111A"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
         KeyDown="Window_KeyDown"
         FontFamily="Segoe UI, Segoe UI Variable, Arial">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="0" CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
 
     <Window.Resources>
         <Style x:Key="DialogActionBtn" TargetType="Button">
@@ -69,10 +72,10 @@
         </Style>
     </Window.Resources>
 
-    <Border Background="#0F111A" CornerRadius="12" BorderBrush="#353B5B" BorderThickness="1.5">
+    <Border Background="#0F111A" CornerRadius="0" BorderBrush="#353B5B" BorderThickness="1">
         <StackPanel>
             <!-- Title Bar -->
-            <Border Background="#141724" CornerRadius="12,12,0,0" Padding="18,13" MouseLeftButtonDown="TitleBar_MouseDown" BorderBrush="#23273E" BorderThickness="0,0,0,1">
+            <Border Background="#141724" CornerRadius="0" Padding="18,13" MouseLeftButtonDown="TitleBar_MouseDown" BorderBrush="#23273E" BorderThickness="0,0,0,1">
                 <Grid>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock x:Name="TxtHeaderIcon" Text="🛡️" Foreground="#00D2FF" FontSize="17" Margin="0,0,8,0" VerticalAlignment="Center"/>
@@ -113,7 +116,7 @@
             </StackPanel>
 
             <!-- Footer -->
-            <Border Background="#141724" CornerRadius="0,0,12,12" Padding="18,12" BorderBrush="#23273E" BorderThickness="0,1,0,0">
+            <Border Background="#141724" CornerRadius="0" Padding="18,12" BorderBrush="#23273E" BorderThickness="0,1,0,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button x:Name="BtnCancelDlg" Click="BtnCancel_Click" Style="{StaticResource DialogCancelBtn}" Content="İptal" Margin="0,0,10,0"/>
                     <Button x:Name="BtnConfirm" Click="BtnConfirm_Click" Style="{StaticResource DialogActionBtn}" Background="#00B4D8" Content="🚀 Onayla ve Uygula"/>

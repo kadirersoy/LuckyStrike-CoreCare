@@ -8,11 +8,14 @@
         MinHeight="440" MinWidth="680"
         WindowStartupLocation="CenterOwner"
         WindowStyle="None"
-        AllowsTransparency="True"
-        Background="Transparent"
-        ResizeMode="CanResizeWithGrip"
+        Background="#0F111A"
+        ResizeMode="CanResize"
         StateChanged="Window_StateChanged"
         FontFamily="Segoe UI, Segoe UI Variable, Arial">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
 
     <Window.Resources>
         <local:RemnantCategoryToBrushConverter x:Key="CatBrushConv"/>
@@ -80,7 +83,7 @@
         </Style>
     </Window.Resources>
 
-    <Border x:Name="RootWindowBorder" Background="#0F111A" CornerRadius="12" BorderBrush="#353B5B" BorderThickness="1.2">
+    <Border x:Name="RootWindowBorder" Background="#0F111A" CornerRadius="0" BorderBrush="#353B5B" BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="46"/>
@@ -90,7 +93,7 @@
             </Grid.RowDefinitions>
 
             <!-- 1. TITLE BAR -->
-            <Border x:Name="TitleBarBorder" Grid.Row="0" Background="#141724" CornerRadius="12,12,0,0" MouseLeftButtonDown="TitleBar_MouseDown" BorderBrush="#202336" BorderThickness="0,0,0,1">
+            <Border x:Name="TitleBarBorder" Grid.Row="0" Background="#141724" CornerRadius="0" MouseLeftButtonDown="TitleBar_MouseDown" BorderBrush="#202336" BorderThickness="0,0,0,1">
                 <Grid Margin="16,0,10,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -224,7 +227,7 @@
             </Border>
 
             <!-- 4. FOOTER -->
-            <Border x:Name="FooterBorder" Grid.Row="3" Background="#141724" CornerRadius="0,0,12,12" BorderBrush="#202336" BorderThickness="0,1,0,0" Padding="16,10">
+            <Border x:Name="FooterBorder" Grid.Row="3" Background="#141724" CornerRadius="0" BorderBrush="#202336" BorderThickness="0,1,0,0" Padding="16,10">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>

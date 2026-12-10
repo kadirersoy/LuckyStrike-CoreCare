@@ -121,6 +121,35 @@ namespace LuckyStrikeCleanUp
             get { return AppLang.T("Dosya konumunu aç", "Open file location"); }
         }
 
+        public string OpenInRegeditTooltip
+        {
+            get { return AppLang.T("Kayıt Defteri'nde (Regedit) göster", "Open in Registry Editor"); }
+        }
+
+        public bool CanOpenRegistry
+        {
+            get
+            {
+                return LocationType == StartupLocationType.HkcuRun ||
+                       LocationType == StartupLocationType.HklmRun ||
+                       LocationType == StartupLocationType.HklmRun32;
+            }
+        }
+
+        public string RegistryDisplayPath
+        {
+            get
+            {
+                if (LocationType == StartupLocationType.HkcuRun)
+                    return @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run";
+                if (LocationType == StartupLocationType.HklmRun)
+                    return @"HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Run";
+                if (LocationType == StartupLocationType.HklmRun32)
+                    return @"HKEY_LOCAL_MACHINE\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
+                return "";
+            }
+        }
+
         public bool CanOpenFolder
         {
             get
@@ -141,6 +170,7 @@ namespace LuckyStrikeCleanUp
             OnPropertyChanged("ToggleButtonText");
             OnPropertyChanged("DeleteButtonText");
             OnPropertyChanged("OpenFolderTooltip");
+            OnPropertyChanged("OpenInRegeditTooltip");
         }
 
         public event PropertyChangedEventHandler PropertyChanged;
@@ -337,6 +367,80 @@ namespace LuckyStrikeCleanUp
                     return Tuple.Create(false, ex.Message);
                 }
             });
+        }
+
+        public async Task<Tuple<bool, string>> AddStartupEntryAsync(string name, string exePath, string arguments, bool allUsers)
+        {
+            return await Task.Run(() =>
+            {
+                if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(exePath))
+                    return Tuple.Create(false, AppLang.T("Program adı ve yolu zorunludur.", "Entry name and executable path are required."));
+
+                string cleanName = name.Trim();
+                string cleanExe = exePath.Trim().Trim('"');
+                if (!File.Exists(cleanExe))
+                    return Tuple.Create(false, AppLang.T("Belirtilen yürütülebilir dosya bulunamadı.", "Specified executable file does not exist."));
+
+                string cleanArgs = (arguments ?? "").Trim();
+                string command = string.IsNullOrEmpty(cleanArgs)
+                    ? string.Format("\"{0}\"", cleanExe)
+                    : string.Format("\"{0}\" {1}", cleanExe, cleanArgs);
+
+                RegistryHive hive = allUsers ? RegistryHive.LocalMachine : RegistryHive.CurrentUser;
+                try
+                {
+                    using (var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64))
+                    using (var runKey = baseKey.CreateSubKey(RegRunPath))
+                    {
+                        if (runKey == null)
+                            return Tuple.Create(false, AppLang.T("Kayıt defteri Run anahtarı açılamadı.", "Could not open Startup Run registry key."));
+                        runKey.SetValue(cleanName, command, RegistryValueKind.String);
+                    }
+
+                    // Ensure enabled inside StartupApproved
+                    byte[] enabledBytes = new byte[12];
+                    enabledBytes[0] = 0x02;
+                    using (var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64))
+                    using (var appKey = baseKey.CreateSubKey(RegApprovedRun))
+                    {
+                        if (appKey != null)
+                            appKey.SetValue(cleanName, enabledBytes, RegistryValueKind.Binary);
+                    }
+
+                    if (_coreEngine != null)
+                        _coreEngine.WriteLog("INFO", string.Format("Added startup entry '{0}' ({1}): {2}", cleanName, allUsers ? "HKLM" : "HKCU", command));
+
+                    return Tuple.Create(true, AppLang.T("Yeni başlangıç öğesi eklendi.", "New startup entry added."));
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    return Tuple.Create(false, AppLang.T(
+                        "Tüm kullanıcılar (HKLM) için eklemek üzere CoreCare'i Yönetici olarak çalıştırın.",
+                        "Run CoreCare as Administrator to add an entry for All Users (HKLM)."));
+                }
+                catch (Exception ex)
+                {
+                    return Tuple.Create(false, ex.Message);
+                }
+            });
+        }
+
+        public static void OpenInRegedit(StartupEntry entry)
+        {
+            if (entry == null || !entry.CanOpenRegistry) return;
+            string targetKey = entry.RegistryDisplayPath;
+            if (string.IsNullOrEmpty(targetKey)) return;
+
+            try
+            {
+                using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Applets\Regedit"))
+                {
+                    if (key != null)
+                        key.SetValue("LastKey", targetKey, RegistryValueKind.String);
+                }
+                Process.Start("regedit.exe");
+            }
+            catch { }
         }
 
         private static void DeleteApprovedValueSafe(RegistryHive hive, string approvedPath, string valueName)

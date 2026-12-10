@@ -16,19 +16,15 @@ namespace LuckyStrikeCleanUp
     public partial class DebloatWindow : UserControl
     {
         private readonly DebloatEngine _debloat;
-        private readonly StartupManager _startupManager;
         private readonly List<DebloatCategoryGroup> _allGroups;
         private readonly List<DebloatTweakItem> _allTweaks;
         private readonly List<DebloatAppItem> _allApps;
         private readonly ObservableCollection<DebloatAppItem> _filteredApps;
         private readonly ObservableCollection<DebloatAppItem> _removedApps;
         private readonly ObservableCollection<DebloatBackupRecord> _backups;
-        private List<StartupEntry> _allStartupEntries;
-        private readonly ObservableCollection<StartupEntry> _filteredStartupEntries;
 
         private string _activeTab = "Tweaks";
         private string _activeAppFilter = "ALL";
-        private string _activeStartupFilter = "ALL";
         private bool _isBusy = false;
         private bool _hasLoadedOnce = false;
 
@@ -40,7 +36,6 @@ namespace LuckyStrikeCleanUp
             InitializeComponent();
 
             _debloat = new DebloatEngine(coreEngine);
-            _startupManager = new StartupManager(coreEngine);
 
             _allGroups = _debloat.BuildCategorizedTweaks();
             _allTweaks = new List<DebloatTweakItem>();
@@ -60,8 +55,6 @@ namespace LuckyStrikeCleanUp
             _filteredApps = new ObservableCollection<DebloatAppItem>();
             _removedApps = new ObservableCollection<DebloatAppItem>();
             _backups = new ObservableCollection<DebloatBackupRecord>();
-            _allStartupEntries = new List<StartupEntry>();
-            _filteredStartupEntries = new ObservableCollection<StartupEntry>();
 
             var leftGroups = new List<DebloatCategoryGroup>();
             var rightGroups = new List<DebloatCategoryGroup>();
@@ -82,7 +75,6 @@ namespace LuckyStrikeCleanUp
             LeftColumnGroups.ItemsSource = leftGroups;
             RightColumnGroups.ItemsSource = rightGroups;
             AppsListBox.ItemsSource = _filteredApps;
-            StartupListBox.ItemsSource = _filteredStartupEntries;
             RemovedAppsListBox.ItemsSource = _removedApps;
             BackupsListBox.ItemsSource = _backups;
 
@@ -91,7 +83,6 @@ namespace LuckyStrikeCleanUp
             ApplyLocalization();
             UpdateTabStyles();
             UpdateAppFilterStyles();
-            UpdateStartupFilterStyles();
             Loaded += DebloatWindow_Loaded;
         }
 
@@ -118,22 +109,20 @@ namespace LuckyStrikeCleanUp
             ApplyLocalization();
             RefreshGroupCounters();
             ApplyAppFilters();
-            ApplyStartupFilters();
             RefreshRemovedAppsList();
             UpdateFooterState();
         }
 
         private void ApplyLocalization()
         {
-            TxtTitleDebloat.Text = AppLang.T("Windows Arındırma & Başlangıç", "Windows Debloat & Startup");
+            TxtTitleDebloat.Text = AppLang.T("Windows Arındırma", "Windows Debloat");
             TxtSubtitleDebloat.Text = AppLang.T(
-                "Telemetri, gereksiz yerleşik Windows uygulamaları ve başlangıç öğelerini güvenle yönetin.",
-                "Safely manage telemetry, built-in Windows apps, and startup entries with full rollback.");
+                "Telemetri, gereksiz yerleşik Windows servisleri ve yerleşik uygulamaları tam geri alma güvencesiyle yönetin.",
+                "Safely manage telemetry, built-in Windows services, and built-in apps with full rollback.");
             TxtAdminWarning.Text = AppLang.T("⚠ Yönetici Değil", "⚠ Not Administrator");
 
             TxtTabTweaksLabel.Text = AppLang.T("⚙️ Sistem Ayarları", "⚙️ System Tweaks");
             TxtTabAppsLabel.Text = AppLang.T("📦 Uygulamalar", "📦 Apps");
-            TxtTabStartupLabel.Text = AppLang.T("⚡ Başlangıç", "⚡ Startup");
             TxtTabRestoreLabel.Text = AppLang.T("↺ Geri Yükleme", "↺ Restore");
 
             TxtQuickSelectLabel.Text = AppLang.T("Hızlı Seç:", "Quick Select:");
@@ -169,15 +158,6 @@ namespace LuckyStrikeCleanUp
             BtnRefreshAppsList.Content = AppLang.T("🔄 Yenile", "🔄 Refresh");
             TxtAppSearchPlaceholder.Text = AppLang.T("🔍 Uygulama ara...", "🔍 Search apps...");
             TxtAppsEmptyState.Text = AppLang.T("Bu filtreye uygun uygulama bulunamadı.", "No apps match the current filter.");
-
-            TxtStartupLegendEnabled.Text = AppLang.T("Etkin", "Enabled");
-            TxtStartupLegendDisabled.Text = AppLang.T("Devre Dışı", "Disabled");
-            BtnStartupFilterAll.Content = AppLang.T("Tümü", "All");
-            BtnStartupFilterEnabled.Content = AppLang.T("Etkin", "Enabled");
-            BtnStartupFilterDisabled.Content = AppLang.T("Devre Dışı", "Disabled");
-            BtnRefreshStartup.Content = AppLang.T("🔄 Yenile", "🔄 Refresh");
-            TxtStartupSearchPlaceholder.Text = AppLang.T("🔍 Başlangıç uygulaması ara...", "🔍 Search startup apps...");
-            TxtStartupEmptyState.Text = AppLang.T("Bu filtreye uygun başlangıç öğesi bulunamadı.", "No startup items match the current filter.");
 
             TxtRestoreCardATitle.Text = AppLang.T("🛡️ Windows Sistem Geri Yükleme Noktası", "🛡️ Windows System Restore Point");
             TxtRestoreCardADesc.Text = AppLang.T(
@@ -220,16 +200,14 @@ namespace LuckyStrikeCleanUp
 
         private async Task RefreshAllStatesAsync()
         {
-            SetBusyState(true, AppLang.T("Mevcut sistem ayarları, uygulamalar ve başlangıç öğeleri taranıyor...", "Scanning system tweaks, apps, and startup items..."), true);
+            SetBusyState(true, AppLang.T("Mevcut sistem ayarları ve uygulamalar taranıyor...", "Scanning system tweaks and apps..."), true);
             try
             {
                 await _debloat.ScanTweaksStateAsync(_allTweaks);
                 await _debloat.ScanInstalledAppsAsync(_allApps);
-                _allStartupEntries = await _startupManager.ScanAllAsync();
                 RefreshBackupsList();
                 RefreshGroupCounters();
                 ApplyAppFilters();
-                ApplyStartupFilters();
                 RefreshRemovedAppsList();
                 UpdateFooterState();
             }
@@ -318,10 +296,14 @@ namespace LuckyStrikeCleanUp
                 if (unapplied.Count == 0)
                 {
                     AppDialog.ShowInfo(Window.GetWindow(this),
-                        "Zaten Uygulanmış",
-                        string.Format("Tüm '{0}' ayarlar sisteminizde zaten uygulanmış durumda ({1}/{1}).",
+                        AppLang.T("Zaten Uygulanmış", "Already Applied"),
+                        string.Format(AppLang.T(
+                            "Tüm '{0}' ayarlar sisteminizde zaten uygulanmış durumda ({1}/{1}).",
+                            "All '{0}' tweaks are already applied on your system ({1}/{1})."),
                             DebloatTweakItem.FormatRiskBadge(targetLevel), allOfLevel.Count),
-                        "Bir ayarı Windows varsayılanına döndürmek isterseniz kutucuğunu işaretleyip '↺ Varsayılana Döndür' butonunu veya satır sonundaki '↺' düğmesini kullanabilirsiniz.");
+                        AppLang.T(
+                            "Bir ayarı Windows varsayılanına döndürmek isterseniz kutucuğunu işaretleyip '↺ Varsayılana Döndür' butonunu veya satır sonundaki '↺' düğmesini kullanabilirsiniz.",
+                            "To revert a setting to Windows defaults, check its box and click '↺ Revert to Default' or use the '↺' button on that row."));
                     return;
                 }
 
@@ -429,7 +411,6 @@ namespace LuckyStrikeCleanUp
         {
             PanelTweaks.Visibility = _activeTab == "Tweaks" ? Visibility.Visible : Visibility.Collapsed;
             PanelApps.Visibility = _activeTab == "Apps" ? Visibility.Visible : Visibility.Collapsed;
-            PanelStartup.Visibility = _activeTab == "Startup" ? Visibility.Visible : Visibility.Collapsed;
             PanelRestore.Visibility = _activeTab == "Restore" ? Visibility.Visible : Visibility.Collapsed;
 
             BtnApplySelectedTweaks.Visibility = _activeTab == "Tweaks" ? Visibility.Visible : Visibility.Collapsed;
@@ -442,7 +423,7 @@ namespace LuckyStrikeCleanUp
             var defaultBorder = new SolidColorBrush(Color.FromRgb(40, 46, 71));
             var defaultBg = new SolidColorBrush(Color.FromRgb(25, 29, 46));
 
-            Button[] tabs = new Button[] { BtnTabTweaks, BtnTabApps, BtnTabStartup, BtnTabRestore };
+            Button[] tabs = new Button[] { BtnTabTweaks, BtnTabApps, BtnTabRestore };
             foreach (var b in tabs)
             {
                 bool active = (b.Tag as string) == _activeTab;
@@ -1106,186 +1087,6 @@ namespace LuckyStrikeCleanUp
             UpdateFooterState();
         }
 
-        // =========================================================================
-        // STARTUP MANAGER TAB
-        // =========================================================================
-
-        private void BtnStartupFilter_Click(object sender, RoutedEventArgs e)
-        {
-            var btn = sender as Button;
-            if (btn == null) return;
-            _activeStartupFilter = btn.Tag as string ?? "ALL";
-            UpdateStartupFilterStyles();
-            ApplyStartupFilters();
-        }
-
-        private void UpdateStartupFilterStyles()
-        {
-            Button[] buttons = new Button[] { BtnStartupFilterAll, BtnStartupFilterEnabled, BtnStartupFilterDisabled };
-            var activeBrush = new SolidColorBrush(Color.FromRgb(0, 210, 255));
-            var defaultBrush = new SolidColorBrush(Color.FromRgb(49, 55, 84));
-            foreach (var btn in buttons)
-            {
-                if (btn == null) continue;
-                btn.BorderBrush = (btn.Tag as string) == _activeStartupFilter ? activeBrush : defaultBrush;
-            }
-        }
-
-        private void TxtStartupSearch_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            bool empty = string.IsNullOrEmpty(TxtStartupSearch.Text);
-            TxtStartupSearchPlaceholder.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
-            BtnClearStartupSearch.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
-            ApplyStartupFilters();
-        }
-
-        private void BtnClearStartupSearch_Click(object sender, RoutedEventArgs e)
-        {
-            TxtStartupSearch.Clear();
-            TxtStartupSearch.Focus();
-        }
-
-        private void ApplyStartupFilters()
-        {
-            string query = TxtStartupSearch != null ? (TxtStartupSearch.Text ?? "").Trim() : "";
-            _filteredStartupEntries.Clear();
-
-            int enabledCount = 0;
-            foreach (var entry in _allStartupEntries)
-            {
-                if (entry.IsEnabled) enabledCount++;
-                if (_activeStartupFilter == "ENABLED" && !entry.IsEnabled) continue;
-                if (_activeStartupFilter == "DISABLED" && entry.IsEnabled) continue;
-
-                if (!string.IsNullOrEmpty(query))
-                {
-                    bool match = ContainsIgnoreCase(entry.Name, query) ||
-                                 ContainsIgnoreCase(entry.Publisher, query) ||
-                                 ContainsIgnoreCase(entry.Command, query) ||
-                                 ContainsIgnoreCase(entry.LocationBadgeText, query);
-                    if (!match) continue;
-                }
-
-                _filteredStartupEntries.Add(entry);
-            }
-
-            if (TxtTabStartupCount != null)
-                TxtTabStartupCount.Text = string.Format("{0}/{1}", enabledCount, _allStartupEntries.Count);
-            if (TxtStartupEmptyState != null)
-                TxtStartupEmptyState.Visibility = _filteredStartupEntries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            UpdateFooterState();
-        }
-
-        private async void BtnRefreshStartup_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy) return;
-            SetBusyState(true, AppLang.T("Başlangıç uygulamaları taranıyor...", "Scanning startup items..."), true);
-            try
-            {
-                _allStartupEntries = await _startupManager.ScanAllAsync();
-                ApplyStartupFilters();
-            }
-            finally
-            {
-                SetBusyState(false, "", false);
-                UpdateFooterState();
-            }
-        }
-
-        private async void BtnToggleStartup_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy) return;
-            var btn = sender as Button;
-            var entry = btn != null ? btn.Tag as StartupEntry : null;
-            if (entry == null) return;
-
-            bool targetState = !entry.IsEnabled;
-            entry.IsBusy = true;
-            try
-            {
-                var outcome = await _startupManager.SetEnabledAsync(entry, targetState);
-                if (outcome.Item1)
-                {
-                    entry.IsEnabled = targetState;
-                    ApplyStartupFilters();
-                    AppSound.Play(AppSoundKind.Info);
-                }
-                else
-                {
-                    AppDialog.ShowWarning(Window.GetWindow(this),
-                        AppLang.T("Başlangıç Değiştirilemedi", "Startup Toggle Failed"),
-                        outcome.Item2);
-                }
-            }
-            finally
-            {
-                entry.IsBusy = false;
-            }
-        }
-
-        private async void BtnDeleteStartup_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy) return;
-            var btn = sender as Button;
-            var entry = btn != null ? btn.Tag as StartupEntry : null;
-            if (entry == null) return;
-
-            string confirmMsg = string.Format(
-                AppLang.T("'{0}' ({1}) başlangıç kaydı sistemden kalıcı olarak silinecektir.\n\nProgramın kendisi bilgisayarınızdan kaldırılmaz, yalnızca Windows açılışında otomatik başlaması tamamen kaldırılır.\n\nHedef:\n{2}",
-                          "The startup registration for '{0}' ({1}) will be permanently removed.\n\nThe program itself will remain installed, only its automatic Windows startup entry will be deleted.\n\nTarget:\n{2}"),
-                entry.Name, entry.LocationBadgeText, entry.Command ?? "");
-
-            if (!AppDialog.Confirm(Window.GetWindow(this),
-                AppLang.T("Başlangıç Kaydını Kalıcı Kaldır", "Permanently Remove Startup Item"),
-                confirmMsg,
-                AppLang.T("🗑️ Kalıcı Kaldır", "🗑️ Remove Permanently"),
-                AppLang.T("İptal", "Cancel"),
-                AppDialogTone.Warning))
-                return;
-
-            entry.IsBusy = true;
-            try
-            {
-                var outcome = await _startupManager.DeleteEntryAsync(entry);
-                if (outcome.Item1)
-                {
-                    _allStartupEntries.Remove(entry);
-                    ApplyStartupFilters();
-                    AppSound.Play(AppSoundKind.Info);
-                }
-                else
-                {
-                    AppDialog.ShowWarning(Window.GetWindow(this),
-                        AppLang.T("Başlangıç Kaydı Kaldırılamadı", "Startup Removal Failed"),
-                        outcome.Item2);
-                }
-            }
-            finally
-            {
-                entry.IsBusy = false;
-            }
-        }
-
-        private void BtnOpenStartupFolder_Click(object sender, RoutedEventArgs e)
-        {
-            var btn = sender as Button;
-            var entry = btn != null ? btn.Tag as StartupEntry : null;
-            if (entry == null || string.IsNullOrWhiteSpace(entry.ExecutablePath)) return;
-
-            try
-            {
-                if (File.Exists(entry.ExecutablePath))
-                    Process.Start("explorer.exe", string.Format("/select,\"{0}\"", entry.ExecutablePath));
-                else
-                {
-                    string dir = Path.GetDirectoryName(entry.ExecutablePath);
-                    if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
-                        Process.Start("explorer.exe", string.Format("\"{0}\"", dir));
-                }
-            }
-            catch { }
-        }
-
         private void UpdateFooterState()
         {
             if (_activeTab == "Tweaks")
@@ -1328,16 +1129,6 @@ namespace LuckyStrikeCleanUp
                     ? string.Format(AppLang.T("⬇️ Seçilenleri Yeniden Yükle ({0})", "⬇️ Reinstall Selected ({0})"), selectedToReinstall)
                     : AppLang.T("⬇️ Seçilenleri Yeniden Yükle", "⬇️ Reinstall Selected");
                 BtnReinstallSelectedApps.IsEnabled = !_isBusy && selectedToReinstall > 0;
-            }
-            else if (_activeTab == "Startup")
-            {
-                int total = _allStartupEntries.Count;
-                int enabled = _allStartupEntries.Count(x => x.IsEnabled);
-                int disabled = total - enabled;
-                TxtFooterSummary.Text = string.Format(
-                    AppLang.T("Başlangıç Öğesi: {0}  •  Etkin: {1}  •  Devre Dışı: {2}  (Görev Yöneticisi ile senkronize)",
-                              "Startup Items: {0}  •  Enabled: {1}  •  Disabled: {2}  (Synced with Task Manager)"),
-                    total, enabled, disabled);
             }
             else
             {

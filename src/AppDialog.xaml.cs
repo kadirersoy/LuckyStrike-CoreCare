@@ -20,6 +20,7 @@ namespace LuckyStrikeCleanUp
         public AppDialog(string title, string message, AppDialogTone tone, bool isConfirm, string okText, string cancelText, string detailText)
         {
             InitializeComponent();
+            DwmWindowHelper.ApplyRoundedCorners(this);
             _isConfirm = isConfirm;
 
             TxtTitle.Text = title ?? "CoreCare";

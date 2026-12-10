@@ -235,8 +235,11 @@
                         <TextBlock x:Name="TxtTitleTagline" Text="Sıfırdan daha temiz, daha hızlı." Foreground="#7D89A6" FontSize="11.5" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
 
-                    <!-- Sound, Language, Admin & Power Menu -->
+                    <!-- Sound, Offline, Language, Admin & Power Menu -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,10,0">
+                        <Button x:Name="BtnOfflineToggle" Click="BtnOfflineToggle_Click" Style="{StaticResource ToolBtnStyle}"
+                                Content="☁️" Margin="0,0,6,0" Padding="8,4"
+                                ToolTip="Otomatik sürüm kontrolü açık (Çevrimdışı moda geçmek için tıklayın)"/>
                         <Button x:Name="BtnSoundToggle" Click="BtnSoundToggle_Click" Style="{StaticResource ToolBtnStyle}"
                                 Content="🔊" Margin="0,0,6,0" Padding="8,4"
                                 ToolTip="Bildirim seslerini aç / kapat"/>
@@ -371,6 +374,16 @@
                                 <Border Height="1" Background="#1C2235" Margin="4,10,4,10"/>
                                 <TextBlock x:Name="TxtNavGroupTools" Text="SİSTEM ARAÇLARI" Foreground="#64748B" FontSize="10.5" FontWeight="Bold" Margin="10,0,8,6"/>
 
+                                <Button x:Name="NavStartup" Tag="startup" Click="Nav_Click" Style="{StaticResource SidebarNavBtnStyle}" Margin="0,0,0,2">
+                                    <Grid>
+                                        <Border x:Name="NavBarStartup" Width="3" CornerRadius="2" Background="#00D2FF" HorizontalAlignment="Left" Margin="-6,1,0,1" Visibility="Collapsed"/>
+                                        <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
+                                            <TextBlock Text="⚡" FontSize="13" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="TxtNavStartup" Text="Başlangıç Yöneticisi" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+
                                 <Button x:Name="NavDebloat" Tag="debloat" Click="Nav_Click" Style="{StaticResource SidebarNavBtnStyle}" Margin="0,0,0,2">
                                     <Grid>
                                         <Border x:Name="NavBarDebloat" Width="3" CornerRadius="2" Background="#00D2FF" HorizontalAlignment="Left" Margin="-6,1,0,1" Visibility="Collapsed"/>
@@ -434,7 +447,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <Ellipse Grid.Column="0" x:Name="VersionDot" Width="7" Height="7" Fill="#34D399" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="1" x:Name="TxtVersionPill" Text="v2.1.2" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" x:Name="TxtVersionPill" Text="v2.2.0" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Column="2" Text="↻" Foreground="#64748B" FontSize="12" VerticalAlignment="Center"/>
                             </Grid>
                         </Button>
@@ -462,14 +475,24 @@
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock x:Name="TxtSectionTitle" Text="Sistem Temizliği" Foreground="White" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <StackPanel Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
+                                            <Button x:Name="BtnCleanupModeModules" Click="BtnCleanupSubTab_Click" Tag="MODULES" Style="{StaticResource ToolBtnStyle}"
+                                                    BorderBrush="#00D2FF" Background="#162336" Foreground="White" Content="🧹 Sistem Modülleri" Margin="0,0,5,0" Padding="10,4"/>
+                                            <Button x:Name="BtnCleanupModeBrowser" Click="BtnCleanupSubTab_Click" Tag="BROWSER" Style="{StaticResource ToolBtnStyle}"
+                                                    Content="🌐 Tarayıcı Temizliği" Padding="10,4"/>
+                                        </StackPanel>
                                         <Border x:Name="FreedDiskBadge" Visibility="Collapsed" Background="#142C36" BorderBrush="#00D2FF" BorderThickness="1" CornerRadius="10" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center">
                                             <TextBlock x:Name="TxtFreedDisk" Text="Tahmini: ~0 MB" Foreground="#38BDF8" FontSize="11" FontWeight="Bold"/>
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock x:Name="TxtCleanupSubtitle" Text="Temizlik öncesi Ön Analiz çalıştırabilir veya doğrudan bakımı başlatabilirsiniz." Foreground="#7D89A6" FontSize="11.5" Margin="0,3,0,0"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                        <TextBlock x:Name="TxtCleanupSubtitle" Text="Temizlik öncesi Ön Analiz çalıştırabilir veya doğrudan bakımı başlatabilirsiniz." Foreground="#7D89A6" FontSize="11.5" VerticalAlignment="Center"/>
+                                        <TextBlock Text="  •  " Foreground="#3B4563" FontSize="11.5" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="TxtHistorySummary" Text="" Foreground="#7DD3FC" FontSize="11" VerticalAlignment="Center"/>
+                                    </StackPanel>
                                 </StackPanel>
 
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <StackPanel x:Name="CleanupPrimaryActionsPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button x:Name="BtnAnalyze" Click="BtnAnalyze_Click" Style="{StaticResource SecondaryBtnStyle}" Margin="0,0,8,0">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="🔍" Margin="0,0,6,0" VerticalAlignment="Center"/>
@@ -493,7 +516,7 @@
                         </Border>
 
                         <!-- Split Body: Modules (Left) | Progress + Log (Right) -->
-                        <Grid Grid.Row="1">
+                        <Grid x:Name="CleanupModulesGrid" Grid.Row="1">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="1.38*"/>
                                 <ColumnDefinition Width="12"/>
@@ -712,6 +735,9 @@
                                 </Border>
                             </Grid>
                         </Grid>
+
+                        <!-- Sub-Tab 2: Granular Browser Cleaner -->
+                        <ContentControl x:Name="BrowserCleanerHost" Grid.Row="1" Visibility="Collapsed"/>
                     </Grid>
 
                     <!-- VIEW 2: GÖREV & BELLEK YÖNETİCİSİ (RAM + GPU/VRAM CACHE + CANLI İŞLEM TABLOSU) -->
@@ -883,10 +909,10 @@
                                             </StackPanel>
                                         </Button>
 
-                                        <Button Grid.Column="5" Click="ProcessHeader_Click" Tag="net" Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalContentAlignment="Right" Padding="4,0">
+                                        <Button x:Name="BtnHdrNetColumn" Grid.Column="5" Click="ProcessHeader_Click" Tag="net" Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalContentAlignment="Right" Padding="4,0">
                                             <StackPanel HorizontalAlignment="Right">
                                                 <TextBlock x:Name="TxtHdrNetTotal" Text="0 KB/sn" Foreground="White" FontSize="12" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                                <TextBlock x:Name="TxtHdrNetLabel" Text="Ağ / I/O" Foreground="#7D89A6" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                                <TextBlock x:Name="TxtHdrNetLabel" Text="Diğer I/O" Foreground="#7D89A6" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
                                             </StackPanel>
                                         </Button>
 
@@ -1270,8 +1296,9 @@
                         </Border>
                     </Grid>
 
-                    <!-- EMBEDDED VIEWS 6-10 (ZERO POP-UPS) -->
+                    <!-- EMBEDDED VIEWS 6-11 (ZERO POP-UPS) -->
                     <ContentControl x:Name="ViewUninstaller" Visibility="Collapsed"/>
+                    <ContentControl x:Name="ViewStartup" Visibility="Collapsed"/>
                     <ContentControl x:Name="ViewDebloat" Visibility="Collapsed"/>
                     <ContentControl x:Name="ViewLargeFiles" Visibility="Collapsed"/>
                     <ContentControl x:Name="ViewSystemRepair" Visibility="Collapsed"/>

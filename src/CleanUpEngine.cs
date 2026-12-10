@@ -669,8 +669,8 @@ namespace LuckyStrikeCleanUp
                     Id = 8, Key = "BrowserCaches",
                     TitleTr = "Web Tarayıcı Önbellekleri",
                     TitleEn = "Web Browser Caches",
-                    DescriptionTr = @"Chrome, Edge, Brave, Firefox, Opera, WebView2 (Şifreler korunur)",
-                    DescriptionEn = "Chrome, Edge, Brave, Firefox, Opera, Vivaldi, WebView2 (Passwords kept)",
+                    DescriptionTr = @"Chrome, Edge, Brave, Firefox, Opera/GX, Vivaldi, Arc, Zen (Şifreler korunur)",
+                    DescriptionEn = "Chrome, Edge, Brave, Firefox, Opera/GX, Vivaldi, Arc, Zen (Passwords kept)",
                     DetailedTooltipTr = "Tarayıcıların yalnızca geçici web ve medya önbelleklerini siler.\nKayıtlı şifreler, yer imleri, eklentiler ve oturumlar kesinlikle korunur.",
                     DetailedTooltipEn = "Clears only temporary web, code, and GPU caches across installed browsers.\nSaved passwords, bookmarks, cookies, extensions, and sessions are preserved.",
                     Recommendation = StepRecommendation.Recommended,
@@ -681,12 +681,14 @@ namespace LuckyStrikeCleanUp
                     Id = 9, Key = "ThumbIconCache",
                     TitleTr = "Küçük Resim ve Simge Ön Belleği",
                     TitleEn = "Thumbnail & Icon Cache",
-                    DescriptionTr = @"IconCache ve thumbcache dosyalarını yeniler (Explorer kısa süre tazelenir)",
-                    DescriptionEn = "Rebuilds IconCache & thumbcache databases (Explorer briefly refreshes)",
-                    DetailedTooltipTr = "Bozuk veya şişmiş küçük resim ve uygulama simgesi önbelleklerini sıfırlar.\nDosya kilitlerini açmak için Windows Gezgini birkaç saniyeliğine yenilenir.",
-                    DetailedTooltipEn = "Resets corrupted or bloated thumbnail and icon cache databases.\nTemporarily refreshes Windows Explorer to release file locks.",
-                    Recommendation = StepRecommendation.Recommended,
-                    IsSelected = true, IsDefaultSelected = true
+                    DescriptionTr = @"IconCache ve thumbcache dosyalarını yeniler (Açık Gezgin pencerelerini kapatır)",
+                    DescriptionEn = "Rebuilds IconCache & thumbcache databases (Closes open Explorer windows)",
+                    WarningNoteTr = "Windows Gezgini geçici olarak yeniden başlatılır; açık klasör pencereleri kapanır.",
+                    WarningNoteEn = "Windows Explorer briefly restarts; open File Explorer windows will close.",
+                    DetailedTooltipTr = "TERCİHE BAĞLI: Bozuk veya şişmiş küçük resim ve uygulama simgesi önbelleklerini sıfırlar.\nDosya kilitlerini açmak için explorer.exe geçici olarak kapatılıp yeniden başlatılır (açık klasör pencereleri kapanır).",
+                    DetailedTooltipEn = "OPTIONAL: Resets corrupted or bloated thumbnail and icon cache databases.\nTemporarily restarts explorer.exe to release file locks (open File Explorer windows will close).",
+                    Recommendation = StepRecommendation.Optional,
+                    IsSelected = false, IsDefaultSelected = false
                 },
                 new CleanStepItem
                 {
@@ -1239,13 +1241,13 @@ namespace LuckyStrikeCleanUp
                 {
                     wasCancelled = true;
                     step.Status = StepStatus.Skipped;
-                    WriteLog("WARN", "Kullanıcı tarafından temizlik durduruldu.");
+                    WriteLog("WARN", AppLang.T("Kullanıcı tarafından temizlik durduruldu.", "Cleanup stopped by user."));
                     break;
                 }
                 catch (Exception ex)
                 {
                     resultStatus = StepStatus.Error;
-                    WriteLog("ERROR", string.Format("Adım {0} sırasında hata: {1}", step.Id, ex.Message));
+                    WriteLog("ERROR", string.Format(AppLang.T("Adım {0} sırasında hata: {1}", "Error during step {0}: {1}"), step.Id, ex.Message));
                 }
 
                 stepStopwatch.Stop();
@@ -1316,6 +1318,12 @@ namespace LuckyStrikeCleanUp
                 WriteLog("SUCCESS", string.Format(AppLang.T("Temizlik Özeti: {0} (Silinen dosya sayısı: {1:N0})", "Cleanup Summary: {0} (Files deleted: {1:N0})"), resultSummary, deletedFiles));
             WriteLog("INFO", string.Format(AppLang.T("Log Dosyası: {0}", "Log File: {0}"), MasterLogFile));
             WriteLog("INFO", "================================================================================");
+
+            long recordedBytes = freedBytes > 0 ? freedBytes : deletedBytes;
+            if (!wasCancelled || recordedBytes > 0)
+            {
+                MaintenanceHistoryStore.RecordCleanup(recordedBytes);
+            }
 
             return resultSummary;
         }
@@ -1452,7 +1460,9 @@ namespace LuckyStrikeCleanUp
                 case "ThumbIconCache": // Küçük Resim ve Simge Ön Belleği (Explorer güvenli yenilenir)
                     try
                     {
-                        WriteLog("INFO", "Simge veritabanı kilitlerini açmak için Explorer geçici olarak yenileniyor...");
+                        WriteLog("INFO", AppLang.T(
+                            "Simge veritabanı kilitlerini açmak için Explorer geçici olarak yenileniyor...",
+                            "Restarting Windows Explorer temporarily to unlock icon cache databases..."));
                         RunCommandSync("taskkill", "/f /im explorer.exe", token);
                         Thread.Sleep(400);
 
@@ -1480,7 +1490,7 @@ namespace LuckyStrikeCleanUp
                     }
                     catch (Exception ex)
                     {
-                        WriteLog("WARN", "Simge temizliği uyarısı: " + ex.Message);
+                        WriteLog("WARN", AppLang.T("Simge temizliği uyarısı: ", "Icon cache cleanup warning: ") + ex.Message);
                         hasWarning = true;
                     }
                     finally
@@ -1516,7 +1526,9 @@ namespace LuckyStrikeCleanUp
                     try { searchHostWasRunning = Process.GetProcessesByName("SearchHost").Length > 0; } catch { }
                     if (searchHostWasRunning && Directory.Exists(win11SearchWebView))
                     {
-                        WriteLog("INFO", "Windows Arama geçmişi dosyalarını serbest bırakmak için SearchHost yenileniyor...");
+                        WriteLog("INFO", AppLang.T(
+                            "Windows Arama geçmişi dosyalarını serbest bırakmak için SearchHost yenileniyor...",
+                            "Refreshing SearchHost to unlock Windows Search history files..."));
                         RunCommandSync("taskkill", "/f /im SearchHost.exe", token);
                         Thread.Sleep(250);
                     }
@@ -1723,61 +1735,7 @@ namespace LuckyStrikeCleanUp
 
         private List<string> GetBrowserCacheDirs()
         {
-            var result = new List<string>();
-            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-
-            AddChromiumCacheDirs(Path.Combine(localApp, @"Google\Chrome\User Data"), result);
-            AddChromiumCacheDirs(Path.Combine(localApp, @"Microsoft\Edge\User Data"), result);
-            AddChromiumCacheDirs(Path.Combine(localApp, @"BraveSoftware\Brave-Browser\User Data"), result);
-            AddChromiumCacheDirs(Path.Combine(localApp, @"Vivaldi\User Data"), result);
-
-            result.Add(Path.Combine(localApp, @"Opera Software\Opera Stable\Cache"));
-            result.Add(Path.Combine(appData, @"Opera Software\Opera Stable\Cache"));
-            result.Add(Path.Combine(localApp, @"Opera Software\Opera GX Stable\Cache"));
-            result.Add(Path.Combine(appData, @"Opera Software\Opera GX Stable\Cache"));
-
-            string ffProfiles = Path.Combine(localApp, @"Mozilla\Firefox\Profiles");
-            if (Directory.Exists(ffProfiles))
-            {
-                try
-                {
-                    foreach (var pDir in Directory.GetDirectories(ffProfiles))
-                    {
-                        result.Add(Path.Combine(pDir, "cache2"));
-                        result.Add(Path.Combine(pDir, "jumpListCache"));
-                        result.Add(Path.Combine(pDir, "startupCache"));
-                    }
-                }
-                catch { }
-            }
-
-            AddChromiumCacheDirs(Path.Combine(localApp, @"Microsoft\EdgeWebView\User Data"), result);
-            return result;
-        }
-
-        private void AddChromiumCacheDirs(string userDataPath, List<string> target)
-        {
-            if (!Directory.Exists(userDataPath)) return;
-            try
-            {
-                target.Add(Path.Combine(userDataPath, "ShaderCache"));
-                target.Add(Path.Combine(userDataPath, "GrShaderCache"));
-
-                var profileDirs = Directory.GetDirectories(userDataPath, "*Profile*")
-                    .Concat(Directory.GetDirectories(userDataPath, "Default"))
-                    .Distinct();
-
-                foreach (var profile in profileDirs)
-                {
-                    target.Add(Path.Combine(profile, "Cache"));
-                    target.Add(Path.Combine(profile, "Code Cache"));
-                    target.Add(Path.Combine(profile, "GPUCache"));
-                    target.Add(Path.Combine(profile, @"Service Worker\CacheStorage"));
-                    target.Add(Path.Combine(profile, @"Service Worker\ScriptCache"));
-                }
-            }
-            catch { }
+            return BrowserCleanerService.GetAllCacheDirs();
         }
 
         private List<string> GetAppCacheDirs()
@@ -1935,6 +1893,16 @@ namespace LuckyStrikeCleanUp
 
         private void CleanBrowserCaches(ref bool hasWarning, CancellationToken token)
         {
+            List<string> runningBrowsers = BrowserCleanerService.GetRunningBrowserNames();
+            if (runningBrowsers.Count > 0)
+            {
+                WriteLog("WARN", string.Format(
+                    AppLang.T("Açık tarayıcılar kilitli önbellek dosyalarını tutabilir: {0}",
+                              "Open browsers may lock some cache files: {0}"),
+                    string.Join(", ", runningBrowsers.ToArray())));
+                hasWarning = true;
+            }
+
             foreach (var dir in GetBrowserCacheDirs())
             {
                 if (token.IsCancellationRequested) break;

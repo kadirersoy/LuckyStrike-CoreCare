@@ -79,11 +79,17 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                    <TextBlock x:Name="TxtTitle" Text="Büyük Dosya Bulucu" Foreground="White" FontWeight="Bold" FontSize="17"/>
-                    <TextBlock x:Name="TxtSubtitle" Text="Disk alanını tüketen dev dosyaları hızla bulun ve güvenle temizleyin." Foreground="#7D89A6" FontSize="11.5" Margin="0,3,0,0"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtTitle" Text="Büyük Dosya &amp; Klasör Bulucu" Foreground="White" FontWeight="Bold" FontSize="17" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <Button x:Name="BtnModeFiles" Click="BtnMode_Click" Tag="FILES" Style="{StaticResource ToolBtnStyle}" BorderBrush="#00D2FF" Background="#162336" Foreground="White" Content="📄 Büyük Dosyalar" Margin="0,0,5,0" Padding="10,4"/>
+                            <Button x:Name="BtnModeFolders" Click="BtnMode_Click" Tag="FOLDERS" Style="{StaticResource ToolBtnStyle}" Content="📁 En Büyük Klasörler" Padding="10,4"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock x:Name="TxtSubtitle" Text="Disk alanını tüketen dev dosyaları ve en çok yer kaplayan klasörleri hızla bulun." Foreground="#7D89A6" FontSize="11.5" Margin="0,4,0,0"/>
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel x:Name="FileBulkActionsPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="BtnSelectAll" Click="BtnSelectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Tümü" Margin="0,0,5,0"/>
                     <Button x:Name="BtnDeselectAll" Click="BtnDeselectAll_Click" Style="{StaticResource ToolBtnStyle}" Content="Temizle" Margin="0,0,8,0"/>
                     <Button x:Name="BtnDeleteSelected" Click="BtnDeleteSelected_Click" Style="{StaticResource ActionBtnStyle}" Background="#B91C1C" IsEnabled="False" Content="🗑️ Seçilenleri Sil"/>
@@ -194,6 +200,73 @@
                                                     Style="{StaticResource ToolBtnStyle}" Content="📁"
                                                     ToolTip="{Binding OpenLocationTooltip}" Padding="8,4" Margin="0,0,5,0"/>
                                             <Button Click="BtnDeleteFile_Click" Tag="{Binding}" IsEnabled="{Binding CanDelete}"
+                                                    Style="{StaticResource ToolBtnStyle}" Background="#3B151B" BorderBrush="#E53935" Foreground="#FF6B6B"
+                                                    Content="🗑️" ToolTip="{Binding DeleteTooltip}" Padding="8,4"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- LARGEST FOLDERS LIST -->
+                    <ListBox x:Name="FoldersListBox" Visibility="Collapsed"
+                             Background="Transparent" BorderThickness="0"
+                             HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             VirtualizingPanel.IsVirtualizing="True"
+                             VirtualizingPanel.VirtualizationMode="Recycling">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Margin" Value="0,0,0,5"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Focusable" Value="False"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <ContentPresenter/>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="7" Padding="11,8" BorderThickness="1" Background="#1B1F31" BorderBrush="#262C44">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="150"/>
+                                            <ColumnDefinition Width="105"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <WrapPanel VerticalAlignment="Center">
+                                                <TextBlock Text="📁" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding FolderName}" Foreground="White" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
+                                                <Border Background="#242942" CornerRadius="4" Padding="6,1" Margin="7,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding FileCountFormatted}" Foreground="#98A8CC" FontSize="10" FontWeight="SemiBold"/>
+                                                </Border>
+                                                <Border Visibility="{Binding IsSystemProtected, Converter={StaticResource BoolVisConv}}" Background="#362812" BorderBrush="#FFAB00" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding SystemBadgeText}" Foreground="#FFAB00" FontSize="9.5" FontWeight="Bold"/>
+                                                </Border>
+                                            </WrapPanel>
+                                            <TextBlock Text="{Binding FullPath}" Foreground="#858EA6" FontSize="10.8" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding FullPath}"/>
+                                        </StackPanel>
+
+                                        <ProgressBar Grid.Column="1" Value="{Binding SizePercent, Mode=OneWay}" Minimum="0" Maximum="100"
+                                                     Height="6" Background="#121624" Foreground="#00D2FF" BorderThickness="0" VerticalAlignment="Center" Margin="0,0,12,0"/>
+
+                                        <TextBlock Grid.Column="2" Text="{Binding SizeFormatted}" Foreground="#00D2FF" FontWeight="Bold" FontSize="12.5"
+                                                   VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,0"/>
+
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Click="BtnOpenFolderLocation_Click" Tag="{Binding}"
+                                                    Style="{StaticResource ToolBtnStyle}" Content="📁"
+                                                    ToolTip="{Binding OpenLocationTooltip}" Padding="8,4" Margin="0,0,5,0"/>
+                                            <Button Click="BtnDeleteFolder_Click" Tag="{Binding}" IsEnabled="{Binding CanDelete}"
                                                     Style="{StaticResource ToolBtnStyle}" Background="#3B151B" BorderBrush="#E53935" Foreground="#FF6B6B"
                                                     Content="🗑️" ToolTip="{Binding DeleteTooltip}" Padding="8,4"/>
                                         </StackPanel>

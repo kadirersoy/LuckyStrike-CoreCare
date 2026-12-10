@@ -20,7 +20,8 @@ namespace LuckyStrikeCleanUp
         public RemnantIgnoreListWindow()
         {
             InitializeComponent();
-            MaxHeight = SystemParameters.WorkArea.Height + 12;
+            DwmWindowHelper.ApplyRoundedCorners(this);
+            DwmWindowHelper.AttachMinMaxInfoHook(this);
 
             RemovedPaths = new List<string>();
             _allEntries = RemnantScanner.LoadIgnoreList();
@@ -193,9 +194,8 @@ namespace LuckyStrikeCleanUp
         private void Window_StateChanged(object sender, EventArgs e)
         {
             bool isMax = WindowState == WindowState.Maximized;
-            RootWindowBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(12);
-            TitleBarBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(12, 12, 0, 0);
-            FooterBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(0, 0, 12, 12);
+            RootWindowBorder.Margin = new Thickness(0);
+            RootWindowBorder.BorderThickness = isMax ? new Thickness(0) : new Thickness(1);
             BtnMaximize.Content = isMax ? "🗗" : "🗖";
         }
 

@@ -24,6 +24,7 @@ namespace LuckyStrikeCleanUp
             bool showRestorePointOption)
         {
             InitializeComponent();
+            DwmWindowHelper.ApplyRoundedCorners(this);
 
             TxtHeaderTitle.Text = title;
             TxtSummary.Text = summary;

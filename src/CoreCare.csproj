@@ -14,7 +14,7 @@
     <Deterministic>true</Deterministic>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>2.1.2</Version>
+    <Version>2.2.0</Version>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x64' ">
     <PlatformTarget>x64</PlatformTarget>
@@ -95,16 +95,27 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="BrowserCleanerView.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="StartupManagerView.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Compile Include="App.xaml.cs">
       <DependentUpon>App.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="AppSound.cs" />
+    <Compile Include="BrowserCleanerService.cs" />
     <Compile Include="CleanUpEngine.cs" />
     <Compile Include="Converters.cs" />
     <Compile Include="DebloatModels.cs" />
     <Compile Include="DebloatEngine.cs" />
+    <Compile Include="DwmWindowHelper.cs" />
     <Compile Include="Localization.cs" />
+    <Compile Include="MaintenanceHistoryStore.cs" />
     <Compile Include="MemoryOptimizer.cs" />
     <Compile Include="ProgramUninstallerEngine.cs" />
     <Compile Include="RemnantModels.cs" />
@@ -120,6 +131,26 @@
     </Compile>
     <Compile Include="MainWindow.xaml.cs">
       <DependentUpon>MainWindow.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="MainWindow.TaskManager.cs">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="MainWindow.Winget.cs">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="MainWindow.RestorePoints.cs">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="BrowserCleanerView.xaml.cs">
+      <DependentUpon>BrowserCleanerView.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="StartupManagerView.xaml.cs">
+      <DependentUpon>StartupManagerView.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="RemnantReviewWindow.xaml.cs">
