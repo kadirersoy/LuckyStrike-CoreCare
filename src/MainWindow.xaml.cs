@@ -116,9 +116,14 @@ namespace LuckyStrikeCleanUp
         private const int WM_QUERYENDSESSION = 0x0011;
         private const int WM_ENDSESSION = 0x0016;
         private const uint MSGFLT_ALLOW = 1;
+        private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+        private const int DWMWCP_ROUND = 2;
 
         [DllImport("user32.dll", SetLastError = true)]
         private static extern bool ChangeWindowMessageFilterEx(IntPtr hWnd, uint message, uint action, IntPtr pChangeFilterStruct);
+
+        [DllImport("dwmapi.dll", PreserveSig = true)]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
         private readonly CleanUpEngine _engine;
         private CancellationTokenSource _cts;
@@ -155,7 +160,6 @@ namespace LuckyStrikeCleanUp
         public MainWindow()
         {
             InitializeComponent();
-            MaxHeight = SystemParameters.WorkArea.Height + 12;
 
             _engine = new CleanUpEngine();
             _taskMonitor = new TaskMonitorEngine();
@@ -223,6 +227,13 @@ namespace LuckyStrikeCleanUp
                 IntPtr hwnd = helper.Handle;
                 if (hwnd != IntPtr.Zero)
                 {
+                    try
+                    {
+                        int cornerPref = DWMWCP_ROUND;
+                        DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref cornerPref, sizeof(int));
+                    }
+                    catch { }
+
                     // UIPI bypass so non-elevated MSI / Restart Manager / second instance can signal cleanly
                     ChangeWindowMessageFilterEx(hwnd, WM_QUERYENDSESSION, MSGFLT_ALLOW, IntPtr.Zero);
                     ChangeWindowMessageFilterEx(hwnd, WM_ENDSESSION, MSGFLT_ALLOW, IntPtr.Zero);
@@ -1838,7 +1849,6 @@ namespace LuckyStrikeCleanUp
 
         private void SetStepsSelectionEnabled(bool enabled)
         {
-            StepsListControl.IsEnabled = enabled;
             BtnFilterNonEmpty.IsEnabled = enabled;
             BtnSelectAll.IsEnabled = enabled;
             BtnDeselectAll.IsEnabled = enabled;
@@ -1854,6 +1864,13 @@ namespace LuckyStrikeCleanUp
 
         private void StepCheckBox_Click(object sender, RoutedEventArgs e)
         {
+            if (_isBusy)
+            {
+                var cb = sender as System.Windows.Controls.CheckBox;
+                var item = cb != null ? cb.DataContext as CleanStepItem : null;
+                if (item != null) item.IsSelected = !item.IsSelected;
+                return;
+            }
             UpdateSelectedStepsCount();
             _engine.SaveStepPreferences(Steps);
         }
@@ -2432,9 +2449,7 @@ namespace LuckyStrikeCleanUp
         private void Window_StateChanged(object sender, EventArgs e)
         {
             bool isMax = WindowState == WindowState.Maximized;
-            RootWindowBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(12);
-            TitleBarBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(12, 12, 0, 0);
-            FooterBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(0, 0, 12, 12);
+            RootWindowBorder.Margin = isMax ? new Thickness(7) : new Thickness(0);
             BtnMaximize.Content = isMax ? "🗗" : "🗖";
         }
 

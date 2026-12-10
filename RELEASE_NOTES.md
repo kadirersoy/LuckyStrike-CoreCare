@@ -1,34 +1,26 @@
-# 🛡️ CoreCare v2.1.0 — Tek Pencere Deneyimi & Canlı Görev, Bellek ve GPU Yöneticisi / Unified Single-Window UI & Live Task/Memory/GPU Manager
+# 🛡️ CoreCare v2.1.1 — Çoklu Monitör Yenileme / Titreme Düzeltmesi & Liste Görünümü İyileştirmesi / Multi-Monitor Refresh Fix & Dark ListBox Hotfix
 
-> **CoreCare v2.1.0**, tüm araçların yalnızca ana pencere içinde gömülü açıldığı eksiksiz **tek pencere mimarisi** ve Standby RAM + GPU Shader Önbellek temizliğini **canlı, sıralanabilir Görev Yöneticisi** ile birleştiren **Bellek Yönetimi & Görev Yöneticisi** sunar.
-
----
-
-## 🇹🇷 Türkçe — v2.1.0 Yenilikleri
-
-### 🧠 Yeni Özellik: Canlı Görev Yöneticisi + RAM & GPU/VRAM Önbellek Merkezi
-* **Dual Donanım Şeridi:** Üst bölümdeki kompakt iki kartta anlık **Sistem RAM & Standby Önbellek** durumu (`🧠 RAM Boşalt`) ve **GPU Adı, VRAM Kullanımı & GPU Yükü** (`🧹 GPU Önbellek`) tek tık temizleme butonlarıyla birlikte gösterilir.
-* **Canlı Sıralanabilir İşlem Tablosu:** Açık uygulamalar Windows Görev Yöneticisi tarzında gruplanır (`Ad`, `CPU %`, `Bellek`, `Disk`, `Ağ / I/O`, `GPU %`, `VRAM`). Tüm sütun başlıkları artan/azalan sıralama destekler ve üstünde anlık toplam sistem kullanımını gösterir.
-* **Tekli / Çoklu Görev Sonlandırma & Koruma:** Arama kutusu, `⏸ Canlı İzlemesini Duraklat` düğmesi, onay kutuları veya satır sonu `✕` ile güvenli şekilde işlem kapatma; kritik Windows sistem süreçleri ve CoreCare otomatik koruma altındadır.
-* **Sıfır Arka Plan Yükü:** Canlı işlem zamanlayıcısı yalnızca `Bellek Yönetimi` sekmesi açıkken çalışır.
-
-### 🪟 Tamamıyla Tek Pencere Mimarisi (Sıfır Açılır Pencere)
-* **Tüm Sekmeler Gömülü:** Önceden ayrı açılır pencere olarak açılan `Program Kaldırıcı`, `Windows Arındırma`, `Büyük Dosya Bulucu`, `Sistem Onarım`, `Otomatik Bakım` ve `Kalıntı Önizleme` görünümleri ana CoreCare çerçevesinin içine doğrudan entegre edildi.
-* **Tutarlı Görünüm & Canlı Dil Senkronizasyonu:** Çift pencere kenarlığı ve üst üste binen modal akışlar kaldırıldı; `TR / EN` dil değişimi gömülü görünümlerin tamamını anlık günceller.
+> **CoreCare v2.1.1**, çoklu monitör / VRR (G-SYNC/FreeSync) kurulumlarında sürekli ekran tazelenmesine yol açan şeffaf katman (`AllowsTransparency`) yapısını donanım hızlandırmalı yerel `WindowChrome` mimarisine geçirir ve bakım sırasında modül listesinin arkasında beliren beyaz alan hatasını kalıcı olarak giderir.
 
 ---
 
-## 🇬🇧 English — Release Highlights
+## 🇹🇷 Türkçe — v2.1.1 Düzeltmeleri
 
-### 🧠 Live Task Manager + RAM & GPU/VRAM Cache Hub
-* **Dual Hardware Telemetry Cards:** Side-by-side compact cards display live **Physical RAM / Standby Cache** (`Purge RAM`) and **GPU Name / VRAM Usage / GPU Load** (`GPU Cache` cleaner for DirectX, NVIDIA, AMD, and Intel shader caches).
-* **Sortable Live Process Table:** Groups running processes cleanly (`Name`, `CPU`, `Memory`, `Disk`, `Net / I/O`, `GPU`, `VRAM`) with clickable column headers, live system totals, search filtering, pause/resume toggle, and protected single/multi-select `End Task`.
+* **🖥️ Çoklu Monitör / Ekran Yenileme & Titreme Düzeltmesi:**
+  * Ana penceredeki `AllowsTransparency="True"` (`WS_EX_LAYERED`) katmanı kaldırılarak standart donanım hızlandırmalı `WindowChrome` + yerel Windows 11 DWM yuvarlatılmış köşe (`DwmSetWindowAttribute`) desteğine geçildi.
+  * Uygulama açıkken veya arka plan ilerleme/görev monitörü güncellenirken oluşan çoklu ekran yenileme ve titreme sorunları giderildi.
+* **🎨 Modül Listesi Beyaz Arka Plan Hatası Giderildi:**
+  * Temizlik veya ön analiz çalışırken devre dışı bırakılan `ListBox` kontrollerinin varsayılan Aero2 teması yüzünden beyaz arka plana dönmesini engelleyen global karanlık `ListBox` şablonu (`App.xaml`) eklendi ve bakım sırasında modül listesi kaydırılabilir bırakıldı.
 
-### 🪟 Unified Single-Window Architecture
-* **Zero Tool Pop-ups:** `Program Uninstaller`, `Windows Debloat & Startup`, `Large File Finder`, `System Repair`, `Scheduled Maintenance`, and `Remnant Review` now render natively inside the single main window viewport with synchronized live `TR / EN` switching.
+---
+
+## 🇬🇧 English — Hotfix Highlights
+
+* **🖥️ Fixed Multi-Monitor Refresh / VRR Flicker:** Replaced `AllowsTransparency="True"` (`WS_EX_LAYERED`) on `MainWindow` with hardware-accelerated `WindowChrome` and native Windows 11 DWM rounded corners (`DwmSetWindowAttribute`), eliminating display mode/MPO refresh blinks.
+* **🎨 Fixed Disabled ListBox White Background Glitch:** Added a global dark-safe `ListBox` `ControlTemplate` in `App.xaml` and kept `StepsListControl` scrollable during execution so module lists never flash white.
 
 ---
 
 ## 📦 İndirme Dosyaları / Release Assets
-* **`CoreCare_v2.1.0_Setup.msi`** — 64-bit Windows Kurulum Paketi (`C:\Program Files\CoreCare`)
-* **`CoreCare_v2.1.0_Portable.exe`** — Tek Dosya Taşınabilir Sürüm (Kurulum Gerektirmez)
+* **`CoreCare_v2.1.1_Setup.msi`** — 64-bit Windows Kurulum Paketi (`C:\Program Files\CoreCare`)
+* **`CoreCare_v2.1.1_Portable.exe`** — Tek Dosya Taşınabilir Sürüm (Kurulum Gerektirmez)
